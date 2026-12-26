@@ -13,6 +13,7 @@ In floor.i:
   <floor>_rows        for each row, its distance and its address in the bitmap
   <floor>_colours     for each far row, and once for all the near ones, colours. Road: 0, 9, 10, 11 for even bands,
                       then the same for odd ones. Checkerboard: 0 and 11 for each of 8 bands
+  checker_stages      where the colours of each stage are, and STAGES, how many there are
 floor_gfx.i includes the bitmaps, for chip memory.
 Bands are BAND deep. They blend together, and into the haze, towards the horizon, where they would only flicker.
 """
@@ -30,10 +31,11 @@ CHECKER_ROWS = -(-(256 - LOWEST_HORIZON) * CAMERA_HEIGHT // LOWEST_CAMERA) + 1
 FARTHEST_ROW = 4                                    # rows further away than this are lost in the haze
 ROW_W = 1024
 FAR_ROWS, COARSE_ROW = 36, 80                       # as in engine/src/engine.i
-BAND = 128                                          # also the width of a check
+BAND = 128                                          # depth of a band
+STRIP = 64                                          # width of a strip of the checkerboard
 ROAD_HALF, KERB, LANES, LANE_HALF = 170, 20, (-57, 57), 3.5
 ROAD_CENTRE = ROW_W // 2                            # bitmap column of the middle of the road
-CHECK_ORIGIN = 176                                  # bitmap column of a check boundary
+CHECK_ORIGIN = 176                                  # bitmap column of the edge of a strip
 HAZE = 0xbcb
 SKY = [(70, 0x59b), (82, 0x8ac), (92, 0xabc), (100, HAZE)]
 Z_MAX = 4096                                        # further than this, distance stops counting
@@ -52,8 +54,8 @@ def road_row(line, odd):
 
 def checker_row(line, _):
     """0 and 3: both planes use the same data, so only one is stored."""
-    if BAND * scale(line) < 3: return np.zeros(ROW_W, int)
-    return (np.floor((np.arange(ROW_W) + 0.5 - CHECK_ORIGIN) / scale(line) / BAND).astype(int) & 1) * 3
+    if STRIP * scale(line) < 2: return np.zeros(ROW_W, int)
+    return (np.floor((np.arange(ROW_W) + 0.5 - CHECK_ORIGIN) / scale(line) / STRIP).astype(int) & 1) * 3
 
 def pack(row, planes): return b''.join(np.packbits((row >> p) & 1 == 1).tobytes() for p in range(planes))
 
@@ -70,20 +72,29 @@ def road_colours(line):
     return [c for band in (0, 1) for c in (fade(line, GRASS[band], GRASS[1 - band]), fade(line, RED, WHITE),
                                            fade(line, TARMAC, TARMAC), fade(line, WHITE, RED))]
 
-# the shades of the checks, one pair for each of 8 bands. Every other band is the other way round, which makes the checks
-DARK  = [0x182, 0x293, 0x3a4, 0x4b5, 0x5c6, 0x4b5, 0x3a4, 0x293]
-LIGHT = [0x9d4, 0xad5, 0xbe6, 0xcf8, 0xefa, 0xcf8, 0xbe6, 0xad5]
-def checker_colours(line):
-    """Colours 0 and 11 for each band."""
+# The checkerboard of each stage: up to 8 pairs of shades (dark, light), used by one band after another, then again from
+# the first. There must be 1, 2, 4 or 8 pairs. Strips of dark and light run all the way to the horizon; the bands across them
+# differ in how strong the two shades are
+CHECKER_STAGES = [
+    [(0x8b7, 0xbea), (0x9c8, 0xad9)],               # greens
+    [(0xc95, 0xfd9), (0xda6, 0xeb7)],               # sands
+    [(0x68b, 0xace), (0x79c, 0x9bd)],               # blues
+    [(0x96b, 0xcae), (0xa7c, 0xb9d)],               # purples
+]
+def checker_colours(line, stage=0):
+    """Colours 0 and 11 for each of 8 bands. With distance they all go to one shade, or the far bands would flicker."""
+    pairs = CHECKER_STAGES[stage]; assert len(pairs) in (1, 2, 4, 8)
+    middle = sum(rgb(c) for pair in pairs for c in pair) / (2 * len(pairs))
+    contrast = np.clip((line - 3) / 12, 0, 1); haze = np.clip(1 - line / 8, 0, 1)
+    shade = lambda c: word((middle + (rgb(c) - middle) * contrast) * (1 - haze) + rgb(HAZE) * haze)
     out = []
-    for band, pair in enumerate(zip(DARK, LIGHT)):
-        a, b = pair[::-1] if band & 1 else pair
-        out += [fade(line, a, b), fade(line, b, a)]
+    for band in range(8):
+        out += [shade(c) for c in pairs[band % len(pairs)]]
     return out
 
 #          row           colours          left, wrap, road, planes, rows
 FLOORS = {'road': (road_row, road_colours, ROAD_CENTRE - 160, -1, 1, 2, ROWS),
-          'checker': (checker_row, checker_colours, CHECK_ORIGIN - 160, 2 * BAND - 1, 0, 1, CHECKER_ROWS)}
+          'checker': (checker_row, checker_colours, CHECK_ORIGIN - 160, 2 * STRIP - 1, 0, 1, CHECKER_ROWS)}
 
 def column(x):
     """Fetching starts a word early; the picture is delayed to put column x at the left of the screen."""
@@ -132,6 +143,12 @@ def main(build, *names):
                 '\tdc.w\t%d,%d,%d' % (left, wrap, road), '\teven', '', name + '_rows:']
         out += ['\tdc.w\t%d,%d' % (depth(i), (i + 1) * step & 0xffff) for i in range(rows)]
         out += ['', name + '_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % c for c in t) for t in table]
+        if not road:
+            for stage in range(1, len(CHECKER_STAGES)):
+                out += ['', 'checker_colours_%d:' % stage]
+                out += ['\tdc.w\t' + ','.join('$%03x' % c for c in checker_colours(i, stage)) for i in range(FAR_ROWS + 3)]
+            out += ['', 'STAGES\tequ\t%d' % len(CHECKER_STAGES), 'checker_stages:', '\tdc.l\tchecker_colours']
+            out += ['\tdc.l\tchecker_colours_%d' % stage for stage in range(1, len(CHECKER_STAGES))]
         gfx.append('%s_gfx:\tincbin\t"%s.gfx"' % (name, name))
         print('%-6s floor %d bytes' % (name, len(data)))
     open(os.path.join(build, 'floor.i'), 'w').write('\n'.join(out) + '\n')

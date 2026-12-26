@@ -48,10 +48,10 @@ Kept up to date as the project goes on.
 
 - [x] Checkerboard, flying left, right, up and down, floating rocks
 - [x] The view changes with height, and the horizon sinks
-- [x] Checks in many shades, travelling with the ground
+- [x] Strips and bands in alternating shades, as in Space Harrier, with different colours for each of four stages
+- [ ] A sky for each stage, following the horizon, and a row of distant hills
 - [x] Flying low, close to the ground
 - The ground is flat, by choice
-- [ ] A longer or different run of shades for each stage
 - [ ] Player
 - [ ] Shots, enemies in formation, enemy fire
 - [ ] Shadows on the ground, so that height can be judged

@@ -93,14 +93,17 @@ Objects use the same sums as the ground, so they stay beside the road and on it.
 |---|---|
 | Height | From higher up, line n below the horizon shows a row further away: `n * 130 / height` |
 | Horizon | Start further up or down the screen |
-| Checks, moving forward | Each band of 128 has its own two shades, and every other band has light and dark swapped |
+| Checks, moving forward | Strips of light and dark run to the horizon. Each band of 128 across them has its own two shades |
 
 It is always flat and straight, so both the row and the sideways shift go up by the same amount from line to line. That makes it
 much cheaper than the road. It repeats sideways for ever.
 
-There are eight pairs of shades (`DARK` and `LIGHT` in `make_floor.py`), then they repeat. They travel with the ground. As the
-camera moves, each band slides down the screen, and only the lines it has just reached are given new colours. More shades cost
-nothing extra: the colours are written because the bands move, however many there are.
+As in Space Harrier, light strips stay light and dark ones dark. What changes from band to band is the shades: strong ones in one,
+softer ones between them in the next. `CHECKER_STAGES` in `make_floor.py` has the pairs for each stage, and a stage can have 1,
+2, 4 or 8 of them. A game changes stage by changing `fl_colours`.
+
+The bands travel with the ground. As the camera moves, each slides down the screen, and only the lines it has just reached are
+given new colours, so more shades cost nothing extra.
 
 The camera can go down to about half the height the bitmap is drawn for, so the bitmap has rows closer than the road's.
 

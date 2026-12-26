@@ -30,6 +30,7 @@ FAR_COLOURS	equ	16			; bytes of colours for each row
 	rsset	FLOOR_LINES*FLOOR_COPPER+16
 COLOURS_WRONG	rs.w	1			; road: lines, from the first, that may not have the colours of near rows
 SKY_LINES	rs.w	1			; checkerboard: lines set up as sky
+FLOOR_COLOURS	rs.l	1			; checkerboard: the colours it was last set up with (fl_colours)
 BAND_LINES	rs.l	16			; checkerboard: first line and line after the last of each band, by band number
 FLOOR_STATE_END	rs.b	0
 

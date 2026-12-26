@@ -3,9 +3,11 @@
 ; From twice as high up, a line shows the row that was at half its distance below the horizon. So the row to show goes up by
 ; the same amount from each line to the next, and so does the shift to the side.
 ;
-; The bitmap has the checks of one band of distance. Every band has its own two shades (8 pairs, then they repeat), and
-; every other band has light and dark the other way round, which makes the checks. As the camera moves, each band moves down
-; the screen, so only the lines it has just reached need new colours. BAND_LINES remembers where they were in this list.
+; The bitmap has strips of light and dark that run to the horizon. Each band of distance has its own two shades (8 pairs, then
+; they repeat), which makes the checks. As the camera moves, each band moves down the screen, so only the lines it has just
+; reached need new colours. BAND_LINES remembers where they were in this list.
+;
+; A game can change the colours at any time, by changing fl_colours: for another stage, one of checker_stages.
 
 BAND_LENGTH	equ	1<<FLOOR_BAND_BIT
 
@@ -152,6 +154,15 @@ checker_update:
 	sub.w	#FLOOR_FIRST,d4			; d4 = the horizon as a line of the list
 	move.w	#FLOOR_LINES,d7			; d7 = line after the last of this band
 	move.l	fl_colours(a1),a5
+	cmp.l	FLOOR_COLOURS(a0),a5
+	beq.s	.same_colours
+	move.l	a5,FLOOR_COLOURS(a0)
+	lea	BAND_LINES(a0),a3		; other colours: no line has the right ones
+	moveq	#16-1,d0
+.forget:
+	clr.l	(a3)+
+	dbra	d0,.forget
+.same_colours:
 	lea	FAR_ROWS*8*4(a5),a5		; near colours
 .band:
 	move.w	d6,d0

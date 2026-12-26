@@ -4,6 +4,7 @@
 
 OBJECTS		equ	16
 SPEED		equ	20			; distance per 1/50 second
+STAGE_BITS	equ	14				; a stage is 16384 long
 STRAFE		equ	8			; sideways movement per 1/50 second
 MAX_X		equ	320
 CLIMB		equ	4			; up and down per 1/50 second
@@ -23,8 +24,10 @@ game_update:
 	bne.s	.no_fire
 	st	playing
 	clr.l	score
+	clr.w	camera_z			; start from the beginning of the first stage
 	movem.l	d0-d4,-(sp)
 	bsr	hud_clear_middle
+	bsr	reset_objects
 	movem.l	(sp)+,d0-d4
 .no_fire:
 	muls	#STRAFE,d0
@@ -64,6 +67,19 @@ game_update:
 	add.w	d4,camera_z
 	and.l	#$ffff,d4
 	add.l	d4,score
+
+; the stage depends on the distance only. Each has its own colours for the checks
+	moveq	#0,d0
+	move.w	camera_z,d0
+	lsr.l	#8,d0
+	lsr.l	#STAGE_BITS-8,d0
+	divu	#STAGES,d0
+	swap	d0				; the remainder
+	move.w	d0,stage
+	add.w	d0,d0
+	add.w	d0,d0
+	lea	checker_stages,a0
+	move.l	(a0,d0.w),checker_floor+fl_colours
 	rts
 
 ; the score, and the title until fire is pressed
@@ -75,7 +91,18 @@ show_hud:
 	beq	show_statistics
 	subq.b	#1,d0
 	beq.s	.score
-	bra.s	.title
+	subq.b	#1,d0
+	bne.s	.title
+	lea	text_stage(pc),a0
+	moveq	#0,d0
+	moveq	#7,d1
+	bsr	hud_print
+	moveq	#1,d2
+	add.w	stage,d2
+	moveq	#1,d0
+	moveq	#11,d1
+	moveq	#1,d3
+	bra	hud_number
 .score:
 	lea	text_score(pc),a0
 	moveq	#0,d0
@@ -101,12 +128,14 @@ show_hud:
 	rts
 
 text_score:	dc.b	'SCORE',0
+text_stage:	dc.b	'STAGE',0
 text_title:	dc.b	'  SHOOTER   ',0
 		dc.b	' PRESS FIRE ',0
 playing:	dc.b	0
 hud_turn:	dc.b	0
 	even
 score:	dc.l	0
+stage:	dc.w	0				; from 0
 
 	section	tables,data
 game_floor:	dc.l	checker_floor

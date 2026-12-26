@@ -16,7 +16,7 @@ def main(binary):
     mem.w_block(CODE, code); mem.w16(END, 0x60fe)
     road, checker, size = struct.unpack('>3L', code[40:52]); assert size == 28
     at_slope, at_line, at_brow = struct.unpack('>3L', code[52:64])
-    state_end, = struct.unpack('>L', code[68:72]); fence = b'\x5a' * 64
+    state_end, stages = struct.unpack('>2L', code[68:76]); fence = b'\x5a' * 64
     rng = np.random.default_rng(1986); worst = {}
 
     def run(floor, at_list, view):
@@ -82,7 +82,7 @@ def main(binary):
             assert list(colours) == mf.road_colours(row)[4*odd:4*odd+4], name + str(i)
 
     art = np.array([mf.checker_row(i, 0) for i in range(mf.CHECKER_ROWS)])
-    new_list(LIST); x, cz, height, horizon = 0, 0, 130, 100
+    new_list(LIST); x, cz, height, horizon = 0, 0, 130, 100; stage = 0
     for case in range(260):
         if case % 4 == 0:       # anywhere at all; otherwise a little further on, as in a game
             x, cz, height, horizon = (int(rng.integers(a, b + 1)) for a, b in ((-320, 320), (0, 65535), (mf.LOWEST_CAMERA, 320), (mf.LOWEST_HORIZON, mf.MAX_HORIZON)))
@@ -90,6 +90,8 @@ def main(binary):
             x += int(rng.integers(-16, 17)); cz = cz + int(rng.integers(0, 80)) & 65535
             height = min(max(height + int(rng.integers(-16, 17)), mf.LOWEST_CAMERA), 320)
             horizon = min(max(horizon + int(rng.integers(-3, 4)), mf.LOWEST_HORIZON), mf.MAX_HORIZON)
+        if rng.random() < 0.1:  # another stage
+            stage = int(rng.integers(len(mf.CHECKER_STAGES))); mem.w32(checker + 4 * 2, mem.r32(stages + 4 * stage))
         name = 'checkerboard, x %d z %d height %d horizon %d: line ' % (x, cz, height, horizon)
         lines = run(checker, LIST, (x, cz, height, horizon, 0, 0)); views += 1
         far = 36 * height // 130 + 1
@@ -99,13 +101,13 @@ def main(binary):
                 assert not seen.any() and colours[0] == mf.sky(mf.FLOOR_FIRST + i), name + str(i)
                 continue
             step = 65536 * 130 // 4 // height * 4 / 65536
-            column = mf.CHECK_ORIGIN - 160 + (x & 255) * (65536 // height) * (u + 0.5) / 65536
+            column = mf.CHECK_ORIGIN - 160 + (x & 2 * mf.STRIP - 1) * (65536 // height) * (u + 0.5) / 65536
             row = int((u + 0.5) * step)
             assert like(seen, art[row], column), name + str(i)
             if u < far:
-                bands = {mf.depth(row) + cz >> 7 & 7}; table = mf.checker_colours(min(row, mf.FAR_ROWS))
+                bands = {mf.depth(row) + cz >> 7 & 7}; table = mf.checker_colours(min(row, mf.FAR_ROWS), stage)
             else:               # the edge of a band may be a line either way
-                bands = {int(256 * height / (u + 0.5 + e) + cz) >> 7 & 7 for e in (-0.55, 0, 0.55)}; table = mf.checker_colours(mf.FAR_ROWS)
+                bands = {int(256 * height / (u + 0.5 + e) + cz) >> 7 & 7 for e in (-0.55, 0, 0.55)}; table = mf.checker_colours(mf.FAR_ROWS, stage)
             assert (colours[0], colours[3]) in [tuple(table[2*b:2*b+2]) for b in bands], name + str(i)
     print('floor: %d views, every line and colour right; at most %d%% of a frame for the road, %d%% for the checkerboard'
           % (views, worst[road] * 100 // 141876, worst[checker] * 100 // 141876))
