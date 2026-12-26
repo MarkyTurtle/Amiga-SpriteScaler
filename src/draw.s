@@ -1,0 +1,118 @@
+; draw.s - drawing cached images with the blitter. This is the only drawing code that runs every frame.
+;
+; tests/test_draw.py runs these two routines on an emulated 68000 and blitter, and compares every pixel.
+
+; draw one ladder entry, clipped to the screen, and note the rectangle for clear_drawn.
+; in:	d0.w = x of the left edge, d1.w = y of the top (both may be off the screen)
+;	a0 = ladder entry, a1 = screen buffer, a4 = next free CLEAR_ENTRY, a6 = CUSTOM
+; out:	a4 moved on if anything was drawn. Changes d0-d7/a1-a3
+draw_image:
+	move.w	le_height(a0),d3		; d3 = lines to draw
+	move.l	le_image(a0),a2
+	move.l	le_mask(a0),a3
+
+; top and bottom
+	tst.w	d1
+	bpl.s	.top_done
+	add.w	d1,d3				; lose -y lines
+	ble	.nothing
+	neg.w	d1
+	mulu	le_rowbytes(a0),d1
+	add.l	d1,a2
+	add.l	d1,a3
+	moveq	#0,d1
+.top_done:
+	move.w	#SCREEN_H,d2
+	sub.w	d1,d2				; lines left on the screen
+	ble	.nothing
+	cmp.w	d2,d3
+	ble.s	.bottom_done
+	move.w	d2,d3
+.bottom_done:
+
+; left and right, in whole words. The blit is one word wider than the image to catch what is shifted out.
+; That extra word reads the start of the next row, so its mask is 0 and the modulos step back over it
+	moveq	#15,d6
+	and.w	d0,d6				; d6 = shift
+	asr.w	#4,d0				; d0 = word column, rounded down
+	move.w	le_words(a0),d5
+	addq.w	#1,d5				; d5 = words to blit
+	moveq	#0,d7				; d7 = last word mask
+	move.w	#-GUARD_WORDS,d2
+	sub.w	d0,d2				; words beyond the guard column
+	ble.s	.left_done
+	sub.w	d2,d5
+	ble	.nothing
+	moveq	#-GUARD_WORDS,d0
+	add.w	d2,d2
+	add.w	d2,a2
+	add.w	d2,a3
+.left_done:
+	moveq	#SCREEN_WORDS,d2
+	sub.w	d0,d2				; words from here to the right edge
+	ble.s	.nothing
+	cmp.w	d2,d5
+	ble.s	.right_done
+	move.w	d2,d5
+; the last word is now real image. Its low bits would be shifted into the next row's first word, so drop them
+	moveq	#-1,d7
+	lsl.w	d6,d7
+.right_done:
+
+; destination and modulos
+	mulu	#SCREEN_ROW,d1
+	add.l	d1,a1
+	add.w	d0,d0
+	lea	GUARD_WORDS*2(a1,d0.w),a1
+	move.w	d5,d1
+	add.w	d1,d1				; d1 = bytes blitted per row
+	move.w	#PLANE_ROW,d2
+	sub.w	d1,d2				; d2 = screen modulo
+	move.w	le_words(a0),d4
+	add.w	d4,d4
+	sub.w	d1,d4				; d4 = image modulo
+
+	ror.w	#4,d6				; shift to bits 12-15
+	move.w	d6,d0
+	or.w	#$0fca,d0			; A = mask, B = image, C = screen: D = A ? B : C
+	mulu	#PLANES*64,d3			; every plane of every line, as one tall blit
+	add.w	d5,d3				; d3 = BLTSIZE
+
+	move.l	a1,(a4)+
+	move.w	d2,(a4)+
+	move.w	d3,(a4)+
+
+	WAITBLIT
+	move.w	d0,BLTCON0(a6)
+	move.w	d6,BLTCON1(a6)
+	move.w	#$ffff,BLTAFWM(a6)
+	move.w	d7,BLTALWM(a6)
+	move.l	a1,BLTCPTH(a6)
+	move.l	a2,BLTBPTH(a6)
+	move.l	a3,BLTAPTH(a6)
+	move.l	a1,BLTDPTH(a6)
+	move.w	d2,BLTCMOD(a6)
+	move.w	d4,BLTBMOD(a6)
+	move.w	d4,BLTAMOD(a6)
+	move.w	d2,BLTDMOD(a6)
+	move.w	d3,BLTSIZE(a6)
+.nothing:
+	rts
+
+; clear everything drawn in a buffer the last time it was used.
+; in:	a4 = its clear list, a6 = CUSTOM. Changes d0-d1/a4
+clear_drawn:
+	WAITBLIT
+	move.l	#$01000000,BLTCON0(a6)		; D only, all zero
+.next:
+	move.l	(a4)+,d0
+	move.w	(a4)+,d1
+	tst.w	(a4)
+	beq.s	.done
+	WAITBLIT
+	move.l	d0,BLTDPTH(a6)
+	move.w	d1,BLTDMOD(a6)
+	move.w	(a4)+,BLTSIZE(a6)
+	bra.s	.next
+.done:
+	rts

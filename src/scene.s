@@ -1,0 +1,102 @@
+; scene.s - the objects: moving, depth sorting, and turning positions into ladder entries
+
+OBJECTS		equ	16
+SPEED		equ	8			; distance per 1/50 second
+HORIZON		equ	100			; screen line
+CAMERA_HEIGHT	equ	130			; lines below the horizon of the ground at Z_NEAR
+
+; move everything towards the camera; what passes it goes to the back.
+; in: d0.w = fiftieths of a second since the last time. Changes d0-d2/a0
+move_objects:
+	mulu	#SPEED,d0
+	lea	objects,a0
+	moveq	#OBJECTS-1,d2
+.object:
+	move.w	ob_z(a0),d1
+	sub.w	d0,d1
+	cmp.w	#Z_NEAR,d1
+	bge.s	.in_front
+	add.w	#Z_FAR-Z_NEAR,d1
+.in_front:
+	move.w	d1,ob_z(a0)
+	lea	OBJECT(a0),a0
+	dbra	d2,.object
+	rts
+
+; order draw_order far to near. The order hardly changes between frames, which suits an insertion sort.
+; Changes d0-d3/a0-a3
+sort_objects:
+	lea	draw_order,a0
+	moveq	#1,d3				; d3 = entries sorted so far
+.next:
+	move.w	d3,d0
+	add.w	d0,d0
+	add.w	d0,d0
+	lea	(a0,d0.w),a1			; a1 = slot to fill
+	move.l	(a1),a2
+	move.w	ob_z(a2),d1
+	move.w	d3,d2
+.shift:
+	move.l	-4(a1),a3
+	cmp.w	ob_z(a3),d1
+	ble.s	.place				; the one before is further away: in order
+	move.l	a3,(a1)
+	subq.l	#4,a1
+	subq.w	#1,d2
+	bne.s	.shift
+.place:
+	move.l	a2,(a1)
+	addq.w	#1,d3
+	cmp.w	#OBJECTS,d3
+	bne.s	.next
+	rts
+
+; draw the scene, far to near.
+; in: a1 = screen buffer, a4 = its clear list, a6 = CUSTOM
+; out: d0.w = images drawn. Changes everything but a6
+draw_scene:
+	move.l	a1,-(sp)
+	move.l	a4,-(sp)
+	lea	draw_order,a5
+	moveq	#OBJECTS-1,d0
+.object:
+	move.w	d0,-(sp)
+	move.l	(a5)+,a1
+	move.w	ob_z(a1),d2
+	sub.w	#Z_NEAR,d2
+	lsr.w	#Z_SHIFT,d2
+	add.w	d2,d2
+	add.w	d2,d2
+	lea	depth_table,a2
+	move.l	ob_ladder(a1),a0
+	add.w	(a2,d2.w),a0			; a0 = ladder entry for this distance
+	move.w	2(a2,d2.w),d2			; d2 = 32768 * Z_NEAR / z
+
+	move.w	ob_x(a1),d0
+	muls	d2,d0
+	add.l	d0,d0
+	swap	d0				; d0 = x * Z_NEAR / z
+	add.w	#SCREEN_W/2,d0
+	sub.w	le_hotx(a0),d0
+	move.w	#CAMERA_HEIGHT,d1
+	muls	d2,d1
+	add.l	d1,d1
+	swap	d1
+	add.w	#HORIZON,d1
+	sub.w	le_hoty(a0),d1
+
+	bsr	cull_test
+	bne.s	.hidden
+	move.l	6(sp),a1
+	bsr	draw_image
+.hidden:
+	move.w	(sp)+,d0
+	dbra	d0,.object
+
+	clr.l	(a4)				; end the clear list
+	clr.l	4(a4)
+	move.l	a4,d0
+	sub.l	(sp)+,d0
+	divu	#CLEAR_ENTRY,d0
+	addq.l	#4,sp
+	rts

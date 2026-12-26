@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""test_draw.py harness.bin assetsdir: run draw_image and clear_drawn on an emulated 68000 with a model of the
+blitter, and compare every pixel with a plain Python drawing of the same image. Needs machine68k, numpy, Pillow."""
+import os, struct, sys
+import numpy as np
+import machine68k as mk
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../tools'))
+import make_ladder as ml
+
+CODE, SCREEN, LIST, STACK, END = 0x10000, 0x60000, 0x70000, 0x7f000, 0x500
+W, H, PLANES = 320, 256, 4
+PLANE_ROW, SCREEN_ROW = 42, 168
+SIZE = SCREEN_ROW * H
+FENCE = 512                                     # bytes checked either side of the screen
+
+class Blitter:
+    def __init__(self, mem):
+        self.mem, self.r, self.blits, self.slots = mem, {}, 0, 0
+        mem.set_special_range_read_funcs(0xdf0000, 1, lambda a: 0, lambda a: 0, lambda a: 0)
+        mem.set_special_range_write_funcs(0xdf0000, 1, self.w8, self.w16,
+                                          lambda a, v: (self.w16(a, v >> 16), self.w16(a + 2, v & 0xffff)))
+    def w8(self, a, v): raise AssertionError('byte write to a custom register')
+    def w16(self, a, v):
+        self.r[a & 0x1fe] = v
+        if a & 0x1fe == 0x58: self.run()
+    def ptr(self, reg):
+        p = (self.r[reg] << 16 | self.r[reg + 2]); assert p & 1 == 0 and p < 0x80000, hex(p)
+        return p
+    def run(self):
+        g = lambda k: self.r.get(k, 0)
+        con0, con1, size = g(0x40), g(0x42), g(0x58)
+        assert con1 & 0xfff == 0
+        w, h = size & 63 or 64, size >> 6 or 1024
+        use = [con0 >> (11 - i) & 1 for i in range(4)]
+        p = [self.ptr(k) if u else 0 for k, u in zip((0x50, 0x4c, 0x48, 0x54), use)]
+        mod = [struct.unpack('>h', struct.pack('>H', g(k)))[0] for k in (0x64, 0x62, 0x60, 0x66)]
+        sa, sb, lf = con0 >> 12, con1 >> 12, con0 & 255
+        olda = oldb = 0
+        for y in range(h):
+            for x in range(w):
+                a = self.mem.r16(p[0]) if use[0] else g(0x74)
+                b = self.mem.r16(p[1]) if use[1] else g(0x72)
+                c = self.mem.r16(p[2]) if use[2] else g(0x70)
+                if x == 0: a &= g(0x44)
+                if x == w - 1: a &= g(0x46)
+                A = ((olda << 16 | a) >> sa) & 0xffff; B = ((oldb << 16 | b) >> sb) & 0xffff
+                olda, oldb = a, b
+                d = 0
+                for t in range(8):
+                    if lf >> t & 1:
+                        d |= (A if t & 4 else ~A) & (B if t & 2 else ~B) & (c if t & 1 else ~c)
+                if use[3]: self.mem.w16(p[3], d & 0xffff)
+                p = [q + 2 * u for q, u in zip(p, use)]
+            p = [q + m * u for q, m, u in zip(p, mod, use)]
+        self.blits += 1
+        self.slots += w * h * {0b1111: 4, 0b0001: 2}[int(''.join(map(str, use)), 2)]
+
+def main(binary, assets):
+    m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem = m.cpu, m.mem
+    R = mk.Register
+    code = open(binary, 'rb').read(); mem.w_block(CODE, code)
+    assert struct.unpack('>4L', code[8:24]) == (ml.ENTRY_SIZE, PLANE_ROW, SCREEN_ROW, 8)
+    ladders = struct.unpack('>3L', code[24:36])
+    images = [list(ml.ladder(ml.load(os.path.join(assets, n + '.png'))[0])) for n in ml.IMAGES]
+    blit = Blitter(mem)
+    mem.w16(END, 0x60fe)                        # bra.s to itself: the routine has returned
+
+    def call(at, **regs):
+        cpu.w_sr(0x2700); cpu.w_sp(STACK); mem.w32(STACK, END); cpu.w_pc(at)
+        cpu.w_reg(R.A6, 0xdff000)
+        for k, v in regs.items(): cpu.w_reg(getattr(R, k), v & 0xffffffff)
+        for _ in range(1000):
+            cpu.execute(200)
+            if cpu.r_pc() == END: return
+        raise AssertionError('did not return')
+
+    def screen():
+        raw = np.frombuffer(bytes(mem.r_block(SCREEN - FENCE, SIZE + 2*FENCE)), np.uint8)
+        assert not raw[:FENCE].any() and not raw[-FENCE:].any(), 'wrote outside the screen'
+        b = np.unpackbits(raw[FENCE:-FENCE].reshape(H, PLANES, PLANE_ROW)[:, :, 2:], axis=2)
+        return sum(b[:, p].astype(int) << p for p in range(PLANES))
+
+    rng = np.random.default_rng(68000)
+    mem.clear_block(SCREEN - FENCE, SIZE + 2*FENCE, 0)
+    cases = 0
+    for frame in range(60):
+        want = np.zeros((H, W), int); at = LIST
+        jobs = []
+        for _ in range(12):
+            i, s = rng.integers(3), rng.integers(ml.STEPS)
+            h, w = images[i][s].shape
+            jobs.append((i, s, int(rng.integers(-w - 20, W + 20)), int(rng.integers(-h - 5, H + 5))))
+        # corners and exact edges, where clipping goes wrong
+        i, s = frame % 3, frame * 7 % ml.STEPS; h, w = images[i][s].shape
+        jobs += [(i, s, x, y) for x in (-w, 1 - w, -16, -1, 0, W - w, W - 1, W) for y in (1 - h, H - h, H - 1)][frame % 4::4]
+        for i, s, x, y in jobs:
+            img = images[i][s]; h, w = img.shape
+            call(CODE, D0=x, D1=y, A0=ladders[i] + s*ml.ENTRY_SIZE, A1=SCREEN, A4=at)
+            now = cpu.r_reg(R.A4); assert now - at in (0, 8); at = now
+            y0, y1, x0, x1 = max(y, 0), min(y + h, H), max(x, 0), min(x + w, W)
+            if y1 > y0 and x1 > x0:
+                part = img[y0-y:y1-y, x0-x:x1-x]; t = want[y0:y1, x0:x1]
+                t[part > 0] = part[part > 0]
+            got = screen()
+            assert (got == want).all(), 'image %d size %d at %d,%d: %d pixels wrong' % (i, s, x, y, (got != want).sum())
+            cases += 1
+        mem.w32(at, 0); mem.w32(at + 4, 0)
+        call(CODE + 4, A4=LIST)
+        raw = bytes(mem.r_block(SCREEN, SIZE))
+        assert not any(raw), 'clear_drawn left something behind'
+    print('drawing: %d images on or off the edges, every pixel right; %d screens cleared' % (cases, 60))
+
+if __name__ == '__main__': main(*sys.argv[1:3])
