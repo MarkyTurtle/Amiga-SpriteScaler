@@ -11,7 +11,8 @@ every size of every image is made in advance, and each frame only picks sizes an
 
 Joystick in port 2. Racer: left and right steer, up and down change speed. Shooter: fly left, right, up
 and down. Fire starts. The
-games take the whole machine: reset to leave. Both are early: there is scenery to move through, but nothing to race or shoot yet.
+games take the whole machine: reset to leave. Both are early: you can ride
+and fly, but there is nothing to race or shoot yet.
 
 * [TODO.md](TODO.md): what is next, what has not been tested, ideas
 * [BUILDING.md](BUILDING.md): how to build, add an image or start a new game
@@ -35,6 +36,7 @@ games take the whole machine: reset to leave. Both are early: there is scenery t
 | `floor.s`, `checker.s`, `copper.s` | The road, with bends and hills; the checkerboard, from any height |
 | `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
 | `backdrop.s` | Mountains and clouds on the horizon |
+| `player.s` | The player's character, in hardware sprites |
 | `hud.s`, `font.i` | Text in hardware sprites |
 | `display.s`, `input.s`, `startup.s` | Double buffering, joystick, starting up |
 | `cull.s`, `cache.s`, `compose.s`, `rotate.s` | Placeholders: each says what will go there |

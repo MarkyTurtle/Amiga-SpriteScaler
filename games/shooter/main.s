@@ -10,6 +10,12 @@ MAX_X		equ	320
 CLIMB		equ	4			; up and down per 1/50 second
 MAX_HEIGHT	equ	310				; the least is LOWEST_CAMERA
 
+BANK		equ	2				; player.png has this many frames banking each way, then four of running
+BANK_STEP	equ	40				; how fast, in 1/256 of a frame of animation
+PILOT_X		equ	110				; how far across the screen the pilot goes, each way
+PILOT_GROUND	equ	238				; the line under the pilot's feet, on the ground
+PILOT_HIGH	equ	108				; and at MAX_HEIGHT
+
 	include	"engine.s"
 
 ; in: d0.w = fiftieths of a second since the last update, a6 = CUSTOM
@@ -30,6 +36,7 @@ game_update:
 	bsr	reset_objects
 	movem.l	(sp)+,d0-d4
 .no_fire:
+	move.w	d0,d6
 	muls	#STRAFE,d0
 	muls	d4,d0
 	add.w	camera_x,d0
@@ -63,6 +70,7 @@ game_update:
 	divu	#MAX_HEIGHT-LOWEST_CAMERA,d0
 	add.w	#LOWEST_HORIZON,d0
 	move.w	d0,horizon
+	bsr	move_pilot
 
 	mulu	#SPEED,d4
 	move.w	d4,distance
@@ -83,6 +91,60 @@ game_update:
 	lea	checker_stages,a0
 	move.l	(a0,d0.w),checker_floor+fl_colours
 	rts
+
+; the pilot moves about the screen while the camera follows, and runs when it is as low as it goes.
+; in: d4.w = fiftieths, d6.w = -1 left, 1 right. Changes d0-d1/d6
+move_pilot:
+	muls	#BANK*256,d6			; bank towards that way
+	move.w	bank,d0
+	move.w	d4,d1
+	mulu	#BANK_STEP,d1
+	cmp.w	d6,d0
+	beq.s	.banked
+	bgt.s	.left
+	add.w	d1,d0
+	cmp.w	d6,d0
+	ble.s	.banked
+	bra.s	.enough
+.left:
+	sub.w	d1,d0
+	cmp.w	d6,d0
+	bge.s	.banked
+.enough:
+	move.w	d6,d0
+.banked:
+	move.w	d0,bank
+	tst.b	playing
+	beq.s	.done
+
+	move.w	camera_x,d1
+	muls	#PILOT_X,d1
+	divs	#MAX_X,d1
+	add.w	#SCREEN_W/2,d1
+	move.w	d1,player_x
+	move.w	camera_height,d1
+	sub.w	#LOWEST_CAMERA,d1
+	beq.s	.running
+	mulu	#PILOT_GROUND-PILOT_HIGH,d1
+	divu	#MAX_HEIGHT-LOWEST_CAMERA,d1
+	neg.w	d1
+	add.w	#PILOT_GROUND,d1
+	move.w	d1,player_y
+	add.w	#BANK*256+128,d0		; the frame in the middle is level
+	lsr.w	#8,d0
+	move.w	d0,player_image
+.done:
+	rts
+.running:
+	move.w	#PILOT_GROUND,player_y
+	move.w	camera_z,d0
+	lsr.w	#7,d0				; a stride every 512 of distance
+	and.w	#3,d0
+	add.w	#BANK*2+1,d0
+	move.w	d0,player_image
+	rts
+
+bank:	dc.w	0
 
 ; the score, and the title until fire is pressed
 ; one part each time, as working out the digits takes a while
@@ -120,10 +182,10 @@ show_hud:
 	tst.b	playing
 	bne.s	.playing
 	lea	text_title(pc),a0
-	moveq	#2,d0
+	moveq	#3,d0
 	moveq	#0,d1
 	bsr	hud_print
-	moveq	#4,d0
+	moveq	#5,d0
 	moveq	#0,d1
 	bsr	hud_print
 .playing:

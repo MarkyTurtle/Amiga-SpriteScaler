@@ -39,6 +39,7 @@ BPLCON1		equ	$102
 BPLCON2		equ	$104
 BPLCON3		equ	$106
 SPR0PTH		equ	$120
+SPR0POS		equ	$140
 BPL1MOD		equ	$108
 BPL2MOD		equ	$10a
 BPLCON4		equ	$10c

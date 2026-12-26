@@ -16,7 +16,7 @@ SECTION		rs.b	0
 
 ; go to the start line. Changes a0
 track_reset:
-	move.l	#track,section
+	move.l	#track,at_section
 	clr.w	along
 	clr.w	last_bend
 	clr.w	last_hill
@@ -29,7 +29,7 @@ track_reset:
 ; go further along, and set bend, hill and pan. in: d0.w = distance. Changes d0-d2/a0
 ; pan is the sum of the bend over every step of the way, / 32768: how far the car has turned, for the backdrop
 track_advance:
-	move.l	section,a0
+	move.l	at_section,a0
 	move.w	along,d1
 	add.w	d0,d1
 .next:
@@ -51,7 +51,7 @@ track_advance:
 	lea	track,a0				; another lap
 	bra.s	.next
 .here:
-	move.l	a0,section
+	move.l	a0,at_section
 	move.w	d1,along
 	cmp.w	#EASE,d1
 	bcs.s	.part
@@ -91,7 +91,7 @@ track_advance:
 	move.w	d0,pan
 	rts
 
-section:	dc.l	track				; where the car is: the section,
+at_section:	dc.l	track				; where the car is: the section,
 along:		dc.w	0				; and how far into it
 last_bend:	dc.w	0				; the shape of the section before
 last_hill:	dc.w	0

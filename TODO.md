@@ -5,10 +5,8 @@ Kept up to date as the project goes on.
 ## Next
 
 1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is there; the
-   racer's floor is the largest cost left
-2. [ ] **Racer: a car.** The player's car at the bottom of the screen, leaning into bends. Too wide for the hardware sprites that
-       are left, so drawn like the other objects
-3. [ ] **Racer: rivals**, with their own speeds, and collisions with them and the scenery
+   racer still has a slow frame now and then. Its floor is the largest cost left
+2. [ ] **Racer: rivals**, with their own speeds, and collisions with them and the scenery
 
 ## Engine
 
@@ -19,7 +17,8 @@ Kept up to date as the project goes on.
 - [ ] A loading picture: the screen is black for about 20 seconds
 - [ ] Compressed files (ZX0, as in infinitedreams), for quicker loading and more on a disk
 - [ ] Use other memory, where there is some, for tables and the run-time cache
-- [x] HUD in hardware sprites: score at the top, titles in the middle, a line at the bottom
+- [x] HUD in hardware sprites: score at the top, titles in the middle
+- [x] The player in hardware sprites: 48 pixels wide, 15 colours, any number of frames
 - [x] Hills on both floors, with objects hidden beyond a brow
 - [x] Camera height, and a horizon that moves
 - [x] Faster floor: both bands in the bitmap, so that few colours change
@@ -38,7 +37,10 @@ Kept up to date as the project goes on.
 ## Racer
 
 - [x] Bending, hilly road, steering, speed, scenery beside the road
-- [ ] Player's car, rivals, collisions
+- [x] Motorcycle and rider, leaning into bends, with a brake light
+- [x] Lower camera
+- [ ] Rivals, collisions. A crash: the rider tumbles, the screen fades, back on the bike
+- [ ] The wheel turns; the bike pitches over hills
 - [ ] Bends pull the car outwards; the grass slows it down
 - [x] The track is data: sections with a length, a bend and a hill, that depend only on distance
 - [x] The car moves in steps of a fiftieth, so it handles the same at any frame rate, and every race starts the same
@@ -55,7 +57,7 @@ Kept up to date as the project goes on.
 - [ ] A sky and mountains in different colours for each stage
 - [x] Flying low, close to the ground
 - The ground is flat, by choice
-- [ ] Player
+- [x] The pilot: flies, banks, and runs along the ground
 - [ ] The craft fly: formations, and banking as they turn. For now they hang in the air
 - [ ] Shots, collisions, enemy fire
 - [ ] Shadows on the ground, so that height can be judged

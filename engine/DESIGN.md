@@ -52,7 +52,7 @@ rectangles drawn in it, and only those are cleared: a full clear would take 43% 
 | Front playfield: objects | 3 | 1-7, and 0 transparent |
 | Back playfield: backdrop and floor, from line 41 down | 2 | 9-11, and the background (0) |
 | Sky | none | The background, changed by the copper |
-| Hardware sprites: text | none | 17-31 |
+| Hardware sprites: player and text | none | 17-31 |
 
 Compared with one 4-plane screen, objects lose half their colours but cost a quarter less to draw and to store, and the
 display takes about the same time, because the floor's planes are only fetched below line 41, the top of the backdrop
@@ -85,7 +85,8 @@ In the racer both come from `games/racer/track.s`: a list of sections, each with
 with the shape of the one before and reaches its own over the first 2,048 of distance. The shape depends on the distance along
 the track and nothing else, so it is the same at any speed and any frame rate, and stands still when the car does.
 
-Objects use the same sums as the ground, so they stay beside the road and on it. The camera is always at the same height.
+Objects use the same sums as the ground, so they stay beside the road and on it. The camera is always at the same height,
+`ROAD_HEIGHT` (in `engine.i` and `make_floor.py`), as the bitmap is drawn for it.
 
 ### The checkerboard (`checker.s`)
 
@@ -125,14 +126,26 @@ time a point on the track is reached. In the shooter it moves a quarter as far a
 
 The pictures are drawn by `engine/tools/make_backdrop.py`: `alps` and `crags`. A game's `game.cfg` names the one it uses.
 
-## Text and score
+## Hardware sprites: the player and the text
 
-`hud.s` uses six hardware sprites, 12 characters across, three times down the screen: top (two rows, half at each side), middle
-(five rows: titles, messages, a score table) and bottom. They cost the blitter nothing and need no clearing. Only characters that
-change are drawn.
+Six of the eight sprites are free. The other two are lost because scrolling the floor needs one more word fetched at the left of
+each line, in their place. The six are used twice on the way down the screen.
 
-The other two sprites are lost because scrolling the floor needs one more word fetched at the left of each line, in their place.
-More width would take the copper moving the sprites part of the way along each line, or a screen without the floor.
+**The HUD** (`hud.s`) has the top 33 lines: 12 characters across, in three rows, half at each side. Only characters that change
+are drawn.
+
+**The player** (`player.s`) has the rest: the sprites are joined in three attached pairs, 48 pixels wide in 15 colours. The copper
+makes the change on line 34, giving each sprite a pointer, a position and a control word, and all of them other colours: 39 moves,
+in the gap above the backdrop. Showing another frame is only a change of pointers, so nothing is copied or blitted, and nothing
+has to be cleared or sorted. Another palette costs nothing either: the racer's brake light is one.
+
+The other way to use them would be side by side: 96 pixels wide, but 3 colours, which the copper could change on each line. That
+would suit something wide, such as a car. For a figure 48 is enough, and 15 colours anywhere are better than 3 a line.
+
+While there is no player the copper gives the sprites the HUD's middle panel instead: five rows for titles, messages and tables.
+
+`make_sprites.py` turns `player.png` (frames 48 wide, side by side, 16 colours) into sprite data. The pictures come from each game's
+`make_player.py`, which builds the figure from simple 3D shapes and renders it in each pose (`engine/tools/render.py`).
 
 ## Starting up, and memory
 
@@ -146,8 +159,8 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 310K | 213K |
-| Shooter | 311K | 213K |
+| Racer | 323K | 200K |
+| Shooter | 326K | 197K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
 

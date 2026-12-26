@@ -34,6 +34,12 @@ every build. GitHub builds the disks on every push, as a download.
 2. Add its name to `IMAGES` in the game's `game.cfg`.
 3. Use the name in an `OBJECT_AT` line in the game's `main.s`.
 
+## Changing the player
+
+`games/<name>/assets/player.png`: frames 48 wide, side by side, up to 15 colours and 0 transparent, with each frame's anchor in
+`player.json`. `make_player.py` in the game's folder draws the present one. To use other artwork, replace both files; which frame
+is shown when is in the game's `main.s`.
+
 ## Starting a game
 
 Copy one of the folders in `games/`. `game.cfg` names the disk, the images, the floor (`road` or `checker`) and the backdrop (`alps` or `crags`). `main.s` sets

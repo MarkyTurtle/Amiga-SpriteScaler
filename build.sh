@@ -30,6 +30,7 @@ for game in ${*:-$(ls games)}; do
     done
     python3 $TOOLS/make_ladder.py "$out" $paths
     python3 $TOOLS/make_floor.py "$out" $BACKDROP $FLOOR
+    python3 $TOOLS/make_sprites.py "$out" "games/$game/assets/player.png"
     for test in games/$game/test_*.py; do       # a game's own tests: test_x.py is given test_x.s, assembled
         [ -f "$test" ] || continue
         t=$(basename "$test" .py)

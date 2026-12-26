@@ -1,11 +1,12 @@
 ; racer - a driving game in the style of Pole Position and Hang-On. So far: a bending, hilly road to steer along
 ;
-; Joystick in port 2: left and right steer, up and down change speed. Fire: start.
+; Joystick in port 2: left and right steer, up and down change speed: the brake light shows. Fire: start.
 
 OBJECTS		equ	16
 MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	5			; sideways movement per 1/50 second
-MAX_X		equ	320
+MAX_X		equ	210				; a little onto the grass
+LEAN_STEP	equ	48				; how fast the rider leans over, in 1/256 of a frame of animation
 START_SPEED	equ	16
 
 	include	"engine.s"
@@ -13,6 +14,7 @@ START_SPEED	equ	16
 ; in: d0.w = fiftieths of a second since the last update, a6 = CUSTOM
 ; The car is moved one fiftieth at a time, so that it does the same at 25 updates a second as at 50
 game_update:
+	move.w	#ROAD_HEIGHT,camera_height
 	move.w	d0,-(sp)
 	bsr	show_hud
 	bsr	read_joystick
@@ -26,6 +28,19 @@ game_update:
 	bsr	start_race
 	movem.l	(sp)+,d0-d1
 .no_fire:
+	move.w	d0,d6				; d6 = where the rider wants to lean: -3 to 3 frames
+	muls	#3*256,d6
+	tst.w	speed
+	bne.s	.rolling
+	moveq	#0,d6
+	moveq	#0,d0				; standing still, it does not steer
+.rolling:
+	move.l	#player_palette,player_colours	; the brake light
+	tst.w	d1
+	ble.s	.no_brake
+	move.l	#player_palette_brake,player_colours
+.no_brake:
+	move.w	lean,d7
 	muls	#STEER,d0
 	move.w	camera_x,d2
 	move.w	speed,d3
@@ -51,10 +66,32 @@ game_update:
 	moveq	#MAX_SPEED,d3
 .not_flat_out:
 	add.w	d3,d4
+	cmp.w	d6,d7				; lean a little further towards d6
+	beq.s	.moved
+	blt.s	.lean_right
+	sub.w	#LEAN_STEP,d7
+	cmp.w	d6,d7
+	bge.s	.moved
+	bra.s	.lean_done
+.lean_right:
+	add.w	#LEAN_STEP,d7
+	cmp.w	d6,d7
+	ble.s	.moved
+.lean_done:
+	move.w	d6,d7
 .moved:
 	dbra	d5,.move
 	move.w	d2,camera_x
 	move.w	d3,speed
+	move.w	d7,lean
+	tst.b	playing
+	beq.s	.no_rider
+	add.w	#3*256+128,d7			; frame 3 is upright
+	lsr.w	#8,d7
+	move.w	d7,player_image
+	move.w	#SCREEN_W/2,player_x
+	move.w	#SCREEN_H-10,player_y
+.no_rider:
 	move.w	d4,distance
 	add.w	d4,camera_z
 	add.l	d4,score
@@ -63,6 +100,7 @@ game_update:
 
 ; everything back to where it was when the program started, so that every race is the same. Changes d0/a0-a1
 start_race:
+	clr.w	lean
 	clr.w	camera_x
 	clr.w	camera_z
 	clr.l	score
@@ -71,6 +109,7 @@ start_race:
 	bra	track_reset
 
 speed:	dc.w	START_SPEED
+lean:	dc.w	0
 
 	include	"track.s"
 
@@ -112,10 +151,10 @@ show_hud:
 	tst.b	playing
 	bne.s	.playing
 	lea	text_title(pc),a0
-	moveq	#2,d0
+	moveq	#3,d0
 	moveq	#0,d1
 	bsr	hud_print
-	moveq	#4,d0
+	moveq	#5,d0
 	moveq	#0,d1
 	bsr	hud_print
 .playing:

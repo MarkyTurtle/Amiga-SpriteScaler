@@ -1,16 +1,14 @@
 ; hud.s - text in hardware sprites, over the top of everything
 ;
 ; Six sprites side by side, 12 characters. (Sprites 6 and 7 are lost: scrolling the floor needs an extra fetch at the
-; left of every line, and it takes their place.) Each sprite is used three times on the way down the screen, as three panels:
+; left of every line, and it takes their place.) Each sprite is used twice on the way down the screen, as two panels:
 ;
-;	rows 0-1	top: columns 0-5 at the left of the screen, 6-11 at the right
-;	rows 2-6	middle: title, messages, tables
-;	row 7		bottom
+;	rows 0-2	top: columns 0-5 at the left of the screen, 6-11 at the right
+;	rows 3-7	middle: title, messages, tables. Only seen while there is no player: see player.s
 ;
 ; Sprites have their own colours (17 to 31), are not touched by the blitter, and need no clearing. A panel with
 ; nothing in it is transparent. Two bits a pixel: 1 or 3 = the letter, 2 = its shadow.
 
-HUD_SPRITES	equ	6
 HUD_COLUMNS	equ	HUD_SPRITES*2
 HUD_ROWS	equ	8
 HUD_ROW_LINES	equ	9			; 7 of letter, one of shadow, one empty
@@ -20,15 +18,14 @@ PANEL	macro
 \1_y		equ	\2+$2c
 \1_lines	equ	(\3)*HUD_ROW_LINES
 	endm
-	PANEL	top,6,2
+	PANEL	top,6,3
 	PANEL	middle,112,5
-	PANEL	bottom,242,1
+HUD_TOP_END	equ	6+3*HUD_ROW_LINES
 
 ; one sprite's data: for each panel two control words, then two words a line; then two zero words
 	rsreset
 sp_top		rs.l	1+top_lines
 sp_middle	rs.l	1+middle_lines
-sp_bottom	rs.l	1+bottom_lines
 sp_end		rs.l	1
 SPRITE_SIZE	rs.b	0
 
@@ -59,11 +56,6 @@ init_hud:
 	move.w	#middle_y,d1
 	move.w	#middle_y+middle_lines,d2
 	lea	sp_middle(a0),a2
-	bsr.s	.control
-	move.w	HUD_SPRITES*2(a1),d0
-	move.w	#bottom_y,d1
-	move.w	#bottom_y+bottom_lines,d2
-	lea	sp_bottom(a0),a2
 	bsr.s	.control
 	addq.l	#2,a1
 	lea	SPRITE_SIZE(a0),a0
@@ -145,24 +137,23 @@ hud_print:
 	rts
 
 hud_rows:
-	dc.w	sp_top+4,sp_top+4+HUD_ROW_LINES*4
+	dc.w	sp_top+4,sp_top+4+HUD_ROW_LINES*4,sp_top+4+HUD_ROW_LINES*8
 ROW	set	0
 	rept	5
 	dc.w	sp_middle+4+ROW*HUD_ROW_LINES*4
 ROW	set	ROW+1
 	endr
-	dc.w	sp_bottom+4
 
 ; clear the middle panel. Changes d0-d4/a0-a3
 hud_clear_middle:
-	moveq	#2,d4
+	moveq	#3,d4
 .row:
 	lea	hud_blank(pc),a0
 	move.w	d4,d0
 	moveq	#0,d1
 	bsr	hud_print
 	addq.w	#1,d4
-	cmp.w	#7,d4
+	cmp.w	#8,d4
 	bne.s	.row
 	rts
 hud_blank:	dcb.b	HUD_COLUMNS,' '
@@ -196,10 +187,10 @@ hud_digits:	ds.b	8
 
 hud_x:
 	dc.w	8,24,40,264,280,296		; top
-	dc.w	112,128,144,160,176,192		; middle and bottom
+	dc.w	112,128,144,160,176,192		; middle
 
 hud_colours:					; 16 to 31: a pair of sprites shares four
-	dc.w	0,$fff,$000,$fff, 0,$fff,$000,$fff, 0,$fff,$000,$fff, 0,$fff,$000,$fff
+	dc.w	0,$fff,$000,$fff, 0,$fff,$000,$fff, 0,$fff,$000,$fff, 0,0,0,0
 
 hud_shown:	ds.b	HUD_ROWS*HUD_COLUMNS
 

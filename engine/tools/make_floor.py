@@ -30,7 +30,7 @@ LINES, ROWS = 256 - FLOOR_FIRST, 160
 HILL_MIN, HILL_MAX, HILL_STEP = -208, 592, 16
 MAP_ABOVE = MAX_HORIZON - FLOOR_FIRST               # a map starts this many lines above the horizon
 MAP = MAP_ABOVE + 256 - HORIZON
-LOWEST_HORIZON, LOWEST_CAMERA = 90, 64
+LOWEST_HORIZON, LOWEST_CAMERA, ROAD_HEIGHT = 90, 64, 90
 CHECKER_ROWS = -(-(256 - LOWEST_HORIZON) * CAMERA_HEIGHT // LOWEST_CAMERA) + 1
 FARTHEST_ROW = 4                                    # rows further away than this are lost in the haze
 ROW_W = 1024
@@ -45,12 +45,12 @@ SKY = [(41, 0x269), (54, 0x37a), (64, 0x48b), (70, 0x59b), (82, 0x8ac), (92, 0xa
 Z_MAX = 4096                                        # further than this, distance stops counting
 COLUMN_MIN, COLUMN_MAX = -350, 1060                 # the furthest bend and camera_x can move the road
 
-def scale(line): return (line + 0.5) / CAMERA_HEIGHT
-def depth(line): return min(Z_MAX, round(Z_NEAR / scale(line)))
+def scale(line, height=CAMERA_HEIGHT): return (line + 0.5) / height
+def depth(line, height=CAMERA_HEIGHT): return min(Z_MAX, round(Z_NEAR / scale(line, height)))
 
 def road_row(line, odd):
     """1 red kerb, 2 tarmac, 3 white. Even bands have red kerbs and the lane lines, odd ones white kerbs and none."""
-    x = (np.arange(ROW_W) + 0.5 - ROAD_CENTRE) / scale(line)
+    x = (np.arange(ROW_W) + 0.5 - ROAD_CENTRE) / scale(line, ROAD_HEIGHT)
     row = np.where(abs(x) < ROAD_HALF, 2, np.where(abs(x) < ROAD_HALF + KERB, 3 if odd else 1, 0))
     if not odd:
         for lane in LANES: row[abs(x - lane) < LANE_HALF] = 3
@@ -153,7 +153,7 @@ def main(build, backdrop, *names):
         assert table[FAR_ROWS] == table[-1] == colours(rows) and (not road or all(c[1:4] == c[5:] for c in table))
         out += ['', name + '_floor:', '\tdc.l\t%s_gfx,%s_rows,%s_colours,%d' % (name, name, name, ROW_W // 8),
                 '\tdc.w\t%d,%d,%d' % (left, wrap, road), '\teven', '', name + '_rows:']
-        out += ['\tdc.w\t%d,%d' % (depth(i), len(strip) + i * step & 0xffff) for i in range(rows)]
+        out += ['\tdc.w\t%d,%d' % (depth(i, ROAD_HEIGHT if road else CAMERA_HEIGHT), len(strip) + i * step & 0xffff) for i in range(rows)]
         out += ['', name + '_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % c for c in t) for t in table]
         if not road:
             out.append('\tdc.w\t$%03x' % checker_middle(0))

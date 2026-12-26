@@ -4,6 +4,7 @@
 HORIZON		equ	100			; screen line. Always this on a road, to begin with on a checkerboard
 MAX_HORIZON	equ	130			; the furthest a game may move it down
 CAMERA_HEIGHT	equ	130			; lines from the horizon to the ground at Z_NEAR. The same goes for this
+ROAD_HEIGHT	equ	90			; but a road's bitmap is drawn for this, and its camera is always there
 LOWEST_HORIZON	equ	90			; a checkerboard's horizon may be from here to MAX_HORIZON
 LOWEST_CAMERA	equ	64			; and its camera from this height up
 FLOOR_FIRST	equ	41			; the first screen line of the back playfield: leaves an empty line above the backdrop
@@ -45,6 +46,9 @@ le_solid_w	rs.w	1
 le_solid_h	rs.w	1
 		rs.w	2
 LADDER_ENTRY	rs.b	0
+
+HUD_SPRITES	equ	6			; hardware sprites that are free: see hud.s and player.s
+SPRITE_COLOURS	equ	15
 
 ; an object in the scene
 	rsreset

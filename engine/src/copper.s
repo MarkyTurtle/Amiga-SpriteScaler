@@ -6,7 +6,8 @@
 
 FLOOR_TOP	equ	FLOOR_FIRST+$2c		; raster line
 SCREEN_MOD	equ	SCREEN_ROW-FETCH_BYTES
-COPPER_SIZE	equ	copper_head_end-copper_head+FLOOR_STATE_END
+COPPER_PALETTE	equ	copper_head_end-copper_head+FLOOR_STATE_END	; the colours last given to the player: see player.s
+COPPER_SIZE	equ	COPPER_PALETTE+4
 
 ; put a pointer into two copper moves. \1 = offset in the list; d0 = pointer, a1 = list. Changes d0
 POINTER	macro
@@ -73,7 +74,7 @@ build_copper:
 	move.l	#COLOR00<<16,(a2)+
 	move.l	#$fffffffe,(a2)+
 	move.w	#FLOOR_LINES,(a2)+		; COLOURS_WRONG: all of them
-	moveq	#(FLOOR_STATE_END-SKY_LINES)/2-1,d0
+	moveq	#(FLOOR_STATE_END+4-SKY_LINES)/2-1,d0
 .state:
 	clr.w	(a2)+
 	dbra	d0,.state
@@ -103,6 +104,9 @@ ch_sprites:
 	rept	8
 	dc.w	SPR0PTH+REPTN*4,0,SPR0PTH+REPTN*4+2,0
 	endr
+	dc.w	COLOR00+34,$fff,COLOR00+36,$000,COLOR00+38,$fff	; the HUD's colours, as in hud_colours
+	dc.w	COLOR00+42,$fff,COLOR00+44,$000,COLOR00+46,$fff
+	dc.w	COLOR00+50,$fff,COLOR00+52,$000,COLOR00+54,$fff
 	dc.w	$1c01,$fffe			; the interrupt has switched lists by now
 ch_sky1:	PTR	BPL1PTH
 ch_sky2:	PTR	BPL2PTH
@@ -115,6 +119,16 @@ ch_floor2:	PTR	BPL4PTH
 	BAND	0,$036
 	BAND	14,$047
 	BAND	28,$158
+; the HUD's top panel is finished: give the sprites to the player
+	dc.w	((PLAYER_LINE+$2c)<<8)|1,$fffe
+ch_player:
+	rept	HUD_SPRITES
+	dc.w	SPR0PTH+REPTN*4,0,SPR0PTH+REPTN*4+2,0,SPR0POS+REPTN*8,0,SPR0POS+REPTN*8+2,0
+	endr
+ch_player_colours:
+	rept	SPRITE_COLOURS
+	dc.w	COLOR00+34+REPTN*2,0
+	endr
 	dc.w	((FLOOR_TOP-1)<<8)|$d9,$fffe	; as soon as the last sky line has been fetched
 ch_floor1:	PTR	BPL2PTH
 ch_front2:	PTR	BPL3PTH

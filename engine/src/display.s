@@ -17,6 +17,9 @@ display_on:
 	bsr	update_floor			; both lists need a floor before they are shown
 	move.l	front_copper,a1
 	bsr	update_floor_list
+	bsr	update_player
+	move.l	front_copper,a1
+	bsr	update_player_list
 
 	lea	palette+2,a0			; colour 0 belongs to the copper
 	lea	COLOR00+2(a6),a1

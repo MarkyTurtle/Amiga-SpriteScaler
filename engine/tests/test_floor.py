@@ -70,7 +70,7 @@ def main(binary, backdrop):
     edges = [0, 322, 342, 451, 458, 565, 572, 681, 701, 1024]
     for odd, values in ((0, (0, 1, 2, 3, 2, 3, 2, 1, 0)), (1, (0, 3, 2, 2, 2, 2, 2, 3, 0))):
         for a, b, v in zip(edges, edges[1:], values):
-            assert (art[129, odd, a + 2:b - 2] == v).all(), 'the road is not the right shape'
+            assert (art[89, odd, a + 2:b - 2] == v).all(), 'the road is not the right shape'
     new_list(LIST); views = 0
     cases = [(0, 0, 0, 0, 0), (320, 0, 4800, 592, 511), (-320, 65535, -4800, -208, -1)]
     cases += [tuple(int(rng.integers(a, b + 1)) for a, b in ((-320, 320), (0, 65535), (-4800, 4800), (-230, 610), (-32768, 32767))) for _ in range(120)]
@@ -78,20 +78,20 @@ def main(binary, backdrop):
     cases += [(0, 40 * i, 0, abs(i % 200 - 100) * 8 // (1 + i // 200) - 200, i) for i in range(400)]
     for x, cz, bend, hill, pan in cases:
         name = 'road, x %d z %d bend %d hill %d: line ' % (x, cz, bend, hill)
-        lines = run(road, LIST, (x, cz, mf.CAMERA_HEIGHT, mf.HORIZON, bend, hill, pan)); views += 1
+        lines = run(road, LIST, (x, cz, mf.ROAD_HEIGHT, mf.HORIZON, bend, hill, pan)); views += 1
         k = min(max(hill, mf.HILL_MIN), mf.HILL_MAX) // 16 * 16
         rows = mf.hill_map(k)[mf.MAX_HORIZON - mf.HORIZON:]
         assert mem.r16(at_line) == mf.FLOOR_FIRST + next(i for i, r in enumerate(rows) if r is not None)
-        assert abs(mem.r16s(at_slope) - k * 256 / mf.CAMERA_HEIGHT) <= 1
-        assert abs(mem.r16(at_brow) - (mf.CAMERA_HEIGHT * 256 / np.sqrt(k) if k > 0 else 32767)) < 7
+        assert abs(mem.r16s(at_slope) - k * 256 / mf.ROAD_HEIGHT) <= 1
+        assert abs(mem.r16(at_brow) - (mf.ROAD_HEIGHT * 256 / np.sqrt(k) if k > 0 else 32767)) < 7
         sky = next(i for i, r in enumerate(rows) if r is not None)
         for i, (row, (seen, colours)) in enumerate(zip(rows, lines)):
             if row is None:
                 above(i, lines[i], max(sky, mf.HORIZON - mf.FLOOR_FIRST), pan, name + str(i))
                 continue
-            odd = mf.depth(row) + cz >> 7 & 1
-            z = mf.depth(row & ~3 if row >= mf.COARSE_ROW else row)
-            column = mf.ROAD_CENTRE - 160 + x * (65536 // mf.CAMERA_HEIGHT) * (row + 0.5) / 65536 - bend * z / 65536
+            odd = mf.depth(row, mf.ROAD_HEIGHT) + cz >> 7 & 1
+            z = mf.depth(row & ~3 if row >= mf.COARSE_ROW else row, mf.ROAD_HEIGHT)
+            column = mf.ROAD_CENTRE - 160 + x * (65536 // mf.ROAD_HEIGHT) * (row + 0.5) / 65536 - bend * z / 65536
             assert like(seen, art[row, odd], column), name + str(i)
             assert list(colours) == mf.road_colours(row)[4*odd:4*odd+4], name + str(i)
 

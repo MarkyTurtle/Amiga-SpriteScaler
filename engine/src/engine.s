@@ -6,7 +6,8 @@
 ;	game_floor	a long: road_floor or checker_floor
 ;	game_update	called once per update with d0.w = fiftieths of a second since the last one, a6 = CUSTOM.
 ;			Sets the camera variables below, and distance. May change any register but a6
-; The build provides tables.i (images, engine/tools/make_ladder.py) and floor.i (engine/tools/make_floor.py).
+; It shows a player by setting the variables at the top of player.s.
+; The build provides player.i (engine/tools/make_sprites.py), tables.i (images, engine/tools/make_ladder.py) and floor.i (engine/tools/make_floor.py).
 ; Modules hold code and have no sections of their own, so that tests can include them singly.
 
 	include	"hardware.i"
@@ -44,6 +45,7 @@ run_game:
 	bsr	game_update
 	move.l	back_clear,a4
 	bsr	clear_drawn
+	bsr	update_player
 	bsr	update_floor			; the blitter is still clearing while this runs
 	bsr	move_objects
 	bsr	sort_objects
@@ -61,23 +63,23 @@ elapsed:	dc.w	0
 slowest:	dc.w	1			; the longest since show_statistics was last called
 images_drawn:	dc.w	0
 
-; for games that want it: updates per second, going by the slowest since the last call, and images drawn, in the bottom panel. Changes d0-d4/a0-a3
+; for games that want it: updates per second, going by the slowest since the last call, and images drawn, in the top panel's third row. Changes d0-d4/a0-a3
 show_statistics:
 	lea	statistics(pc),a0
-	moveq	#7,d0
+	moveq	#2,d0
 	moveq	#0,d1
 	bsr	hud_print
 	moveq	#50,d2
 	divu	slowest,d2
 	move.w	#1,slowest
 	ext.l	d2
-	moveq	#7,d0
+	moveq	#2,d0
 	moveq	#4,d1
 	moveq	#2,d3
 	bsr	hud_number
 	moveq	#0,d2
 	move.w	images_drawn,d2
-	moveq	#7,d0
+	moveq	#2,d0
 	moveq	#10,d1
 	moveq	#2,d3
 	bra	hud_number
@@ -104,6 +106,7 @@ distance:	dc.w	0			; travelled since the last update
 	include	"draw.s"
 	include	"input.s"
 	include	"hud.s"
+	include	"player.s"
 	include	"cull.s"
 	include	"cache.s"
 	include	"compose.s"
@@ -112,6 +115,7 @@ distance:	dc.w	0			; travelled since the last update
 	section	tables,data
 	include	"tables.i"
 	include	"floor.i"
+	include	"player.i"
 
 	section	lists,bss
 clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
@@ -130,6 +134,8 @@ copper_b:	ds.b	COPPER_SIZE
 	section	images,data_c
 	include	"tables_gfx.i"
 	include	"floor_gfx.i"
+	even
+player_gfx:	incbin	"player.spr"
 
 	section	screens,bss_c
 screen_a:	ds.b	SCREEN_SIZE
