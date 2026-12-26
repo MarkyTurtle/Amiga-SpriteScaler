@@ -97,6 +97,29 @@ change are drawn.
 The other two sprites are lost because scrolling the floor needs one more word fetched at the left of each line, in their place.
 More width would take the copper moving the sprites part of the way along each line, or a screen without the floor.
 
+## Starting up, and memory
+
+The disks have no file system. The boot block (`boot.s`, from the IK+ project) finds the drive it was started from and the memory
+fitted, takes the machine from Kickstart, and loads the game with the
+[4489_byteloader](https://github.com/MarkyTurtle/4489_byteloader): any number of bytes, from anywhere on the disk, to any
+address. After that nothing of the system is left, and the game has all of memory from `$400` up.
+
+The source is still written in sections. `link.py` puts them at fixed addresses, so the game needs no relocating. The build prints
+the memory map:
+
+| | Memory | Free in 512K |
+|---|---|---|
+| Racer | 292K | 231K |
+| Shooter | 251K | 272K |
+
+(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
+
+`boot_info` in `startup.s` tells the game which drive to use for loading more and for saves, how much chip memory there is, and
+where the largest piece of any other memory is. Nothing uses that yet: it is for the run-time cache. The disk's file table can
+hold 31 files, so levels can be separate files.
+
+Loading takes about 20 seconds: the byteloader waits for the start of each track, so a track takes up to two turns of the disk.
+
 ## Hidden images (next)
 
 The blitter processes every word it is given, so a screen mask on its own saves nothing. The saving is in blits not made:

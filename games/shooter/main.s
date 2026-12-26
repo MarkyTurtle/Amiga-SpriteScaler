@@ -1,6 +1,6 @@
 ; shooter - an into-the-screen shooter in the style of Space Harrier. So far: a checkerboard to fly over
 ;
-; Joystick in port 2: fly left, right, up and down. Fire: start. Left mouse button: leave.
+; Joystick in port 2: fly left, right, up and down. Fire: start.
 
 OBJECTS		equ	16
 SPEED		equ	20			; distance per 1/50 second

@@ -1,4 +1,3 @@
-amitools
 machine68k
 numpy
 pillow

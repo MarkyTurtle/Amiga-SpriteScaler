@@ -1,6 +1,6 @@
 ; racer - a driving game in the style of Pole Position and Hang-On. So far: a bending, hilly road to steer along
 ;
-; Joystick in port 2: left and right steer, up and down change speed. Fire: start. Left mouse button: leave.
+; Joystick in port 2: left and right steer, up and down change speed. Fire: start.
 
 OBJECTS		equ	16
 MAX_SPEED	equ	32			; distance per 1/50 second

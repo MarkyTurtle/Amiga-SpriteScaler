@@ -41,8 +41,7 @@ display_on:
 	move.l	#$003000d0,DDFSTRT(a6)
 	move.w	#SCREEN_MOD,BPL1MOD(a6)
 
-	move.l	vector_base,a0
-	move.l	#vblank_irq,$6c(a0)
+	move.l	#vblank_irq,$6c.w
 	move.l	front_copper,COP1LCH(a6)
 	move.w	d0,COPJMP1(a6)
 	move.w	#$7fff,DMACON(a6)

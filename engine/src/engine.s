@@ -21,7 +21,7 @@ OBJECT_AT	macro
 	section	program,code
 	include	"startup.s"
 
-; in: a6 = CUSTOM. Returns when the left mouse button is pressed
+; in: a6 = CUSTOM. Never returns
 run_game:
 	bsr	init_objects
 	bsr	init_hud
@@ -53,20 +53,7 @@ run_game:
 	WAITBLIT
 	bsr	show_back_buffer
 
-	btst	#6,$bfe001
-	bne.s	.frame
-	bsr	wait_for_swap
-; wait for the button to be let go, and to stop bouncing, or the system sees a click on whatever is under the pointer
-.held:
-	move.w	vblank_count,d0
-.released:
-	btst	#6,$bfe001
-	beq.s	.held
-	move.w	vblank_count,d1
-	sub.w	d0,d1
-	subq.w	#5,d1
-	bmi.s	.released
-	rts
+	bra	.frame
 
 last_vblank:	dc.w	0
 elapsed:	dc.w	0

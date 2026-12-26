@@ -15,6 +15,10 @@ Kept up to date as the project goes on.
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, double buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
+- [x] Own boot block and loader: the whole machine is the game's, and the racer fits a 512K A500
+- [ ] A loading picture: the screen is black for about 20 seconds
+- [ ] Compressed files (ZX0, as in infinitedreams), for quicker loading and more on a disk
+- [ ] Use other memory, where there is some, for tables and the run-time cache
 - [x] HUD in hardware sprites: score at the top, titles in the middle, a line at the bottom
 - [x] Hills on both floors, with objects hidden beyond a brow
 - [x] Camera height, and a horizon that moves
@@ -49,17 +53,15 @@ Kept up to date as the project goes on.
 
 ## Not tested yet
 
-- A real Kickstart, or hardware. So far only FS-UAE with the AROS ROM: racer on an A500 with 1MB and an A1200, shooter on the
-  A500
-- An A500 with 512K. AROS itself leaves too little memory there to try. The racer needs about 255K of chip memory and 60K of any kind,
-  the shooter 40K less
+- The new boot disks on a real Kickstart or hardware. In FS-UAE with the AROS ROM they start on an A500 with 512K and an A1200
+- 68040 and 68060
 
 ## Known limits
 
 - On an A500, both games run at 50 frames a second most of the time, with some frames at 25: more often in the shooter. An
   A1200 is steady
 - A hill curves evenly from the camera to the horizon, so there is one brow or dip in view at a time. The same goes for bends
-- PAL only. Starts from the Shell or a boot disk, not from a Workbench icon
+- PAL only. Runs only from its own boot disk, not from a hard disk or Workbench
 - All images share one 8-colour palette
 - Overlapping images are cleared twice where they overlap
 - The floor's background colour shows in the border at each side of the screen, but the road and checks stop at its edge

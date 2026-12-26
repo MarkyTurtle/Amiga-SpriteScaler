@@ -17,6 +17,8 @@ vasmm68k_mot -quiet -Fbin -Ibuild/test -Iengine/src -o build/test/harness.bin en
 python3 engine/tests/test_draw.py build/test/harness.bin $TEST_IMAGES
 python3 engine/tests/test_floor.py build/test/harness.bin
 
+vasmm68k_mot -quiet -Fbin -Iengine/src -o build/boot.bin engine/src/boot.s
+
 for game in ${*:-$(ls games)}; do
     TITLE= IMAGES= FLOOR=
     . "games/$game/game.cfg"
@@ -28,8 +30,10 @@ for game in ${*:-$(ls games)}; do
     done
     python3 $TOOLS/make_ladder.py "$out" $paths
     python3 $TOOLS/make_floor.py "$out" $FLOOR
-    vasmm68k_mot -quiet -Fhunkexe -kick1hunks -nosym -I"$out" -I"games/$game" -Iengine/src -L "$out/main.lst" -o "$out/$game" "games/$game/main.s"
-    python3 $TOOLS/build_disk.py "$out/$game" "$TITLE" "$out/$TITLE.adf"
-    python3 $TOOLS/check_disk.py "$out/$TITLE.adf" "$out/$game"
+    vasmm68k_mot -quiet -Fhunkexe -kick1hunks -nosym -I"$out" -I"games/$game" -Iengine/src -L "$out/main.lst" -o "$out/$game.hunks" "games/$game/main.s"
+    python3 $TOOLS/link.py "$out/$game.hunks" 0x400 "$out/$game.bin" > "$out/memory.txt"
+    sed '$d' "$out/memory.txt"
+    python3 $TOOLS/build_disk.py build/boot.bin "$out/$game.bin" $(tail -1 "$out/memory.txt") "$out/$TITLE.adf"
+    python3 engine/tests/test_boot.py "$out/$TITLE.adf" "$out/$game.hunks"
     if [ -n "$KEEP" ]; then cp "$out/$TITLE.adf" disk/; fi
 done
