@@ -1,14 +1,19 @@
-; scene.s - the objects: moving, depth sorting, and turning positions into ladder entries
+; objects.s - moving, depth sorting, and turning positions into ladder entries
 
-OBJECTS		equ	16
-SPEED		equ	8			; distance per 1/50 second
-HORIZON		equ	100			; screen line
-CAMERA_HEIGHT	equ	130			; lines below the horizon of the ground at Z_NEAR
+; list the objects in the order they are stored. Changes d0/a0-a1
+init_objects:
+	lea	objects,a0
+	lea	draw_order,a1
+	moveq	#OBJECTS-1,d0
+.object:
+	move.l	a0,(a1)+
+	lea	OBJECT(a0),a0
+	dbra	d0,.object
+	rts
 
-; move everything towards the camera; what passes it goes to the back.
-; in: d0.w = fiftieths of a second since the last time. Changes d0-d2/a0
+; move everything towards the camera; what passes it goes to the back. Changes d0-d2/a0
 move_objects:
-	mulu	#SPEED,d0
+	move.w	distance,d0
 	lea	objects,a0
 	moveq	#OBJECTS-1,d2
 .object:
@@ -51,10 +56,10 @@ sort_objects:
 	bne.s	.next
 	rts
 
-; draw the scene, far to near.
+; draw them all, far to near.
 ; in: a1 = screen buffer, a4 = its clear list, a6 = CUSTOM
 ; out: d0.w = images drawn. Changes everything but a6
-draw_scene:
+draw_objects:
 	move.l	a1,-(sp)
 	move.l	a4,-(sp)
 	lea	draw_order,a5
@@ -73,12 +78,22 @@ draw_scene:
 	move.w	2(a2,d2.w),d2			; d2 = 32768 * Z_NEAR / z
 
 	move.w	ob_x(a1),d0
+	sub.w	camera_x,d0
 	muls	d2,d0
 	add.l	d0,d0
 	swap	d0				; d0 = x * Z_NEAR / z
+	move.l	game_floor,a2
+	tst.w	fl_bends(a2)
+	beq.s	.straight
+	move.w	ob_z(a1),d1			; follow the road
+	muls	bend,d1
+	swap	d1
+	add.w	d1,d0
+.straight:
 	add.w	#SCREEN_W/2,d0
 	sub.w	le_hotx(a0),d0
 	move.w	#CAMERA_HEIGHT,d1
+	sub.w	ob_y(a1),d1
 	muls	d2,d1
 	add.l	d1,d1
 	swap	d1

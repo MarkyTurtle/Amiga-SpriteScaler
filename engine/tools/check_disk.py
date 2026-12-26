@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""check_disk.py disk.adf program filesdir: boot block, checksums, and every file read back from the raw sectors."""
+"""check_disk.py disk.adf program: boot block, checksums, and every file read back from the raw sectors."""
 import os, struct, sys
-d = open(sys.argv[1], 'rb').read(); program, files = sys.argv[2:4]
+d = open(sys.argv[1], 'rb').read(); program = sys.argv[2]
 B = lambda s: d[s*512:s*512+512]
 W = lambda s: struct.unpack('>128I', B(s))
 def good(s): assert sum(W(s)) & 0xffffffff == 0, 'checksum of block %d' % s; return W(s)
@@ -25,7 +25,7 @@ def walk(block, path):
                 found[name] = o
             h = x[124]
 walk(880, '')
-want = {'scaler': open(program, 'rb').read(),
-        's/startup-sequence': open(os.path.join(files, 's/startup-sequence'), 'rb').read()}
+name = os.path.basename(program)
+want = {name: open(program, 'rb').read(), 's/startup-sequence': name.encode() + b'\n'}
 assert found == want, 'files differ: %s' % sorted(found)
 print('disk: %d files, %d bytes, all correct' % (len(found), sum(map(len, found.values()))))

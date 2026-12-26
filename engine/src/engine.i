@@ -1,8 +1,13 @@
-; scaler.i - sizes and structures shared by every module
+; engine.i - sizes and structures shared by every module
 
+HORIZON		equ	100			; screen line. engine/tools/make_floor.py has the same two numbers
+CAMERA_HEIGHT	equ	130			; lines below the horizon of the ground at Z_NEAR
+FLOOR_LINES	equ	SCREEN_H-HORIZON
+FLOOR_ROW	equ	1024/8			; bytes in one plane's row of the floor bitmap
+FLOOR_PLANES	equ	2
 SCREEN_W	equ	320
 SCREEN_H	equ	256
-PLANES		equ	4
+PLANES		equ	3			; the front playfield
 SCREEN_WORDS	equ	SCREEN_W/16
 ; One spare word at the left of every row. An image hanging off the left edge starts its blit there, so
 ; that the bits shifted into the first visible word are the right ones
@@ -11,7 +16,7 @@ PLANE_ROW	equ	(SCREEN_WORDS+GUARD_WORDS)*2		; bytes from one plane's row to the 
 SCREEN_ROW	equ	PLANE_ROW*PLANES			; bytes from one line to the next
 SCREEN_SIZE	equ	SCREEN_ROW*SCREEN_H
 
-; one size of one image; made by tools/make_ladder.py
+; one size of one image; made by engine/tools/make_ladder.py
 	rsreset
 le_image	rs.l	1	; interleaved planes, chip memory
 le_mask		rs.l	1	; the mask, repeated for each plane
@@ -31,6 +36,7 @@ LADDER_ENTRY	rs.b	0
 ; an object in the scene
 	rsreset
 ob_x		rs.w	1	; world position, 0 = straight ahead
+ob_y		rs.w	1	; height of its base above the ground
 ob_z		rs.w	1	; distance, Z_NEAR to Z_FAR-1
 ob_ladder	rs.l	1	; its image
 OBJECT		rs.b	0
@@ -41,3 +47,12 @@ cl_dest		rs.l	1
 cl_mod		rs.w	1
 cl_size		rs.w	1	; BLTSIZE; 0 ends the list
 CLEAR_ENTRY	rs.b	0
+
+; a floor
+	rsreset
+fl_gfx		rs.l	1	; bitmap, chip memory
+fl_colours	rs.l	1	; colours 0, 9, 11 of each line: even bands, then odd
+fl_fixed	rs.l	1	; colour 10 of each line
+fl_left		rs.w	1	; bitmap column at the left of the screen, looking straight ahead from the middle
+fl_wrap		rs.w	1	; mask for the camera's sideways position: -1, or the width of the repeating pattern - 1
+fl_bends	rs.w	1	; not 0 if curves apply

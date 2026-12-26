@@ -1,15 +1,35 @@
 #!/bin/sh
-# Build and check everything: build/SpriteScaler.adf
+# Test the engine, then build a bootable disk for each game: build/<game>/<Title>.adf
 # Needs vasmm68k_mot and python3 with the packages in requirements.txt. See BUILDING.md.
-#   ./build.sh           build, test the drawing code, make and check the disk
-#   ./build.sh keep      the same, then copy the disk to disk/image/, the copy kept in the repo
+#   ./build.sh               every game
+#   ./build.sh racer         only the games named
+#   KEEP=1 ./build.sh        also copy the disks to disk/, the copies kept in the repo
 set -e
 cd "$(dirname "$0")"
-mkdir -p build
-python3 tools/make_ladder.py assets build
-vasmm68k_mot -quiet -Fbin -Ibuild -Isrc -o build/harness.bin tests/draw_harness.s
-python3 tests/test_draw.py build/harness.bin assets
-vasmm68k_mot -quiet -Fhunkexe -kick1hunks -nosym -Ibuild -Isrc -L build/main.lst -o build/scaler src/main.s
-python3 tools/build_disk.py build/scaler disk/files build/SpriteScaler.adf
-python3 tools/check_disk.py build/SpriteScaler.adf build/scaler disk/files
-if [ "$1" = keep ]; then cp build/SpriteScaler.adf disk/image/SpriteScaler.adf; echo "kept in disk/image/"; fi
+TOOLS=engine/tools
+
+echo "== engine tests"
+mkdir -p build/test
+TEST_IMAGES="assets/rock.png assets/tree.png assets/tower.png"
+python3 $TOOLS/make_ladder.py build/test $TEST_IMAGES >/dev/null
+python3 $TOOLS/make_floor.py build/test road checker >/dev/null
+vasmm68k_mot -quiet -Fbin -Ibuild/test -Iengine/src -o build/test/harness.bin engine/tests/harness.s
+python3 engine/tests/test_draw.py build/test/harness.bin $TEST_IMAGES
+python3 engine/tests/test_floor.py build/test/harness.bin
+
+for game in ${*:-$(ls games)}; do
+    TITLE= IMAGES= FLOOR=
+    . "games/$game/game.cfg"
+    echo "== $game"
+    out=build/$game; mkdir -p "$out"
+    paths=
+    for i in $IMAGES; do        # a game's own picture, or the shared one of that name
+        if [ -f "games/$game/assets/$i.png" ]; then paths="$paths games/$game/assets/$i.png"; else paths="$paths assets/$i.png"; fi
+    done
+    python3 $TOOLS/make_ladder.py "$out" $paths
+    python3 $TOOLS/make_floor.py "$out" $FLOOR
+    vasmm68k_mot -quiet -Fhunkexe -kick1hunks -nosym -I"$out" -I"games/$game" -Iengine/src -L "$out/main.lst" -o "$out/$game" "games/$game/main.s"
+    python3 $TOOLS/build_disk.py "$out/$game" "$TITLE" "$out/$TITLE.adf"
+    python3 $TOOLS/check_disk.py "$out/$TITLE.adf" "$out/$game"
+    if [ -n "$KEEP" ]; then cp "$out/$TITLE.adf" disk/; fi
+done

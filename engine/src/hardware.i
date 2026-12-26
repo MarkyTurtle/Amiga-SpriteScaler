@@ -4,6 +4,9 @@ DMACONR		equ	$002
 VPOSR		equ	$004
 INTENAR		equ	$01c
 INTREQR		equ	$01e
+JOY1DAT		equ	$00c
+POTINP		equ	$016
+POTGO		equ	$034
 BLTCON0		equ	$040
 BLTCON1		equ	$042
 BLTAFWM		equ	$044
@@ -27,10 +30,15 @@ DMACON		equ	$096
 INTENA		equ	$09a
 INTREQ		equ	$09c
 BPL1PTH		equ	$0e0
+BPL2PTH		equ	$0e4
+BPL3PTH		equ	$0e8
+BPL4PTH		equ	$0ec
+BPL5PTH		equ	$0f0
 BPLCON0		equ	$100
 BPLCON1		equ	$102
 BPLCON2		equ	$104
 BPLCON3		equ	$106
+SPR0PTH		equ	$120
 BPL1MOD		equ	$108
 BPL2MOD		equ	$10a
 BPLCON4		equ	$10c

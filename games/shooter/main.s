@@ -1,0 +1,99 @@
+; shooter - an into-the-screen shooter in the style of Space Harrier. So far: a checkerboard to fly over
+;
+; Joystick in port 2: left and right. Fire: start. Left mouse button: leave.
+
+OBJECTS		equ	16
+SPEED		equ	20			; distance per 1/50 second
+STRAFE		equ	8			; sideways movement per 1/50 second
+MAX_X		equ	320
+
+	include	"engine.s"
+
+; in: d0.w = fiftieths of a second since the last update, a6 = CUSTOM
+game_update:
+	move.w	d0,-(sp)
+	bsr	show_hud
+	bsr	read_joystick
+	move.w	(sp)+,d4
+	tst.b	d2
+	beq.s	.no_fire
+	tst.b	playing
+	bne.s	.no_fire
+	st	playing
+	clr.l	score
+	movem.l	d0-d4,-(sp)
+	bsr	hud_clear_middle
+	movem.l	(sp)+,d0-d4
+.no_fire:
+	muls	#STRAFE,d0
+	muls	d4,d0
+	add.w	camera_x,d0
+	cmp.w	#MAX_X,d0
+	ble.s	.not_right
+	move.w	#MAX_X,d0
+.not_right:
+	cmp.w	#-MAX_X,d0
+	bge.s	.not_left
+	move.w	#-MAX_X,d0
+.not_left:
+	move.w	d0,camera_x
+
+	mulu	#SPEED,d4
+	move.w	d4,distance
+	add.w	d4,camera_z
+	and.l	#$ffff,d4
+	add.l	d4,score
+	rts
+
+; the score, and the title until fire is pressed
+show_hud:
+	bsr	show_statistics
+	lea	text_score(pc),a0
+	moveq	#0,d0
+	moveq	#0,d1
+	bsr	hud_print
+	move.l	score,d2
+	lsr.l	#4,d2
+	moveq	#1,d0
+	moveq	#0,d1
+	moveq	#6,d3
+	bsr	hud_number
+	tst.b	playing
+	bne.s	.playing
+	lea	text_title(pc),a0
+	moveq	#2,d0
+	moveq	#0,d1
+	bsr	hud_print
+	moveq	#4,d0
+	moveq	#0,d1
+	bsr	hud_print
+.playing:
+	rts
+
+text_score:	dc.b	'SCORE',0
+text_title:	dc.b	'  SHOOTER   ',0
+		dc.b	' PRESS FIRE ',0
+playing:	dc.b	0
+	even
+score:	dc.l	0
+
+	section	tables,data
+game_floor:	dc.l	checker_floor
+; the rocks with a height float
+objects:
+	OBJECT_AT	-250,0,0,tree
+	OBJECT_AT	300,0,1,tower
+	OBJECT_AT	-60,120,2,rock
+	OBJECT_AT	250,0,3,tree
+	OBJECT_AT	400,90,4,rock
+	OBJECT_AT	-260,0,5,tower
+	OBJECT_AT	-500,0,6,tree
+	OBJECT_AT	90,150,7,rock
+	OBJECT_AT	-340,0,8,tree
+	OBJECT_AT	520,0,9,tower
+	OBJECT_AT	-200,60,10,rock
+	OBJECT_AT	250,0,11,tree
+	OBJECT_AT	-400,0,12,tree
+	OBJECT_AT	0,100,13,rock
+	OBJECT_AT	-250,0,14,tower
+	OBJECT_AT	380,0,15,tree

@@ -1,0 +1,137 @@
+; engine.s - the part of a game that every game shares. A game's main.s includes this and nothing else from here
+;
+; The game provides:
+;	OBJECTS		how many objects there are (an equ, before the include)
+;	objects		that many OBJECT structures (src/engine.i), with OBJECT_LIST or by hand
+;	game_floor	a long: road_floor or checker_floor
+;	game_update	called once per update with d0.w = fiftieths of a second since the last one, a6 = CUSTOM.
+;			Sets camera_x, camera_z, bend and distance. May change any register but a6
+; The build provides tables.i (images, engine/tools/make_ladder.py) and floor.i (engine/tools/make_floor.py).
+; Modules hold code and have no sections of their own, so that tests can include them singly.
+
+	include	"hardware.i"
+	include	"engine.i"
+
+; one object. \1 = x, \2 = height, \3 = depth order (0 to OBJECTS-1), \4 = image
+OBJECT_AT	macro
+	dc.w	\1,\2,Z_NEAR+(Z_FAR-Z_NEAR)*(\3)/OBJECTS
+	dc.l	\4_ladder
+	endm
+
+	section	program,code
+	include	"startup.s"
+
+; in: a6 = CUSTOM. Returns when the left mouse button is pressed
+run_game:
+	bsr	init_objects
+	bsr	init_hud
+	bsr	display_on
+	move.w	vblank_count,last_vblank
+
+.frame:
+	bsr	wait_for_swap
+	move.w	vblank_count,d0
+	move.w	d0,d1
+	sub.w	last_vblank,d0
+	move.w	d1,last_vblank
+	move.w	d0,elapsed
+
+	bsr	game_update
+	move.l	back_clear,a4
+	bsr	clear_drawn
+	bsr	update_floor			; the blitter is still clearing while this runs
+	bsr	move_objects
+	bsr	sort_objects
+	move.l	back_buffer,a1
+	move.l	back_clear,a4
+	bsr	draw_objects
+	move.w	d0,images_drawn
+	WAITBLIT
+	bsr	show_back_buffer
+
+	btst	#6,$bfe001
+	bne.s	.frame
+	bsr	wait_for_swap
+; wait for the button to be let go, and to stop bouncing, or the system sees a click on whatever is under the pointer
+.held:
+	move.w	vblank_count,d0
+.released:
+	btst	#6,$bfe001
+	beq.s	.held
+	move.w	vblank_count,d1
+	sub.w	d0,d1
+	subq.w	#5,d1
+	bmi.s	.released
+	rts
+
+last_vblank:	dc.w	0
+elapsed:	dc.w	0
+images_drawn:	dc.w	0
+
+; for games that want it: updates per second and images drawn, in the bottom panel. Changes d0-d4/a0-a3
+show_statistics:
+	lea	statistics(pc),a0
+	moveq	#7,d0
+	moveq	#0,d1
+	bsr	hud_print
+	moveq	#50,d2
+	move.w	elapsed,d0
+	beq.s	.first
+	divu	d0,d2
+.first:
+	ext.l	d2
+	moveq	#7,d0
+	moveq	#4,d1
+	moveq	#2,d3
+	bsr	hud_number
+	moveq	#0,d2
+	move.w	images_drawn,d2
+	moveq	#7,d0
+	moveq	#10,d1
+	moveq	#2,d3
+	bra	hud_number
+statistics:	dc.b	'FPS     N   ',0
+	even
+
+; what the game sets
+camera_x:	dc.w	0			; sideways position
+camera_z:	dc.w	0			; distance travelled; wraps
+bend:		dc.w	0			; how sharply the road curves: see floor_update
+distance:	dc.w	0			; travelled since the last update
+
+	include	"display.s"
+	include	"copper.s"
+	include	"floor.s"
+	include	"objects.s"
+	include	"draw.s"
+	include	"input.s"
+	include	"hud.s"
+	include	"cull.s"
+	include	"cache.s"
+	include	"compose.s"
+	include	"rotate.s"
+
+	section	tables,data
+	include	"tables.i"
+	include	"floor.i"
+
+	section	lists,bss
+clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
+clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
+draw_order:	ds.l	OBJECTS
+
+	section	copper,bss_c
+; the sprites, and an empty one for the two that are not used
+hud_sprites:	ds.b	SPRITE_SIZE*HUD_SPRITES+4
+copper_a:	ds.b	COPPER_SIZE
+copper_b:	ds.b	COPPER_SIZE
+
+	section	images,data_c
+	include	"tables_gfx.i"
+	include	"floor_gfx.i"
+
+	section	screens,bss_c
+screen_a:	ds.b	SCREEN_SIZE
+screen_b:	ds.b	SCREEN_SIZE
+
+	section	program,code

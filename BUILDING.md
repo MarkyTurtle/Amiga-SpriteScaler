@@ -16,17 +16,24 @@ pip install -r requirements.txt
 ./build.sh
 ```
 
-That makes `build/SpriteScaler.adf`. `./build.sh keep` also copies it to `disk/image/`, the copy in the repo. Do that
-when a version is worth keeping, not for every build. GitHub builds the disk on every push, as a download.
+That tests the engine and makes `build/racer/Racer.adf` and `build/shooter/Shooter.adf`. `./build.sh racer` builds one game.
+`KEEP=1 ./build.sh` also copies the disks to `disk/`, the copies in the repo: do that when a version is worth keeping, not for
+every build. GitHub builds the disks on every push, as a download.
 
 | Check | Meaning |
 |---|---|
 | drawing | `draw_image` and `clear_drawn` run on an emulated 68000 with a model of the blitter. 1,080 images, many hanging off the edges, compared pixel by pixel; nothing written outside the screen |
+| floor | `floor_update` runs on an emulated 68000, then the copper list is followed line by line as the display would. 130 views of the road and checkerboard, every pixel and colour compared |
 | disk | Boot block, block checksums, and both files read back from the raw sectors |
 
 ## Adding an image
 
-1. Save it in `assets/` as an indexed PNG with the same 16-colour palette as the others. Up to 304 x 255.
-2. Add its name to `IMAGES` in `tools/make_ladder.py`.
-3. Add `name_gfx: incbin "name.gfx"` to the `images` section of `src/main.s` and to `tests/draw_harness.s`.
-4. Use it in the `objects` list in `src/main.s`.
+1. Save it as an indexed PNG with the same 8-colour palette as the others, up to 304 x 255: in `assets/`, or in the game's own
+   `assets/` if only that game uses it.
+2. Add its name to `IMAGES` in the game's `game.cfg`.
+3. Use the name in an `OBJECT_AT` line in the game's `main.s`.
+
+## Starting a game
+
+Copy one of the folders in `games/`. `game.cfg` names the disk, the images and the floor (`road` or `checker`). `main.s` sets
+`OBJECTS`, includes `engine.s`, and provides what the top of `engine/src/engine.s` lists.

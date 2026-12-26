@@ -1,4 +1,4 @@
-; startup.s - take the machine from AmigaDOS, run the demo, and give it back
+; startup.s - take the machine from AmigaDOS, run the game, and give it back
 
 _LVOSupervisor		equ	-30
 _LVOForbid		equ	-132
@@ -48,7 +48,7 @@ program_entry:
 	move.l	vector_base,a0
 	move.l	$6c(a0),old_vblank
 
-	bsr	run_demo
+	bsr	run_game
 
 	lea	CUSTOM,a6
 	WAITBLIT

@@ -1,23 +1,24 @@
 # Design
 
-Costs below are DMA slots: a PAL frame has about 71,000, of which a 4-plane screen takes 20,480. They are worked out from
+Costs below are DMA slots: a PAL frame has about 71,000, of which the display takes about 22,700
+(3 planes everywhere, 2 more for the floor). They are worked out from
 blit sizes, not measured, and leave out the CPU's time to set each blit up (more important for small images).
 
 ## The ladder
 
-Scaling a 64 x 64 image with the blitter costs about 22,000 slots; drawing the result costs about 4,000. So scaling does
-not belong in the frame loop. `tools/make_ladder.py` makes 25 sizes of each master, 8 to each halving, from full size down
+Scaling a 64 x 64 image with the blitter costs about 18,000 slots; drawing the result costs about 3,100. So scaling does
+not belong in the frame loop. `engine/tools/make_ladder.py` makes 25 sizes of each master, 8 to each halving, from full size down
 to one eighth. Neighbouring sizes differ by 9%. The whole set takes seven to eight times the memory of the full size alone.
 
 | Image | All sizes, with masks |
 |---|---|
-| rock, 96 x 64 | 42,896 |
-| tree, 64 x 96 | 44,928 |
-| tower, 48 x 96 | 35,392 |
+| rock, 96 x 64 | 32,172 |
+| tree, 64 x 96 | 33,696 |
+| tower, 48 x 96 | 26,544 |
 
-Each size has a 32-byte entry (`LADDER_ENTRY` in `src/scaler.i`) holding pointers, dimensions and the hot spot. One table,
+Each size has a 32-byte entry (`LADDER_ENTRY` in `src/engine.i`) holding pointers, dimensions and the hot spot. One table,
 indexed by distance, gives both the entry to use and the multiplier for the position, so an object costs two multiplies to
-place.
+place, and a third to follow a bend in the road.
 
 Making sizes on the PC also allows a better picture than dropping lines: each pixel takes the commonest colour under it.
 
@@ -28,10 +29,10 @@ height: `D = A ? B : C` with A the mask, B the image, C and D the screen (minter
 
 | Image | Slots | Of a frame |
 |---|---|---|
-| 32 x 32 | 1,536 | 2% |
-| 64 x 64 | 5,120 | 7% |
-| 128 x 128 | 18,432 | 26% |
-| 256 x 256 | 69,632 | 98% |
+| 32 x 32 | 1,152 | 2% |
+| 64 x 64 | 3,840 | 5% |
+| 128 x 128 | 13,824 | 19% |
+| 256 x 256 | 52,224 | 74% |
 
 Blits are one word wider than the image to catch the bits shifted out. Clipping is by whole words. Two details matter:
 
@@ -41,7 +42,49 @@ Blits are one word wider than the image to catch the bits shifted out. Clipping 
   word mask drops them.
 
 The sky and ground are colour 0, changed by the copper, so an empty screen is all zeros. Each buffer keeps a list of the
-rectangles drawn in it, and only those are cleared: a full clear would take 58% of a frame.
+rectangles drawn in it, and only those are cleared: a full clear would take 43% of a frame.
+
+## The screen: dual playfield
+
+| | Planes | Colours |
+|---|---|---|
+| Front playfield: objects | 3 | 1-7, and 0 transparent |
+| Back playfield: floor, from the horizon down | 2 | 9-11, and the background (0) |
+| Sky | none | The background, changed by the copper |
+| Hardware sprites: text | none | 17-31 |
+
+Compared with one 4-plane screen, objects lose half their colours but cost a quarter less to draw and to store, and the
+display takes about the same time, because the floor's planes are only fetched where there is floor. Above the horizon the
+screen is an ordinary 3-plane one.
+
+There are two copper lists, one for each screen buffer, swapped in the vertical blank.
+
+## The floor
+
+Four colours and the copper. A floor is a bitmap 1,024 pixels wide with one row for each screen line, already in perspective. It
+is drawn once, by `make_floor.py`, and never changes. On each line the copper sets:
+
+* the modulo and `BPLCON1`, which choose the part of the row that is seen: steering and bends
+* the background and two of the floor's colours, swapped every 128 of distance: movement. On the road this makes the grass
+  stripes, the kerbs and the dashes; on the checkerboard it makes the checks
+
+The road and the checkerboard use the same code. They differ in the bitmap, the colours, and that the checkerboard repeats
+sideways, so it goes on for ever. Bands blend into the haze near the horizon, where they are less than a line deep and would
+flicker.
+
+At distance z the road's centre moves by `bend * z / 65536` pixels. Objects use the same sum, so they stay beside the road.
+
+Setting up 156 lines takes at most 41,700 cycles: 29% of the CPU's time in a frame, the largest single cost. It runs while the
+blitter is clearing.
+
+## Text and score
+
+`hud.s` uses six hardware sprites, 12 characters across, three times down the screen: top (two rows, half at each side), middle
+(five rows: titles, messages, a score table) and bottom. They cost the blitter nothing and need no clearing. Only characters that
+change are drawn.
+
+The other two sprites are lost because scrolling the floor needs one more word fetched at the left of each line, in their place.
+More width would take the copper moving the sprites part of the way along each line, or a screen without the floor.
 
 ## Hidden images (next)
 
@@ -59,7 +102,7 @@ This suits any background and needs no extra bitplane.
 
 With one plane recording what is covered, `D = C | (A & ~B)` (A image, B covered, C screen; minterm `$BA`) draws only where
 nothing nearer has been. It needs no image mask, but takes one blit per plane, because one row of the covered plane serves
-all four, plus one to update it: about 19% more than now, and 14% of a frame to clear a full-screen covered plane. It also
+all three, plus one to update it: about 25% more than now, and 14% of a frame to clear a full-screen covered plane. It also
 needs an empty screen to start from. Worth measuring, but it only wins with heavy partial overlap.
 
 ## Structures

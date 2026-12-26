@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""make_ladder.py assetsdir builddir: prescale every master and write the tables the 68000 code draws from.
+"""make_ladder.py builddir image.png...: prescale every master and write the tables the 68000 code draws from.
 
-For each image in IMAGES:
-  build/<name>.gfx   for each size, the interleaved 4-plane image and then its mask (one mask row per plane row,
-                     so that a single blit draws all four planes)
-In build/tables.i:
-  <name>_ladder      one LADDER_ENTRY (see src/scaler.i) for each size, largest first
+For each image:
+  <name>.gfx   for each size, the interleaved 3-plane image and then its mask (one mask row per plane row,
+                     so that a single blit draws all the planes)
+In tables.i (tables_gfx.i includes the pictures, for chip memory):
+  <name>_ladder      one LADDER_ENTRY (see engine/src/engine.i) for each size, largest first
   depth_table        for each depth step: byte offset of the ladder entry to use, and the perspective multiplier
-  palette            the 16 colours
+  palette            the 8 colours; colours 8 to 15 belong to the floor
 Each size is STEPS_PER_OCTAVE-th of a halving smaller than the last. Every image has the same number of sizes.
 """
 import os, sys
 import numpy as np
 from PIL import Image
 
-IMAGES = ['rock', 'tree', 'tower']
-PLANES = 4
+PLANES = 3
 STEPS_PER_OCTAVE = 8
 OCTAVES = 3
 STEPS = STEPS_PER_OCTAVE * OCTAVES + 1
@@ -67,8 +66,8 @@ def load(path):
     im = Image.open(path)
     assert im.mode == 'P', path + ': must be an indexed PNG'
     a = np.array(im)
-    assert a.max() < 16, path + ': uses colours above 15'
-    return a, im.getpalette()[:48]
+    assert a.max() < 8, path + ': uses colours above 7'
+    return a, im.getpalette()[:24]
 
 def ladder(master):
     H, W = master.shape
@@ -76,13 +75,15 @@ def ladder(master):
         k = 2 ** (-i / STEPS_PER_OCTAVE)
         yield scale(master, max(1, round(W*k)), max(1, round(H*k)))
 
-def main(assets, build):
-    out = ['; made by tools/make_ladder.py: do not edit', '',
+def main(build, *paths):
+    out = ['; made by engine/tools/make_ladder.py: do not edit', '',
            'STEPS\t\tequ\t%d' % STEPS, 'Z_NEAR\t\tequ\t%d' % Z_NEAR, 'Z_FAR\t\tequ\t%d' % Z_FAR,
            'Z_SHIFT\t\tequ\t%d' % Z_SHIFT, '']
-    palette = None; total = 0
-    for name in IMAGES:
-        master, pal = load(os.path.join(assets, name + '.png'))
+    palette = None; total = 0; gfx = []
+    for path in paths:
+        name = os.path.splitext(os.path.basename(path))[0]
+        master, pal = load(path)
+        gfx.append('%s_gfx:\tincbin\t"%s.gfx"' % (name, name))
         assert palette in (None, pal), name + ': palette differs from the other images'
         palette = pal
         assert master.shape[0] <= 255 and master.shape[1] <= 304, name + ': too big for one blit'
@@ -101,9 +102,10 @@ def main(assets, build):
     for z in range(Z_NEAR, Z_FAR, 1 << Z_SHIFT):
         step = min(STEPS - 1, max(0, round(STEPS_PER_OCTAVE * np.log2(z / Z_NEAR))))
         out.append('\tdc.w\t%d,%d' % (step * ENTRY_SIZE, min(32767, round(32768 * Z_NEAR / z))))
-    rgb = [(palette[i]//17 << 8) | (palette[i+1]//17 << 4) | palette[i+2]//17 for i in range(0, 48, 3)]
+    rgb = [(palette[i]//17 << 8) | (palette[i+1]//17 << 4) | palette[i+2]//17 for i in range(0, 24, 3)]
     out += ['', 'palette:', '\tdc.w\t' + ','.join('$%03x' % c for c in rgb), '']
     open(os.path.join(build, 'tables.i'), 'w').write('\n'.join(out))
-    print('total chip memory for images: %d bytes' % total)
+    open(os.path.join(build, 'tables_gfx.i'), 'w').write('\n'.join(gfx) + '\n')
+    print('images %d bytes' % total)
 
-if __name__ == '__main__': main(*sys.argv[1:3])
+if __name__ == '__main__': main(*sys.argv[1:])

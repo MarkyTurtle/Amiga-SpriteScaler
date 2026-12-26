@@ -1,6 +1,6 @@
 ; draw.s - drawing cached images with the blitter. This is the only drawing code that runs every frame.
 ;
-; tests/test_draw.py runs these two routines on an emulated 68000 and blitter, and compares every pixel.
+; engine/tests/test_draw.py runs these two routines on an emulated 68000 and blitter, and compares every pixel.
 
 ; draw one ladder entry, clipped to the screen, and note the rectangle for clear_drawn.
 ; in:	d0.w = x of the left edge, d1.w = y of the top (both may be off the screen)

@@ -37,10 +37,10 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - name: Build, test the drawing code, make and check the disk
+      - name: Test the engine, build the games, make and check the disks
         run: ./build.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SpriteScaler-adf
-          path: build/SpriteScaler.adf
+          name: disks
+          path: build/*/*.adf

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""test_draw.py harness.bin assetsdir: run draw_image and clear_drawn on an emulated 68000 with a model of the
+"""test_draw.py harness.bin image.png...: (three images)
+ run draw_image and clear_drawn on an emulated 68000 with a model of the
 blitter, and compare every pixel with a plain Python drawing of the same image. Needs machine68k, numpy, Pillow."""
 import os, struct, sys
 import numpy as np
@@ -8,8 +9,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../
 import make_ladder as ml
 
 CODE, SCREEN, LIST, STACK, END = 0x10000, 0x60000, 0x70000, 0x7f000, 0x500
-W, H, PLANES = 320, 256, 4
-PLANE_ROW, SCREEN_ROW = 42, 168
+W, H, PLANES = 320, 256, ml.PLANES
+PLANE_ROW, SCREEN_ROW = 42, 42 * PLANES
 SIZE = SCREEN_ROW * H
 FENCE = 512                                     # bytes checked either side of the screen
 
@@ -55,13 +56,13 @@ class Blitter:
         self.blits += 1
         self.slots += w * h * {0b1111: 4, 0b0001: 2}[int(''.join(map(str, use)), 2)]
 
-def main(binary, assets):
+def main(binary, *paths):
     m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem = m.cpu, m.mem
     R = mk.Register
     code = open(binary, 'rb').read(); mem.w_block(CODE, code)
     assert struct.unpack('>4L', code[8:24]) == (ml.ENTRY_SIZE, PLANE_ROW, SCREEN_ROW, 8)
     ladders = struct.unpack('>3L', code[24:36])
-    images = [list(ml.ladder(ml.load(os.path.join(assets, n + '.png'))[0])) for n in ml.IMAGES]
+    images = [list(ml.ladder(ml.load(p)[0])) for p in paths]
     blit = Blitter(mem)
     mem.w16(END, 0x60fe)                        # bra.s to itself: the routine has returned
 
@@ -110,4 +111,4 @@ def main(binary, assets):
         assert not any(raw), 'clear_drawn left something behind'
     print('drawing: %d images on or off the edges, every pixel right; %d screens cleared' % (cases, 60))
 
-if __name__ == '__main__': main(*sys.argv[1:3])
+if __name__ == '__main__': main(*sys.argv[1:])
