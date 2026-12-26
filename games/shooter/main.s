@@ -7,9 +7,9 @@ SPEED		equ	20			; distance per 1/50 second
 STAGE_BITS	equ	14				; a stage is 16384 long
 STRAFE		equ	12			; sideways movement per 1/50 second
 MAX_X		equ	320
-CLIMB		equ	5			; up and down per 1/50 second
-MAX_HEIGHT	equ	220
-TOP_HORIZON	equ	116				; where the horizon is from there. LOWEST_HORIZON on the ground
+CLIMB		equ	4			; up and down the screen per 1/50 second
+MAX_HEIGHT	equ	150				; the camera's, when the pilot is at the top. It rises much less than he does
+TOP_HORIZON	equ	104				; where the horizon is from there. LOWEST_HORIZON on the ground
 LOWEST_CAMERA	equ	64
 GROUND_HEIGHT	equ	128				; near the ground the checks are smaller, as if seen from this high
 
@@ -21,7 +21,8 @@ RUN_STEP	equ	48				; distance for each of those
 BANK_STEP	equ	144				; how fast, in 1/256 of a frame of animation
 PILOT_X		equ	110				; how far across the screen the pilot goes, each way
 PILOT_GROUND	equ	238				; the line under the pilot's feet, on the ground
-PILOT_HIGH	equ	138				; and at MAX_HEIGHT
+PILOT_HIGH	equ	108				; and at the top
+PILOT_CLIMB	equ	PILOT_GROUND-PILOT_HIGH
 
 	include	"engine.s"
 
@@ -61,20 +62,24 @@ game_update:
 
 	muls	#CLIMB,d1			; up is climbing
 	muls	d4,d1
-	move.w	camera_height,d0
+	move.w	pilot_height,d0
 	sub.w	d1,d0
-	cmp.w	#MAX_HEIGHT,d0
+	cmp.w	#PILOT_CLIMB,d0
 	ble.s	.not_high
-	move.w	#MAX_HEIGHT,d0
+	move.w	#PILOT_CLIMB,d0
 .not_high:
-	cmp.w	#LOWEST_CAMERA,d0
-	bge.s	.not_low
-	move.w	#LOWEST_CAMERA,d0
+	tst.w	d0
+	bpl.s	.not_low
+	moveq	#0,d0
 .not_low:
-	move.w	d0,camera_height
-	sub.w	#LOWEST_CAMERA,d0		; and the horizon sinks, by a sixth as much
-	mulu	#TOP_HORIZON-LOWEST_HORIZON,d0
-	divu	#MAX_HEIGHT-LOWEST_CAMERA,d0
+	move.w	d0,pilot_height
+	move.w	d0,d1				; the camera follows some of the way
+	mulu	#MAX_HEIGHT-LOWEST_CAMERA,d1
+	divu	#PILOT_CLIMB,d1
+	add.w	#LOWEST_CAMERA,d1
+	move.w	d1,camera_height
+	mulu	#TOP_HORIZON-LOWEST_HORIZON,d0	; and the horizon sinks a little
+	divu	#PILOT_CLIMB,d0
 	add.w	#LOWEST_HORIZON,d0
 	move.w	d0,horizon
 	bsr	move_pilot
@@ -135,7 +140,7 @@ ground:		ds.b	VIEW
 ground_z:	dc.l	0
 	even
 
-; the pilot moves about the screen while the camera follows, and runs when it is as low as it goes.
+; the pilot moves about the screen while the camera follows some of the way, and runs when it is as low as it goes.
 ; in: d4.w = fiftieths, d6.w = -1 left, 1 right. Changes d0-d1/d6
 move_pilot:
 	muls	#BANK*256,d6			; bank towards that way
@@ -165,11 +170,8 @@ move_pilot:
 	divs	#MAX_X,d1
 	add.w	#SCREEN_W/2,d1
 	move.w	d1,player_x
-	move.w	camera_height,d1
-	sub.w	#LOWEST_CAMERA,d1
+	move.w	pilot_height,d1
 	beq.s	.running
-	mulu	#PILOT_GROUND-PILOT_HIGH,d1
-	divu	#MAX_HEIGHT-LOWEST_CAMERA,d1
 	neg.w	d1
 	add.w	#PILOT_GROUND,d1
 	move.w	d1,player_y
@@ -208,6 +210,7 @@ pilot_view:
 	move.w	d0,player_image
 	rts
 
+pilot_height:	dc.w	PILOT_CLIMB/2		; screen lines above PILOT_GROUND
 bank:	dc.w	0
 stride:	dc.w	0
 

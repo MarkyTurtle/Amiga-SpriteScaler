@@ -7,6 +7,8 @@ MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
 MAX_X		equ	210				; a little onto the grass
 LEANS		equ	4				; player.png has this many frames leaning each way
+DRAG		equ	10				; how fast the sharpest bend at full speed pushes the bike outwards. More than STEER: brake!
+MAX_BEND	equ	4800				; see track.s
 LEAN_RATE	equ	6				; how fast the rider leans over, in 1/256 of a frame of animation, times the speed
 FULL_LEAN	equ	16				; the least speed for leaning right over
 START_SPEED	equ	16
@@ -95,6 +97,17 @@ game_update:
 	divs	#LEANS*256*MAX_SPEED/8,d0
 	ext.l	d0
 	add.l	d0,d2
+	tst.b	playing
+	beq.s	.no_drag
+	move.w	d3,d0				; and the bend pushes outwards, by its sharpness and the square of the speed
+	mulu	d3,d0
+	muls	bend,d0
+	asr.l	#8,d0
+	muls	#DRAG*256,d0
+	divs	#MAX_SPEED*MAX_SPEED*MAX_BEND/256,d0
+	ext.l	d0
+	sub.l	d0,d2
+.no_drag:
 	cmp.l	#MAX_X*256,d2
 	ble.s	.not_right
 	move.l	#MAX_X*256,d2

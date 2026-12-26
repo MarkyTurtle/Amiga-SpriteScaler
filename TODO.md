@@ -44,7 +44,8 @@ Kept up to date as the project goes on.
 - [x] The wheel turns
 - [x] Leaning and steering depend on the speed, and the bike stands upright when it stops
 - [ ] The bike pitches over hills
-- [ ] Bends pull the car outwards; the grass slows it down
+- [x] Bends push the bike outwards, by their sharpness and the square of the speed
+- [ ] The grass slows it down
 - [x] The track is data: sections with a length, a bend and a hill, that depend only on distance
 - [x] The car moves in steps of a fiftieth, so it handles the same at any frame rate, and every race starts the same
 - [ ] Scenery and a start line as part of the track. Laps, times, qualifying
@@ -54,7 +55,7 @@ Kept up to date as the project goes on.
 
 - [x] Its own pictures: tall tree, bush, floating boulder, ground rock and enemy craft, drawn by `games/shooter/make_art.py`
 - [x] Checkerboard, flying left, right, up and down, floating rocks
-- [x] The view changes with height, and the horizon sinks
+- [x] The view changes with height, and the horizon sinks, but much less than the pilot climbs
 - [x] Smaller checks near the ground, so that they are not huge at the front of the screen
 - [x] Strips and bands in alternating shades, as in Space Harrier, with different colours for each of four stages
 - [x] Mountains on the horizon
