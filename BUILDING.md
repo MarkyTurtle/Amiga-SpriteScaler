@@ -23,7 +23,7 @@ every build. GitHub builds the disks on every push, as a download.
 | Check | Meaning |
 |---|---|
 | drawing | `draw_image` and `clear_drawn` run on an emulated 68000 with a model of the blitter. 1,080 images, many hanging off the edges, compared pixel by pixel; nothing written outside the screen |
-| floor | `floor_update` runs on an emulated 68000, then the copper list is followed line by line as the display would. 248 views of the road and checkerboard at different heights, hills and bends, every pixel and colour compared |
+| floor | `floor_update` runs on an emulated 68000, then the copper list is followed line by line as the display would. 383 views of the road and checkerboard at different heights, hills and bends, every pixel and colour compared |
 | boot | Each disk is booted on an emulated 68000 with a model of the floppy drive, from DF0 and DF2: the game arrives complete at its address, its empty memory is clear, and it is told the right drive and memory |
 
 ## Adding an image

@@ -1,12 +1,14 @@
 ; engine.i - sizes and structures shared by every module
 
 ; engine/tools/make_floor.py has the same numbers
-HORIZON		equ	100			; screen line, on the flat and at the lowest height
+HORIZON		equ	100			; screen line. Always this on a road, to begin with on a checkerboard
 MAX_HORIZON	equ	130			; the furthest a game may move it down
-CAMERA_HEIGHT	equ	130			; the lowest a camera may be: lines from the horizon to the ground at Z_NEAR
+CAMERA_HEIGHT	equ	130			; lines from the horizon to the ground at Z_NEAR. The same goes for this
+LOWEST_HORIZON	equ	90			; a checkerboard's horizon may be from here to MAX_HORIZON
+LOWEST_CAMERA	equ	64			; and its camera from this height up
 FLOOR_FIRST	equ	70			; the first screen line that can have floor: the top of the steepest climb
 FLOOR_LINES	equ	SCREEN_H-FLOOR_FIRST
-FLOOR_ROWS	equ	160			; rows in the floor bitmap, after an empty one
+FLOOR_ROWS	equ	160			; rows in the road's bitmap, after an empty one
 HILL_MIN	equ	-208
 HILL_MAX	equ	592
 FLOOR_ROW	equ	1024/8			; bytes in one plane's row of the floor bitmap
@@ -45,7 +47,7 @@ LADDER_ENTRY	rs.b	0
 	rsreset
 ob_x		rs.w	1	; world position, 0 = straight ahead
 ob_y		rs.w	1	; height of its base above the ground
-ob_z		rs.w	1	; distance, Z_NEAR to Z_FAR-1
+ob_z		rs.w	1	; distance, Z_GONE to Z_FAR-1
 ob_ladder	rs.l	1	; its image
 OBJECT		rs.b	0
 
@@ -60,18 +62,20 @@ CLEAR_ENTRY	rs.b	0
 	rsreset
 fl_gfx		rs.l	1	; bitmap, chip memory
 fl_rows		rs.l	1	; for each row, its distance and its address in the bitmap
-fl_colours	rs.l	1	; for each far row and one more for all the near ones, colours 0, 9, 10, 11 in even
-				; bands, then in odd bands. Only colour 0 may differ
+fl_colours	rs.l	1	; for each far row and one more for all the near ones. Road: colours 0, 9, 10, 11 in
+				; even bands, then in odd bands; only colour 0 may differ. Checkerboard: colours 0
+				; and 11 for each of 8 bands
 fl_plane2	rs.l	1	; from the first plane to the second. 0: both use the same data
 fl_left		rs.w	1	; bitmap column at the left of the screen, looking straight ahead from the middle
 fl_wrap		rs.w	1	; mask for the camera's sideways position: -1, or the width of the repeating pattern - 1
-fl_road		rs.w	1	; not 0: bends, but the camera stays at CAMERA_HEIGHT. 0: no bends, any height
+fl_road		rs.w	1	; not 0: a road, with bends and hills but only one camera height. 0: a checkerboard,
+				; seen from any height, but flat and straight
 
 ; what the camera sees: set by the game in the variable "view"
 	rsreset
 vw_x		rs.w	1
 vw_z		rs.w	1
-vw_height	rs.w	1	; CAMERA_HEIGHT or more
-vw_horizon	rs.w	1	; HORIZON to MAX_HORIZON
+vw_height	rs.w	1
+vw_horizon	rs.w	1
 vw_bend		rs.w	1	; the middle of the road is bend * z / 65536 pixels to the right at distance z
 vw_hill		rs.w	1	; HILL_MIN (climbing) to HILL_MAX (over a brow): see floor.s

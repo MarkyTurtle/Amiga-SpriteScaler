@@ -7,7 +7,7 @@ SPEED		equ	20			; distance per 1/50 second
 STRAFE		equ	8			; sideways movement per 1/50 second
 MAX_X		equ	320
 CLIMB		equ	4			; up and down per 1/50 second
-MAX_HEIGHT	equ	310
+MAX_HEIGHT	equ	310				; the least is LOWEST_CAMERA
 
 	include	"engine.s"
 
@@ -48,15 +48,15 @@ game_update:
 	ble.s	.not_high
 	move.w	#MAX_HEIGHT,d0
 .not_high:
-	cmp.w	#CAMERA_HEIGHT,d0
+	cmp.w	#LOWEST_CAMERA,d0
 	bge.s	.not_low
-	move.w	#CAMERA_HEIGHT,d0
+	move.w	#LOWEST_CAMERA,d0
 .not_low:
 	move.w	d0,camera_height
-	sub.w	#CAMERA_HEIGHT,d0		; and the horizon sinks, by a sixth as much
-	mulu	#MAX_HORIZON-HORIZON,d0
-	divu	#MAX_HEIGHT-CAMERA_HEIGHT,d0
-	add.w	#HORIZON,d0
+	sub.w	#LOWEST_CAMERA,d0		; and the horizon sinks, by a sixth as much
+	mulu	#MAX_HORIZON-LOWEST_HORIZON,d0
+	divu	#MAX_HEIGHT-LOWEST_CAMERA,d0
+	add.w	#LOWEST_HORIZON,d0
 	move.w	d0,horizon
 
 	mulu	#SPEED,d4

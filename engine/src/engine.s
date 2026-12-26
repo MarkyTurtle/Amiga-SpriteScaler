@@ -14,7 +14,7 @@
 
 ; one object. \1 = x, \2 = height, \3 = depth order (0 to OBJECTS-1), \4 = image
 OBJECT_AT	macro
-	dc.w	\1,\2,Z_NEAR+(Z_FAR-Z_NEAR)*(\3)/OBJECTS
+	dc.w	\1,\2,Z_GONE+(Z_FAR-Z_GONE)*(\3)/OBJECTS
 	dc.l	\4_ladder
 	endm
 
@@ -96,6 +96,7 @@ distance:	dc.w	0			; travelled since the last update
 	include	"display.s"
 	include	"copper.s"
 	include	"floor.s"
+	include	"checker.s"
 	include	"objects.s"
 	include	"draw.s"
 	include	"input.s"
@@ -114,6 +115,7 @@ clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
 clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
 draw_order:	ds.l	OBJECTS
 floor_seen:	ds.l	FLOOR_ROWS*2
+bands_now:	ds.l	16
 
 	section	copper,bss_c
 ; the sprites, and an empty one for the two that are not used

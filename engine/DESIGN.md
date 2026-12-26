@@ -18,7 +18,8 @@ to one eighth. Neighbouring sizes differ by 9%. The whole set takes seven to eig
 
 Each size has a 32-byte entry (`LADDER_ENTRY` in `src/engine.i`) holding pointers, dimensions and the hot spot. One table,
 indexed by distance, gives both the entry to use and the multiplier for the position, so an object costs two multiplies to
-place, and a third to follow a bend in the road.
+place, and two more to follow the road. Images are never drawn larger than their master, but objects keep moving outwards for a
+while after they reach full size, until they are off the screen.
 
 Making sizes on the PC also allows a better picture than dropping lines: each pixel takes the commonest colour under it.
 
@@ -61,32 +62,47 @@ There are two copper lists, one for each screen buffer, swapped in the vertical 
 
 ## The floor
 
-Four colours and the copper. A floor is a bitmap 1,024 pixels wide with a pair of rows for each of 160 distances, already in
-perspective: one row for even bands of distance, one for odd. It is drawn once, by `make_floor.py`, and never changes. On each
-line the copper sets the modulo and `BPLCON1`, which between them choose a row and the part of it that is seen.
+A floor is a bitmap 1,024 pixels wide with a row for each distance, already in perspective. It is drawn once, on the PC, and never
+changes. On each line the copper sets the modulo and `BPLCON1`, which between them choose a row and the part of it that is seen.
+Moving to the side is a different part of the same row; everything else is a different choice of rows or colours.
+
+Colours fade into the haze over the 36 furthest rows. Nearer than that they do not depend on the row, so the copper list only
+needs them rewritten where they have changed.
+
+### The road (`floor.s`)
 
 | | How |
 |---|---|
-| Moving forward | Swap between a pair's rows every 128 of distance |
-| Steering, bends | Move sideways within the row |
-| Height | From higher up, line n below the horizon shows a row further away: `n * 130 / height` |
-| Horizon | Start further down the screen |
+| Moving forward | Each distance has two rows, for even and odd bands: swap between them every 128 of distance |
+| Bends | Move sideways within the row by `bend * z / 65536` pixels |
 | Hills | Move the ground at line u to line `u + hill / u` |
 
 The hill formula gives a hill of constant curve, as the bends are. A positive hill has a brow: the lines above it show sky, and
 objects beyond it are cut off at its edge. A negative one bends the ground up towards the sky. Which row each line shows is
 worked out on the PC for 51 hills, so hills cost nothing extra per line. The game changes `hill` gradually, as it does `bend`.
 
-At distance z the road's centre moves by `bend * z / 65536` pixels, and the ground by `hill_slope * z / 65536` lines. Objects
-use the same sums, so they stay beside the road and on the ground.
+Objects use the same sums as the ground, so they stay beside the road and on it. The camera is always at the same height.
 
-The road and the checkerboard differ in their bitmap and colours, and in what they allow: a road bends but is always seen from the
-lowest height; the checkerboard can be seen from any height, and repeats sideways for ever, but does not bend. That keeps the
-slowest sums out of whichever does not need them.
+### The checkerboard (`checker.s`)
 
-Near rows all share the same colours, apart from the road's grass, so the copper list only needs colours rewritten where rows
-fade into the haze. Setting up the list takes up to 38% of the CPU's time in a frame for the road and 37% for the checkerboard,
-the largest single cost.
+| | How |
+|---|---|
+| Height | From higher up, line n below the horizon shows a row further away: `n * 130 / height` |
+| Horizon | Start further up or down the screen |
+| Checks, moving forward | Each band of 128 has its own two shades, and every other band has light and dark swapped |
+
+It is always flat and straight, so both the row and the sideways shift go up by the same amount from line to line. That makes it
+much cheaper than the road. It repeats sideways for ever.
+
+There are eight pairs of shades (`DARK` and `LIGHT` in `make_floor.py`), then they repeat. They travel with the ground. As the
+camera moves, each band slides down the screen, and only the lines it has just reached are given new colours. More shades cost
+nothing extra: the colours are written because the bands move, however many there are.
+
+The camera can go down to about half the height the bitmap is drawn for, so the bitmap has rows closer than the road's.
+
+### Cost
+
+At most 38% of the CPU's time in a frame for the road, and 26% for the checkerboard. The road is the largest single cost.
 
 ## Text and score
 
@@ -109,8 +125,8 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 292K | 231K |
-| Shooter | 251K | 272K |
+| Racer | 293K | 231K |
+| Shooter | 255K | 268K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
 

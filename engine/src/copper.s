@@ -6,7 +6,7 @@
 
 FLOOR_TOP	equ	FLOOR_FIRST+$2c		; raster line
 SCREEN_MOD	equ	SCREEN_ROW-FETCH_BYTES
-COPPER_SIZE	equ	copper_head_end-copper_head+COLOURS_WRONG+4
+COPPER_SIZE	equ	copper_head_end-copper_head+FLOOR_STATE_END
 
 ; put a pointer into two copper moves. \1 = offset in the list; d0 = pointer, a1 = list. Changes d0
 POINTER	macro
@@ -72,7 +72,11 @@ build_copper:
 	move.l	#BPLCON0<<16|$0200,(a2)+
 	move.l	#COLOR00<<16,(a2)+
 	move.l	#$fffffffe,(a2)+
-	move.w	#FLOOR_LINES,(a2)		; COLOURS_WRONG: all of them
+	move.w	#FLOOR_LINES,(a2)+		; COLOURS_WRONG: all of them
+	moveq	#(FLOOR_STATE_END-SKY_LINES)/2-1,d0
+.state:
+	clr.w	(a2)+
+	dbra	d0,.state
 	rts
 
 ; point a copper list at the floor. in: a1 = list, d0 = from floor_update. Changes d0-d1/a0

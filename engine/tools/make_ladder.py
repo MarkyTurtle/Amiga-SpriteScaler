@@ -19,6 +19,7 @@ STEPS_PER_OCTAVE = 8
 OCTAVES = 3
 STEPS = STEPS_PER_OCTAVE * OCTAVES + 1
 Z_NEAR, Z_FAR, Z_SHIFT = 256, 2048, 3       # size 0 is drawn at Z_NEAR, the smallest at Z_FAR
+Z_GONE = 128                                # nearer than Z_NEAR images stay at size 0, but keep moving until here
 ENTRY_SIZE = 32
 
 def scale(src, w, h):
@@ -77,7 +78,7 @@ def ladder(master):
 
 def main(build, *paths):
     out = ['; made by engine/tools/make_ladder.py: do not edit', '',
-           'STEPS\t\tequ\t%d' % STEPS, 'Z_NEAR\t\tequ\t%d' % Z_NEAR, 'Z_FAR\t\tequ\t%d' % Z_FAR,
+           'STEPS\t\tequ\t%d' % STEPS, 'Z_NEAR\t\tequ\t%d' % Z_NEAR, 'Z_GONE\t\tequ\t%d' % Z_GONE, 'Z_FAR\t\tequ\t%d' % Z_FAR,
            'Z_SHIFT\t\tequ\t%d' % Z_SHIFT, '']
     palette = None; total = 0; gfx = []
     for path in paths:
@@ -98,10 +99,10 @@ def main(build, *paths):
         out += [name + '_ladder:'] + rows + ['']
         total += len(data)
         print('%-6s %3dx%-3d %2d sizes %6d bytes' % (name, master.shape[1], master.shape[0], STEPS, len(data)))
-    out += ['; ladder entry offset, 32768*Z_NEAR/z', 'depth_table:']
-    for z in range(Z_NEAR, Z_FAR, 1 << Z_SHIFT):
+    out += ['; ladder entry offset, 16384*Z_NEAR/z', 'depth_table:']
+    for z in range(Z_GONE, Z_FAR, 1 << Z_SHIFT):
         step = min(STEPS - 1, max(0, round(STEPS_PER_OCTAVE * np.log2(z / Z_NEAR))))
-        out.append('\tdc.w\t%d,%d' % (step * ENTRY_SIZE, min(32767, round(32768 * Z_NEAR / z))))
+        out.append('\tdc.w\t%d,%d' % (step * ENTRY_SIZE, min(32767, round(16384 * Z_NEAR / z))))
     rgb = [(palette[i]//17 << 8) | (palette[i+1]//17 << 4) | palette[i+2]//17 for i in range(0, 24, 3)]
     out += ['', 'palette:', '\tdc.w\t' + ','.join('$%03x' % c for c in rgb), '']
     open(os.path.join(build, 'tables.i'), 'w').write('\n'.join(out))

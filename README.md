@@ -32,7 +32,7 @@ games take the whole machine: reset to leave. Both are early: there is scenery t
 |---|---|
 | `objects.s` | Moving, depth sorting, choosing sizes |
 | `draw.s` | Drawing and clearing with the blitter |
-| `floor.s`, `copper.s` | The road and the checkerboard: bends, hills, height |
+| `floor.s`, `checker.s`, `copper.s` | The road, with bends and hills; the checkerboard, from any height |
 | `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
 | `hud.s`, `font.i` | Text in hardware sprites |
 | `display.s`, `input.s`, `startup.s` | Double buffering, joystick, starting up |

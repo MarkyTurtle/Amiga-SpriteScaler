@@ -19,9 +19,9 @@ move_objects:
 .object:
 	move.w	ob_z(a0),d1
 	sub.w	d0,d1
-	cmp.w	#Z_NEAR,d1
+	cmp.w	#Z_GONE,d1
 	bge.s	.in_front
-	add.w	#Z_FAR-Z_NEAR,d1
+	add.w	#Z_FAR-Z_GONE,d1
 .in_front:
 	move.w	d1,ob_z(a0)
 	lea	OBJECT(a0),a0
@@ -68,19 +68,19 @@ draw_objects:
 	move.w	d0,-(sp)
 	move.l	(a5)+,a1
 	move.w	ob_z(a1),d2
-	sub.w	#Z_NEAR,d2
+	sub.w	#Z_GONE,d2
 	lsr.w	#Z_SHIFT,d2
 	add.w	d2,d2
 	add.w	d2,d2
 	lea	depth_table,a2
 	move.l	ob_ladder(a1),a0
 	add.w	(a2,d2.w),a0			; a0 = ladder entry for this distance
-	move.w	2(a2,d2.w),d2			; d2 = 32768 * Z_NEAR / z
+	move.w	2(a2,d2.w),d2			; d2 = 16384 * Z_NEAR / z
 
 	move.w	ob_x(a1),d0
 	sub.w	camera_x,d0
 	muls	d2,d0
-	add.l	d0,d0
+	lsl.l	#2,d0
 	swap	d0				; d0 = x * Z_NEAR / z
 	move.l	game_floor,a2
 	tst.w	fl_road(a2)
@@ -95,7 +95,7 @@ draw_objects:
 	move.w	camera_height,d1
 	sub.w	ob_y(a1),d1
 	muls	d2,d1
-	add.l	d1,d1
+	lsl.l	#2,d1
 	swap	d1
 	add.w	horizon,d1
 	move.w	ob_z(a1),d2

@@ -4,7 +4,8 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load
+1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is nearly there; the
+   racer's floor is the largest cost left
 2. [ ] **Racer: a car.** The player's car at the bottom of the screen, leaning into bends. Too wide for the hardware sprites that
        are left, so drawn like the other objects
 3. [ ] **Racer: rivals**, with their own speeds, and collisions with them and the scenery
@@ -44,7 +45,10 @@ Kept up to date as the project goes on.
 
 - [x] Checkerboard, flying left, right, up and down, floating rocks
 - [x] The view changes with height, and the horizon sinks
-- The ground is flat, by choice. The engine can still do hills here: set `hill`
+- [x] Checks in many shades, travelling with the ground
+- [x] Flying low, close to the ground
+- The ground is flat, by choice
+- [ ] A longer or different run of shades for each stage
 - [ ] Player
 - [ ] Shots, enemies in formation, enemy fire
 - [ ] Shadows on the ground, so that height can be judged
@@ -57,11 +61,11 @@ Kept up to date as the project goes on.
 
 ## Known limits
 
-- On an A500, both games run at 50 frames a second most of the time, with some frames at 25: more often in the shooter. An
+- On an A500, both games run at 50 frames a second most of the time, with an occasional frame at 25. An
   A1200 is steady
 - A hill curves evenly from the camera to the horizon, so there is one brow or dip in view at a time. The same goes for bends
 - PAL only. Runs only from its own boot disk, not from a hard disk or Workbench
 - All images share one 8-colour palette
 - Overlapping images are cleared twice where they overlap
 - The floor's background colour shows in the border at each side of the screen, but the road and checks stop at its edge
-- An object straight ahead disappears at full size when it reaches the camera
+- Objects stop growing at full size, and one straight ahead disappears when it reaches the camera. Larger masters would help

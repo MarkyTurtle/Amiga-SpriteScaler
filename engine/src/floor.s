@@ -1,14 +1,12 @@
-; floor.s - the road and the checkerboard, drawn by the copper
+; floor.s - the road, drawn by the copper. The checkerboard is in checker.s, and shares the first part of this
 ;
 ; The back playfield is a bitmap with two rows for each distance, already in perspective: one for even bands and one for
 ; odd. The bitmap never changes. On every line the copper picks a row, and which part of it is seen (modulo for the row
 ; and whole words, BPLCON1 for the rest). Swapping between even and odd by distance makes the ground rush past.
 ;
-; On the flat at the lowest height, line n below the horizon shows row n. Everything else is a different choice of rows:
-;	height	from higher up, line n shows a row further away: n * CAMERA_HEIGHT / height
-;	hills	the ground at line u on the flat is moved to line u + hill / u. A positive hill gives a brow, with
-;		nothing beyond it; a negative one bends the ground up. floor_maps, made on the PC, is that turned round:
-;		for each line, the u to show
+; On the flat, line n below the horizon shows row n. For a hill, the ground at line u is moved to line u + hill / u. A
+; positive hill gives a brow, with nothing beyond it; a negative one bends the ground up. floor_maps, made on the PC, is
+; that turned round: for each line, the u to show.
 ;
 ; engine/tests/test_floor.py runs floor_update and follows the copper list line by line.
 
@@ -28,8 +26,12 @@ EMPTY_ROW	equ	2			; address of the empty row, as in the table of rows
 FIRST_MODULO	equ	fc_modulo+2-FLOOR_COPPER
 
 FAR_COLOURS	equ	16			; bytes of colours for each row
-; a word after the end of a copper list: how many lines, from the first, may not have the colours of near rows
-COLOURS_WRONG	equ	FLOOR_LINES*FLOOR_COPPER+16
+; after the end of a copper list, what is in it now
+	rsset	FLOOR_LINES*FLOOR_COPPER+16
+COLOURS_WRONG	rs.w	1			; road: lines, from the first, that may not have the colours of near rows
+SKY_LINES	rs.w	1			; checkerboard: lines set up as sky
+BAND_LINES	rs.l	16			; checkerboard: first line and line after the last of each band, by band number
+FLOOR_STATE_END	rs.b	0
 
 ; First the 160 rows are worked out for this camera, into floor_seen: for each,
 ;	long	BPLCON1 : address in the bitmap
@@ -92,42 +94,6 @@ ROAD_ROW	macro
 	ROAD_END
 	endm
 
-; one row of a floor seen from any height. As above, but a1 = table of rows, d3 = row, d4 = rows per row seen, both 16.16
-; \1 = 1 for a far row, which also stores where its colours are (a2 = colours)
-ANY_ROW	macro
-	move.l	d3,d0
-	add.l	d4,d3
-	swap	d0
-	add.w	d0,d0
-	add.w	d0,d0
-	move.l	(a1,d0.w),d1			; distance : address
-	ifeq	\1-1
-	add.w	d0,d0
-	add.w	d0,d0
-	lea	(a2,d0.w),a5
-	move.l	a5,4(a0)
-	endc
-	move.l	d1,d2
-	swap	d2
-	add.w	a4,d2
-	tst.b	d2
-	bpl.s	.even\@
-	add.w	a6,d1
-.even\@:
-	move.l	d6,d0
-	add.l	d5,d6
-	swap	d0
-	add.w	d0,d0
-	add.w	d0,d0
-	move.l	(a3,d0.w),d0
-	add.w	d1,d0
-	move.l	d0,(a0)
-	addq.l	#8,a0
-	endm
-ANY_NEAR	macro
-	ANY_ROW	0
-	endm
-
 ; one line of floor: the modulo and scroll. d0 = row * 8, a0 = copper, a3 = floor_seen, a5 = -FETCH_BYTES, d3 = the
 ; address of the row before
 LINE_PLACE	macro
@@ -146,17 +112,13 @@ ROAD_LINE	macro
 	move.w	4(a3,d0.w),fc_colour0+2(a0)
 	lea	FLOOR_COPPER(a0),a0
 	endm
-ANY_LINE	macro
-	move.w	(a1)+,d0
-	LINE_PLACE
-	lea	FLOOR_COPPER(a0),a0
-	endm
-
 ; set up every line of a copper list.
 ; in:	a0 = first FLOOR_COPPER, a1 = floor, a2 = view
 ; out:	d0.l = address in the bitmap where the first line starts. Changes d0-d7/a0-a5
 ;	also sets hill_slope, brow_line and brow_z for the objects
 floor_update:
+	tst.w	fl_road(a1)
+	beq	checker_update
 	move.l	a6,-(sp)
 	move.w	FIRST_MODULO(a0),-(sp)		; a modulo is written before the first line, and put back at the end
 	movem.l	a0-a2,-(sp)
@@ -175,8 +137,6 @@ floor_update:
 	move.w	vw_z(a2),a4
 	lea	floor_seen,a0
 	lea	floor_columns-COLUMN_MIN*4,a3
-	tst.w	fl_road(a1)
-	beq	.any_height
 
 	move.w	vw_bend(a2),d3
 	move.l	fl_colours(a1),a2
@@ -211,32 +171,6 @@ floor_update:
 	endr
 	dbra	d7,.road_near
 	moveq	#FAR_ROWS,d7
-	bra	.rows_done
-
-.any_height:
-	move.l	#CAMERA_HEIGHT*65536/4,d4	; a quarter, so that the division fits; put back below
-	divu	vw_height(a2),d4
-	and.l	#$ffff,d4
-	lsl.l	#2,d4				; d4 = bitmap rows per row seen, 16.16
-	move.l	d4,d3
-	lsr.l	#1,d3				; d3 = bitmap row
-	move.w	vw_height(a2),d7		; far rows: until bitmap row FAR_ROWS
-	mulu	#FAR_ROWS,d7
-	divu	#CAMERA_HEIGHT,d7
-	addq.w	#1,d7
-	move.w	d7,-(sp)
-	subq.w	#1,d7
-	move.l	fl_colours(a1),a2
-	move.w	#FLOOR_ROW,a6
-	move.l	fl_rows(a1),a1
-.any_far:
-	ANY_ROW	1
-	dbra	d7,.any_far
-	move.w	#FLOOR_ROWS,d7
-	sub.w	(sp),d7
-	UNROLL	ANY_NEAR
-	move.w	(sp)+,d7
-.rows_done:
 	lsl.w	#3,d7
 	move.w	d7,a6				; a6 = where the near rows start in floor_seen
 
@@ -283,7 +217,6 @@ floor_update:
 	move.w	d1,d2
 	add.w	d7,d2
 	add.w	d2,d2
-	move.w	fl_road(a1),d6
 	move.l	d0,a1
 	add.w	d2,a1				; a1 = map, from the first line with floor
 
@@ -345,13 +278,7 @@ floor_update:
 .colours_right:
 
 	move.w	d5,d7
-	tst.w	d6
-	beq	.any_lines
 	UNROLL	ROAD_LINE
-	bra	.lines_done
-.any_lines:
-	UNROLL	ANY_LINE
-.lines_done:
 
 	movem.l	(sp)+,a0-a2
 	moveq	#0,d0				; the first line's address, from the modulo that led to it
