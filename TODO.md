@@ -4,7 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is nearly there; the
+1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is there; the
    racer's floor is the largest cost left
 2. [ ] **Racer: a car.** The player's car at the bottom of the screen, leaning into bends. Too wide for the hardware sprites that
        are left, so drawn like the other objects
@@ -46,6 +46,7 @@ Kept up to date as the project goes on.
 
 ## Shooter
 
+- [x] Its own pictures: tall tree, bush, floating boulder, ground rock and enemy craft, drawn by `games/shooter/make_art.py`
 - [x] Checkerboard, flying left, right, up and down, floating rocks
 - [x] The view changes with height, and the horizon sinks
 - [x] Strips and bands in alternating shades, as in Space Harrier, with different colours for each of four stages
@@ -53,7 +54,8 @@ Kept up to date as the project goes on.
 - [x] Flying low, close to the ground
 - The ground is flat, by choice
 - [ ] Player
-- [ ] Shots, enemies in formation, enemy fire
+- [ ] The craft fly: formations, and banking as they turn. For now they hang in the air
+- [ ] Shots, collisions, enemy fire
 - [ ] Shadows on the ground, so that height can be judged
 
 ## Not tested yet
@@ -68,7 +70,7 @@ Kept up to date as the project goes on.
   A1200 is steady
 - A hill curves evenly from the camera to the horizon, so there is one brow or dip in view at a time. The same goes for bends
 - PAL only. Runs only from its own boot disk, not from a hard disk or Workbench
-- All images share one 8-colour palette
+- All of a game's images share one 8-colour palette
 - Overlapping images are cleared twice where they overlap
 - The floor's background colour shows in the border at each side of the screen, but the road and checks stop at its edge
 - Objects stop growing at full size, and one straight ahead disappears when it reaches the camera. Larger masters would help

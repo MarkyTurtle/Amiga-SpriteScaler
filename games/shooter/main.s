@@ -139,21 +139,21 @@ stage:	dc.w	0				; from 0
 
 	section	tables,data
 game_floor:	dc.l	checker_floor
-; the rocks with a height float
+; across, height above the ground, order from near to far, image
 objects:
 	OBJECT_AT	-250,0,0,tree
-	OBJECT_AT	300,0,1,tower
-	OBJECT_AT	-60,120,2,rock
-	OBJECT_AT	250,0,3,tree
-	OBJECT_AT	400,90,4,rock
-	OBJECT_AT	-260,0,5,tower
-	OBJECT_AT	-500,0,6,tree
-	OBJECT_AT	90,150,7,rock
+	OBJECT_AT	190,0,1,bush
+	OBJECT_AT	-60,120,2,craft
+	OBJECT_AT	330,0,3,tree
+	OBJECT_AT	400,90,4,boulder
+	OBJECT_AT	-150,0,5,bush
+	OBJECT_AT	-480,0,6,rock
+	OBJECT_AT	90,150,7,craft
 	OBJECT_AT	-340,0,8,tree
-	OBJECT_AT	520,0,9,tower
-	OBJECT_AT	-200,60,10,rock
-	OBJECT_AT	250,0,11,tree
-	OBJECT_AT	-400,0,12,tree
-	OBJECT_AT	0,100,13,rock
-	OBJECT_AT	-250,0,14,tower
-	OBJECT_AT	380,0,15,tree
+	OBJECT_AT	120,0,9,rock
+	OBJECT_AT	-200,70,10,boulder
+	OBJECT_AT	260,0,11,bush
+	OBJECT_AT	-420,0,12,bush
+	OBJECT_AT	0,95,13,craft
+	OBJECT_AT	-230,0,14,rock
+	OBJECT_AT	400,0,15,tree

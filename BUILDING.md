@@ -29,7 +29,7 @@ every build. GitHub builds the disks on every push, as a download.
 
 ## Adding an image
 
-1. Save it as an indexed PNG with the same 8-colour palette as the others, up to 304 x 255: in `assets/`, or in the game's own
+1. Save it as an indexed PNG with the same 8-colour palette as the game's others, up to 304 x 255: in `assets/`, or in the game's own
    `assets/` if only that game uses it.
 2. Add its name to `IMAGES` in the game's `game.cfg`.
 3. Use the name in an `OBJECT_AT` line in the game's `main.s`.

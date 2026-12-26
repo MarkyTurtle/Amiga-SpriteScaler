@@ -25,7 +25,7 @@ games take the whole machine: reset to leave. Both are early: there is scenery t
 | `engine/tools/` | Makes the image sizes, the floors and the tables; places the program in memory; makes the disks |
 | `engine/tests/` | Checks the drawing and floor code pixel by pixel, and that the disks boot |
 | `games/<name>/` | One game: `main.s`, `game.cfg`, its own tests, and `assets/` for pictures only it uses. The racer's track is `games/racer/track.s` |
-| `assets/` | Pictures any game can use: indexed PNGs, 8 shared colours, colour 0 transparent. Placeholders for now |
+| `assets/` | Pictures any game can use: indexed PNGs, 8 shared colours, colour 0 transparent. Placeholders, used by the racer |
 | `disk/` | The disk images kept in the repo |
 
 | `engine/src/` | |
