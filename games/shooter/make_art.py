@@ -160,9 +160,17 @@ def craft(w=64, h=48):
     img[eye < 6.6] = DARK; img[eye < 5.4] = GREEN; img[np.hypot(x - w / 2 + 1.5, y - 24) < 3.3] = LIGHT; img[np.hypot(x - w / 2 + 2.8, y - 22.6) < 1.4] = WHITE
     return edge(img)
 
+def shadow(frames=6, w=48, h=12):
+    """The pilot's, a sheet: from standing on the ground to as high as he goes. Every other pixel, so that the ground shows through."""
+    y, x = np.mgrid[0:h, 0:w]; out = []
+    for k in range(frames):
+        wide = 19 - 2.2 * k
+        out.append(np.where((((x - w / 2 + 0.5) / wide) ** 2 + ((y - h / 2 + 0.5) / (wide * 0.27)) ** 2 < 1) & ((x + y) % 2 == 0), DARK, 0))
+    return np.hstack(out)
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
     flat = [int(c, 16) * 17 for rgb in PAL for c in rgb]
-    for name, draw in (('tree', tree), ('bush', bush), ('boulder', boulder), ('rock', rock), ('craft', craft)):
+    for name, draw in (('tree', tree), ('bush', bush), ('boulder', boulder), ('rock', rock), ('craft', craft), ('shadow', shadow)):
         im = Image.fromarray(draw().astype(np.uint8), 'P'); im.putpalette(flat + [0] * (768 - 24))
         im.save(os.path.join(out, name + '.png')); print(name, im.size)

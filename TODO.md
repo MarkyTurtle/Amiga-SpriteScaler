@@ -68,7 +68,8 @@ Kept up to date as the project goes on.
 - [ ] The same for height: seen more from below when high. About 115K is free on a 512K A500, so this needs fewer frames or compression
 - [ ] The craft fly: formations, and banking as they turn. For now they hang in the air
 - [ ] Shots, collisions, enemy fire
-- [ ] Shadows on the ground, so that height can be judged
+- [x] The pilot's shadow
+- [ ] Shadows under the craft and boulders, so that their height can be judged
 
 ## Not tested yet
 

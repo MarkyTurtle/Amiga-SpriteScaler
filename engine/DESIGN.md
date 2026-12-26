@@ -178,7 +178,7 @@ the memory map:
 | | Memory | Free in 512K |
 |---|---|---|
 | Racer | 389K | 134K |
-| Shooter | 407K | 116K |
+| Shooter | 408K | 115K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
 

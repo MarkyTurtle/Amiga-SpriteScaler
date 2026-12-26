@@ -23,6 +23,9 @@ PILOT_X		equ	110				; how far across the screen the pilot goes, each way
 PILOT_GROUND	equ	238				; the line under the pilot's feet, on the ground
 PILOT_HIGH	equ	108				; and at the top
 PILOT_CLIMB	equ	PILOT_GROUND-PILOT_HIGH
+SHADOWS		equ	6				; sizes of his shadow
+SHADOW_LINE	equ	PILOT_GROUND+5			; its lower edge, when he is on the ground
+SHADOW_DROP	equ	8				; and how much further down it goes as he climbs
 
 	include	"engine.s"
 
@@ -170,6 +173,20 @@ move_pilot:
 	divs	#MAX_X,d1
 	add.w	#SCREEN_W/2,d1
 	move.w	d1,player_x
+	lea	overlays,a0			; his shadow is always on the screen, so that his height can be judged: smaller as he climbs
+	move.w	pilot_height,d1
+	mulu	#SHADOWS,d1
+	divu	#PILOT_CLIMB+1,d1
+	ext.l	d1
+	lsl.w	#5,d1				; * LADDER_ENTRY
+	add.l	#shadow_frames,d1
+	move.l	d1,(a0)+
+	move.w	player_x,(a0)+
+	move.w	pilot_height,d1
+	mulu	#SHADOW_DROP,d1
+	divu	#PILOT_CLIMB,d1
+	add.w	#SHADOW_LINE,d1
+	move.w	d1,(a0)
 	move.w	pilot_height,d1
 	beq.s	.running
 	neg.w	d1
