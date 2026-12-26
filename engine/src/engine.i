@@ -1,10 +1,18 @@
 ; engine.i - sizes and structures shared by every module
 
-HORIZON		equ	100			; screen line. engine/tools/make_floor.py has the same two numbers
-CAMERA_HEIGHT	equ	130			; lines below the horizon of the ground at Z_NEAR
-FLOOR_LINES	equ	SCREEN_H-HORIZON
+; engine/tools/make_floor.py has the same numbers
+HORIZON		equ	100			; screen line, on the flat and at the lowest height
+MAX_HORIZON	equ	130			; the furthest a game may move it down
+CAMERA_HEIGHT	equ	130			; the lowest a camera may be: lines from the horizon to the ground at Z_NEAR
+FLOOR_FIRST	equ	70			; the first screen line that can have floor: the top of the steepest climb
+FLOOR_LINES	equ	SCREEN_H-FLOOR_FIRST
+FLOOR_ROWS	equ	160			; rows in the floor bitmap, after an empty one
+HILL_MIN	equ	-208
+HILL_MAX	equ	592
 FLOOR_ROW	equ	1024/8			; bytes in one plane's row of the floor bitmap
 FLOOR_PLANES	equ	2
+FAR_ROWS	equ	36			; rows whose colours are fading into the haze
+COARSE_ROW	equ	80			; from here on, four rows share one sum for the bend
 SCREEN_W	equ	320
 SCREEN_H	equ	256
 PLANES		equ	3			; the front playfield
@@ -51,8 +59,19 @@ CLEAR_ENTRY	rs.b	0
 ; a floor
 	rsreset
 fl_gfx		rs.l	1	; bitmap, chip memory
-fl_colours	rs.l	1	; colours 0, 9, 11 of each line: even bands, then odd
-fl_fixed	rs.l	1	; colour 10 of each line
+fl_rows		rs.l	1	; for each row, its distance and its address in the bitmap
+fl_colours	rs.l	1	; for each far row and one more for all the near ones, colours 0, 9, 10, 11 in even
+				; bands, then in odd bands. Only colour 0 may differ
+fl_plane2	rs.l	1	; from the first plane to the second. 0: both use the same data
 fl_left		rs.w	1	; bitmap column at the left of the screen, looking straight ahead from the middle
 fl_wrap		rs.w	1	; mask for the camera's sideways position: -1, or the width of the repeating pattern - 1
-fl_bends	rs.w	1	; not 0 if curves apply
+fl_road		rs.w	1	; not 0: bends, but the camera stays at CAMERA_HEIGHT. 0: no bends, any height
+
+; what the camera sees: set by the game in the variable "view"
+	rsreset
+vw_x		rs.w	1
+vw_z		rs.w	1
+vw_height	rs.w	1	; CAMERA_HEIGHT or more
+vw_horizon	rs.w	1	; HORIZON to MAX_HORIZON
+vw_bend		rs.w	1	; the middle of the road is bend * z / 65536 pixels to the right at distance z
+vw_hill		rs.w	1	; HILL_MIN (climbing) to HILL_MAX (over a brow): see floor.s

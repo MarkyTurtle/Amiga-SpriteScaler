@@ -1,7 +1,7 @@
 # Design
 
-Costs below are DMA slots: a PAL frame has about 71,000, of which the display takes about 22,700
-(3 planes everywhere, 2 more for the floor). They are worked out from
+Costs below are DMA slots: a PAL frame has about 71,000, of which the display takes about 23,900
+(3 planes everywhere, 2 more for the lines that can have floor). They are worked out from
 blit sizes, not measured, and leave out the CPU's time to set each blit up (more important for small images).
 
 ## The ladder
@@ -49,33 +49,44 @@ rectangles drawn in it, and only those are cleared: a full clear would take 43% 
 | | Planes | Colours |
 |---|---|---|
 | Front playfield: objects | 3 | 1-7, and 0 transparent |
-| Back playfield: floor, from the horizon down | 2 | 9-11, and the background (0) |
+| Back playfield: floor, from line 70 down | 2 | 9-11, and the background (0) |
 | Sky | none | The background, changed by the copper |
 | Hardware sprites: text | none | 17-31 |
 
 Compared with one 4-plane screen, objects lose half their colours but cost a quarter less to draw and to store, and the
-display takes about the same time, because the floor's planes are only fetched where there is floor. Above the horizon the
-screen is an ordinary 3-plane one.
+display takes about the same time, because the floor's planes are only fetched below line 70, the top of the steepest climb.
+Above that the screen is an ordinary 3-plane one.
 
 There are two copper lists, one for each screen buffer, swapped in the vertical blank.
 
 ## The floor
 
-Four colours and the copper. A floor is a bitmap 1,024 pixels wide with one row for each screen line, already in perspective. It
-is drawn once, by `make_floor.py`, and never changes. On each line the copper sets:
+Four colours and the copper. A floor is a bitmap 1,024 pixels wide with a pair of rows for each of 160 distances, already in
+perspective: one row for even bands of distance, one for odd. It is drawn once, by `make_floor.py`, and never changes. On each
+line the copper sets the modulo and `BPLCON1`, which between them choose a row and the part of it that is seen.
 
-* the modulo and `BPLCON1`, which choose the part of the row that is seen: steering and bends
-* the background and two of the floor's colours, swapped every 128 of distance: movement. On the road this makes the grass
-  stripes, the kerbs and the dashes; on the checkerboard it makes the checks
+| | How |
+|---|---|
+| Moving forward | Swap between a pair's rows every 128 of distance |
+| Steering, bends | Move sideways within the row |
+| Height | From higher up, line n below the horizon shows a row further away: `n * 130 / height` |
+| Horizon | Start further down the screen |
+| Hills | Move the ground at line u to line `u + hill / u` |
 
-The road and the checkerboard use the same code. They differ in the bitmap, the colours, and that the checkerboard repeats
-sideways, so it goes on for ever. Bands blend into the haze near the horizon, where they are less than a line deep and would
-flicker.
+The hill formula gives a hill of constant curve, as the bends are. A positive hill has a brow: the lines above it show sky, and
+objects beyond it are cut off at its edge. A negative one bends the ground up towards the sky. Which row each line shows is
+worked out on the PC for 51 hills, so hills cost nothing extra per line. The game changes `hill` gradually, as it does `bend`.
 
-At distance z the road's centre moves by `bend * z / 65536` pixels. Objects use the same sum, so they stay beside the road.
+At distance z the road's centre moves by `bend * z / 65536` pixels, and the ground by `hill_slope * z / 65536` lines. Objects
+use the same sums, so they stay beside the road and on the ground.
 
-Setting up 156 lines takes at most 41,700 cycles: 29% of the CPU's time in a frame, the largest single cost. It runs while the
-blitter is clearing.
+The road and the checkerboard differ in their bitmap and colours, and in what they allow: a road bends but is always seen from the
+lowest height; the checkerboard can be seen from any height, and repeats sideways for ever, but does not bend. That keeps the
+slowest sums out of whichever does not need them.
+
+Near rows all share the same colours, apart from the road's grass, so the copper list only needs colours rewritten where rows
+fade into the haze. Setting up the list takes up to 38% of the CPU's time in a frame for the road and 37% for the checkerboard,
+the largest single cost.
 
 ## Text and score
 

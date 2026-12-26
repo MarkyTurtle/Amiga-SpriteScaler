@@ -1,11 +1,13 @@
 ; shooter - an into-the-screen shooter in the style of Space Harrier. So far: a checkerboard to fly over
 ;
-; Joystick in port 2: left and right. Fire: start. Left mouse button: leave.
+; Joystick in port 2: fly left, right, up and down. Fire: start. Left mouse button: leave.
 
 OBJECTS		equ	16
 SPEED		equ	20			; distance per 1/50 second
 STRAFE		equ	8			; sideways movement per 1/50 second
 MAX_X		equ	320
+CLIMB		equ	4			; up and down per 1/50 second
+MAX_HEIGHT	equ	310
 
 	include	"engine.s"
 
@@ -38,6 +40,37 @@ game_update:
 .not_left:
 	move.w	d0,camera_x
 
+	muls	#CLIMB,d1			; up is climbing
+	muls	d4,d1
+	move.w	camera_height,d0
+	sub.w	d1,d0
+	cmp.w	#MAX_HEIGHT,d0
+	ble.s	.not_high
+	move.w	#MAX_HEIGHT,d0
+.not_high:
+	cmp.w	#CAMERA_HEIGHT,d0
+	bge.s	.not_low
+	move.w	#CAMERA_HEIGHT,d0
+.not_low:
+	move.w	d0,camera_height
+	sub.w	#CAMERA_HEIGHT,d0		; and the horizon sinks, by a sixth as much
+	mulu	#MAX_HORIZON-HORIZON,d0
+	divu	#MAX_HEIGHT-CAMERA_HEIGHT,d0
+	add.w	#HORIZON,d0
+	move.w	d0,horizon
+
+; the ground swells and dips: a triangle wave between two hills
+	move.w	camera_z,d0
+	lsr.w	#4,d0				; 0 to 4095, four times over the whole distance
+	and.w	#1023,d0
+	cmp.w	#512,d0
+	blt.s	.rising
+	neg.w	d0
+	add.w	#1023,d0
+.rising:
+	sub.w	#150,d0
+	move.w	d0,hill
+
 	mulu	#SPEED,d4
 	move.w	d4,distance
 	add.w	d4,camera_z
@@ -46,8 +79,16 @@ game_update:
 	rts
 
 ; the score, and the title until fire is pressed
+; one part each time, as working out the digits takes a while
 show_hud:
-	bsr	show_statistics
+	addq.b	#1,hud_turn
+	moveq	#3,d0
+	and.b	hud_turn,d0
+	beq	show_statistics
+	subq.b	#1,d0
+	beq.s	.score
+	bra.s	.title
+.score:
 	lea	text_score(pc),a0
 	moveq	#0,d0
 	moveq	#0,d1
@@ -57,7 +98,8 @@ show_hud:
 	moveq	#1,d0
 	moveq	#0,d1
 	moveq	#6,d3
-	bsr	hud_number
+	bra	hud_number
+.title:
 	tst.b	playing
 	bne.s	.playing
 	lea	text_title(pc),a0
@@ -74,6 +116,7 @@ text_score:	dc.b	'SCORE',0
 text_title:	dc.b	'  SHOOTER   ',0
 		dc.b	' PRESS FIRE ',0
 playing:	dc.b	0
+hud_turn:	dc.b	0
 	even
 score:	dc.l	0
 

@@ -2,7 +2,7 @@
 ;
 ; engine/tests/test_draw.py runs these two routines on an emulated 68000 and blitter, and compares every pixel.
 
-; draw one ladder entry, clipped to the screen, and note the rectangle for clear_drawn.
+; draw one ladder entry, clipped to the screen and to clip_bottom, and note the rectangle for clear_drawn.
 ; in:	d0.w = x of the left edge, d1.w = y of the top (both may be off the screen)
 ;	a0 = ladder entry, a1 = screen buffer, a4 = next free CLEAR_ENTRY, a6 = CUSTOM
 ; out:	a4 moved on if anything was drawn. Changes d0-d7/a1-a3
@@ -22,8 +22,8 @@ draw_image:
 	add.l	d1,a3
 	moveq	#0,d1
 .top_done:
-	move.w	#SCREEN_H,d2
-	sub.w	d1,d2				; lines left on the screen
+	move.w	clip_bottom,d2
+	sub.w	d1,d2				; lines left
 	ble	.nothing
 	cmp.w	d2,d3
 	ble.s	.bottom_done
@@ -98,6 +98,8 @@ draw_image:
 	move.w	d3,BLTSIZE(a6)
 .nothing:
 	rts
+
+clip_bottom:	dc.w	SCREEN_H		; nothing is drawn from this line down
 
 ; clear everything drawn in a buffer the last time it was used.
 ; in:	a4 = its clear list, a6 = CUSTOM. Changes d0-d1/a4

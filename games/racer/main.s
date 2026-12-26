@@ -1,4 +1,4 @@
-; racer - a driving game in the style of Pole Position and Hang-On. So far: a bending road to steer along
+; racer - a driving game in the style of Pole Position and Hang-On. So far: a bending, hilly road to steer along
 ;
 ; Joystick in port 2: left and right steer, up and down change speed. Fire: start. Left mouse button: leave.
 
@@ -6,7 +6,8 @@ OBJECTS		equ	16
 MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	5			; sideways movement per 1/50 second
 MAX_X		equ	320
-BEND_STEP	equ	40			; how fast the road changes direction. MAX_BEND is 4800
+BEND_STEP	equ	40			; how fast the road changes direction. The most is 4800
+HILL_STEP	equ	5			; how fast the road rises and falls
 
 	include	"engine.s"
 
@@ -63,6 +64,7 @@ game_update:
 	add.w	d0,d0
 	lea	bends(pc),a0
 	move.w	(a0,d0.w),d0
+	move.w	d4,-(sp)
 	mulu	#BEND_STEP,d4			; d4 = most it can change now
 	move.w	bend,d1
 	sub.w	d1,d0				; d0 = still to go
@@ -77,14 +79,49 @@ game_update:
 .not_far_left:
 	add.w	d0,d1
 	move.w	d1,bend
+
+; hills, the same way
+	move.w	camera_z,d0
+	lsr.w	#8,d0
+	lsr.w	#4,d0
+	add.w	d0,d0
+	lea	hills(pc),a0
+	move.w	(a0,d0.w),d0
+	move.w	(sp)+,d4
+	mulu	#HILL_STEP,d4
+	move.w	hill,d1
+	sub.w	d1,d0
+	cmp.w	d4,d0
+	ble.s	.not_far_down
+	move.w	d4,d0
+.not_far_down:
+	neg.w	d4
+	cmp.w	d4,d0
+	bge.s	.not_far_up
+	move.w	d4,d0
+.not_far_up:
+	add.w	d0,d1
+	move.w	d1,hill
 	rts
 
 speed:	dc.w	16
 bends:	dc.w	0,2400,0,-3200,-3200,0,1600,4800,0,0,-4800,2400,0,3200,-1600,0
+; positive: over a brow. negative: climbing
+hills:	dc.w	0,0,400,-160,500,-200,-200,0,300,592,-200,0,-120,350,-200,200
 
 ; the score, the speed, and the title until fire is pressed
+; one part each time, as working out the digits takes a while
 show_hud:
-	bsr	show_statistics
+	addq.b	#1,hud_turn
+	moveq	#3,d0
+	and.b	hud_turn,d0
+	beq	show_statistics
+	subq.b	#1,d0
+	beq.s	.score
+	subq.b	#1,d0
+	beq.s	.speed
+	bra.s	.title
+.score:
 	lea	text_score(pc),a0
 	moveq	#0,d0
 	moveq	#0,d1
@@ -94,7 +131,8 @@ show_hud:
 	moveq	#1,d0
 	moveq	#0,d1
 	moveq	#6,d3
-	bsr	hud_number
+	bra	hud_number
+.speed:
 	lea	text_speed(pc),a0
 	moveq	#0,d0
 	moveq	#7,d1
@@ -104,7 +142,8 @@ show_hud:
 	moveq	#1,d0
 	moveq	#9,d1
 	moveq	#3,d3
-	bsr	hud_number
+	bra	hud_number
+.title:
 	tst.b	playing
 	bne.s	.playing
 	lea	text_title(pc),a0
@@ -122,6 +161,7 @@ text_speed:	dc.b	'SPEED',0
 text_title:	dc.b	'   RACER    ',0
 		dc.b	' PRESS FIRE ',0
 playing:	dc.b	0
+hud_turn:	dc.b	0
 	even
 score:	dc.l	0
 

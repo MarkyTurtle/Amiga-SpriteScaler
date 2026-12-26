@@ -1,12 +1,12 @@
 ; copper.s - building the two copper lists, one for each screen buffer
 ;
-; Sky:   3 planes, the front playfield only.
-; Floor: dual playfield. Planes 1, 3, 5 are the front (objects); planes 2 and 4 are the floor.
-; Fetching the floor's planes only where there is floor leaves the blitter more time.
+; Top:        3 planes, the front playfield only.
+; Below that: from FLOOR_FIRST, dual playfield. Planes 1, 3, 5 are the front (objects); planes 2 and 4 are the floor.
+; Fetching the floor's planes only where there can be floor leaves the blitter more time.
 
-FLOOR_TOP	equ	HORIZON+$2c		; raster line
+FLOOR_TOP	equ	FLOOR_FIRST+$2c		; raster line
 SCREEN_MOD	equ	SCREEN_ROW-FETCH_BYTES
-COPPER_SIZE	equ	copper_head_end-copper_head+FLOOR_LINES*FLOOR_COPPER+16
+COPPER_SIZE	equ	copper_head_end-copper_head+COLOURS_WRONG+4
 
 ; put a pointer into two copper moves. \1 = offset in the list; d0 = pointer, a1 = list. Changes d0
 POINTER	macro
@@ -15,7 +15,7 @@ POINTER	macro
 	move.w	d0,\1+2(a1)
 	endm
 
-; in: d2 = screen buffer, a1 = where to build. Changes d0-d2/a0/a2-a3
+; in: d2 = screen buffer, a1 = where to build. Changes d0-d2/a0/a2
 build_copper:
 	lea	copper_head(pc),a0
 	move.l	a1,a2
@@ -30,17 +30,15 @@ build_copper:
 	move.l	d2,d0
 	POINTER	ch_sky2-copper_head
 	move.l	d2,d0
-	add.l	#SCREEN_ROW*HORIZON,d0
+	add.l	#SCREEN_ROW*FLOOR_FIRST,d0
 	POINTER	ch_front2-copper_head
 	add.l	#PLANE_ROW,d2
 	move.l	d2,d0
 	POINTER	ch_sky3-copper_head
 	move.l	d2,d0
-	add.l	#SCREEN_ROW*HORIZON,d0
+	add.l	#SCREEN_ROW*FLOOR_FIRST,d0
 	POINTER	ch_front3-copper_head
 
-	move.l	game_floor,a3
-	move.l	fl_fixed(a3),a3			; colour 10 for each line
 	move.l	#hud_sprites,d2
 	lea	ch_sprites-copper_head(a1),a0
 	moveq	#8-1,d1
@@ -65,8 +63,7 @@ build_copper:
 	move.l	#BPL2MOD<<16,(a2)+
 	move.l	#COLOR00<<16,(a2)+
 	move.l	#(COLOR00+18)<<16,(a2)+
-	move.w	#COLOR00+20,(a2)+
-	move.w	(a3)+,(a2)+
+	move.l	#(COLOR00+20)<<16,(a2)+
 	move.l	#(COLOR00+22)<<16,(a2)+
 	add.w	#$100,d1
 	dbra	d0,.line
@@ -75,14 +72,16 @@ build_copper:
 	move.l	#BPLCON0<<16|$0200,(a2)+
 	move.l	#COLOR00<<16,(a2)+
 	move.l	#$fffffffe,(a2)+
+	move.w	#FLOOR_LINES,(a2)		; COLOURS_WRONG: all of them
 	rts
 
-; point a copper list at the floor. in: a1 = list, d0 = from floor_update. Changes d0-d1
+; point a copper list at the floor. in: a1 = list, d0 = from floor_update. Changes d0-d1/a0
 set_floor_pointers:
 	move.l	d0,d1
 	POINTER	ch_floor1-copper_head
 	move.l	d1,d0
-	add.l	#FLOOR_ROW,d0
+	move.l	game_floor,a0
+	add.l	fl_plane2(a0),d0
 	POINTER	ch_floor2-copper_head
 	rts
 
@@ -115,10 +114,6 @@ ch_floor2:	PTR	BPL4PTH
 	BAND	42,$269
 	BAND	54,$37a
 	BAND	64,$48b
-	BAND	74,$69c
-	BAND	82,$8ac
-	BAND	90,$abc
-	BAND	96,$bcb
 	dc.w	((FLOOR_TOP-1)<<8)|$d9,$fffe	; as soon as the last sky line has been fetched
 ch_floor1:	PTR	BPL2PTH
 ch_front2:	PTR	BPL3PTH

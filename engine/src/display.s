@@ -50,7 +50,7 @@ display_on:
 	move.w	#$c020,INTENA(a6)
 	rts
 
-; set up the back buffer's floor. Changes d0-d7/a0-a3
+; set up the back buffer's floor. Changes d0-d7/a0-a5
 update_floor:
 	move.l	back_copper,a1
 ; the same for the list in a1
@@ -58,9 +58,7 @@ update_floor_list:
 	move.l	a1,-(sp)
 	lea	copper_head_end-copper_head(a1),a0
 	move.l	game_floor,a1
-	move.w	bend,d3
-	move.w	camera_z,d4
-	move.w	camera_x,d5
+	lea	view,a2
 	bsr	floor_update
 	move.l	(sp)+,a1
 	bra	set_floor_pointers

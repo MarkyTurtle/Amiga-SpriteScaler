@@ -5,7 +5,7 @@
 ;	objects		that many OBJECT structures (src/engine.i), with OBJECT_LIST or by hand
 ;	game_floor	a long: road_floor or checker_floor
 ;	game_update	called once per update with d0.w = fiftieths of a second since the last one, a6 = CUSTOM.
-;			Sets camera_x, camera_z, bend and distance. May change any register but a6
+;			Sets the camera variables below, and distance. May change any register but a6
 ; The build provides tables.i (images, engine/tools/make_ladder.py) and floor.i (engine/tools/make_floor.py).
 ; Modules hold code and have no sections of their own, so that tests can include them singly.
 
@@ -35,6 +35,10 @@ run_game:
 	sub.w	last_vblank,d0
 	move.w	d1,last_vblank
 	move.w	d0,elapsed
+	cmp.w	slowest,d0
+	ble.s	.not_slowest
+	move.w	d0,slowest
+.not_slowest:
 
 	bsr	game_update
 	move.l	back_clear,a4
@@ -66,19 +70,18 @@ run_game:
 
 last_vblank:	dc.w	0
 elapsed:	dc.w	0
+slowest:	dc.w	1			; the longest since show_statistics was last called
 images_drawn:	dc.w	0
 
-; for games that want it: updates per second and images drawn, in the bottom panel. Changes d0-d4/a0-a3
+; for games that want it: updates per second, going by the slowest since the last call, and images drawn, in the bottom panel. Changes d0-d4/a0-a3
 show_statistics:
 	lea	statistics(pc),a0
 	moveq	#7,d0
 	moveq	#0,d1
 	bsr	hud_print
 	moveq	#50,d2
-	move.w	elapsed,d0
-	beq.s	.first
-	divu	d0,d2
-.first:
+	divu	slowest,d2
+	move.w	#1,slowest
 	ext.l	d2
 	moveq	#7,d0
 	moveq	#4,d1
@@ -94,9 +97,13 @@ statistics:	dc.b	'FPS     N   ',0
 	even
 
 ; what the game sets
+view:						; the VIEW structure in engine.i
 camera_x:	dc.w	0			; sideways position
 camera_z:	dc.w	0			; distance travelled; wraps
-bend:		dc.w	0			; how sharply the road curves: see floor_update
+camera_height:	dc.w	CAMERA_HEIGHT
+horizon:	dc.w	HORIZON
+bend:		dc.w	0
+hill:		dc.w	0
 distance:	dc.w	0			; travelled since the last update
 
 	include	"display.s"
@@ -119,6 +126,7 @@ distance:	dc.w	0			; travelled since the last update
 clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
 clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
 draw_order:	ds.l	OBJECTS
+floor_seen:	ds.l	FLOOR_ROWS*2
 
 	section	copper,bss_c
 ; the sprites, and an empty one for the two that are not used

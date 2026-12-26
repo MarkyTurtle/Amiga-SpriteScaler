@@ -83,6 +83,7 @@ def main(binary, *paths):
 
     rng = np.random.default_rng(68000)
     mem.clear_block(SCREEN - FENCE, SIZE + 2*FENCE, 0)
+    clip, = struct.unpack('>L', code[64:68])
     cases = 0
     for frame in range(60):
         want = np.zeros((H, W), int); at = LIST
@@ -96,9 +97,10 @@ def main(binary, *paths):
         jobs += [(i, s, x, y) for x in (-w, 1 - w, -16, -1, 0, W - w, W - 1, W) for y in (1 - h, H - h, H - 1)][frame % 4::4]
         for i, s, x, y in jobs:
             img = images[i][s]; h, w = img.shape
+            bottom = H if rng.random() < .6 else int(rng.integers(-3, H + 1)); mem.w16(clip, bottom & 0xffff)
             call(CODE, D0=x, D1=y, A0=ladders[i] + s*ml.ENTRY_SIZE, A1=SCREEN, A4=at)
             now = cpu.r_reg(R.A4); assert now - at in (0, 8); at = now
-            y0, y1, x0, x1 = max(y, 0), min(y + h, H), max(x, 0), min(x + w, W)
+            y0, y1, x0, x1 = max(y, 0), min(y + h, bottom), max(x, 0), min(x + w, W)
             if y1 > y0 and x1 > x0:
                 part = img[y0-y:y1-y, x0-x:x1-x]; t = want[y0:y1, x0:x1]
                 t[part > 0] = part[part > 0]

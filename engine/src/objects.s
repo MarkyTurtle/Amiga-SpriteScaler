@@ -83,7 +83,7 @@ draw_objects:
 	add.l	d0,d0
 	swap	d0				; d0 = x * Z_NEAR / z
 	move.l	game_floor,a2
-	tst.w	fl_bends(a2)
+	tst.w	fl_road(a2)
 	beq.s	.straight
 	move.w	ob_z(a1),d1			; follow the road
 	muls	bend,d1
@@ -92,12 +92,21 @@ draw_objects:
 .straight:
 	add.w	#SCREEN_W/2,d0
 	sub.w	le_hotx(a0),d0
-	move.w	#CAMERA_HEIGHT,d1
+	move.w	camera_height,d1
 	sub.w	ob_y(a1),d1
 	muls	d2,d1
 	add.l	d1,d1
 	swap	d1
-	add.w	#HORIZON,d1
+	add.w	horizon,d1
+	move.w	ob_z(a1),d2
+	move.w	#SCREEN_H,clip_bottom
+	cmp.w	brow_z,d2
+	ble.s	.this_side
+	move.w	brow_line,clip_bottom		; beyond the brow of a hill, which hides its lower part
+.this_side:
+	muls	hill_slope,d2
+	swap	d2
+	add.w	d2,d1
 	sub.w	le_hoty(a0),d1
 
 	bsr	cull_test

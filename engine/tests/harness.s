@@ -8,10 +8,12 @@
 	dc.l	rock_ladder,tree_ladder,tower_ladder		; +24
 	bra.w	floor_update			; +36
 	dc.l	road_floor,checker_floor,FLOOR_COPPER	; +40
+	dc.l	hill_slope,brow_line,brow_z,clip_bottom		; +52
 	include	"draw.s"
 	include	"floor.s"
 	include	"tables.i"
 	include	"floor.i"
+floor_seen:	ds.l	FLOOR_ROWS*2
 	cnop	0,4
 	include	"tables_gfx.i"
 	include	"floor_gfx.i"
