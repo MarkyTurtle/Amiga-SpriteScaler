@@ -59,18 +59,6 @@ game_update:
 	add.w	#HORIZON,d0
 	move.w	d0,horizon
 
-; the ground swells and dips: a triangle wave between two hills
-	move.w	camera_z,d0
-	lsr.w	#4,d0				; 0 to 4095, four times over the whole distance
-	and.w	#1023,d0
-	cmp.w	#512,d0
-	blt.s	.rising
-	neg.w	d0
-	add.w	#1023,d0
-.rising:
-	sub.w	#150,d0
-	move.w	d0,hill
-
 	mulu	#SPEED,d4
 	move.w	d4,distance
 	add.w	d4,camera_z

@@ -4,8 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Test on a real Kickstart** (Mark, WinUAE): both disks, with hills and height, on an A500 with
-   512K and 1MB, and an A1200
+1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load
 2. [ ] **Racer: a car.** The player's car at the bottom of the screen, leaning into bends. Too wide for the hardware sprites that
        are left, so drawn like the other objects
 3. [ ] **Racer: rivals**, with their own speeds, and collisions with them and the scenery
@@ -23,7 +22,6 @@ Kept up to date as the project goes on.
 - [x] Hills on both floors, with objects hidden beyond a brow
 - [x] Camera height, and a horizon that moves
 - [x] Faster floor: both bands in the bitmap, so that few colours change
-- [ ] Steady 50 frames a second on an A500: culling, or less work per line of floor
 - [ ] Sky colours that follow the horizon. On a steep climb the pale far ground meets dark sky
 - [ ] Culling (`cull.s`): 16 x 16 cell grid, near-to-far pass, skip what is hidden
 - [ ] Structures (`compose.s`): buildings and rock formations made of several cached images
@@ -46,14 +44,15 @@ Kept up to date as the project goes on.
 
 - [x] Checkerboard, flying left, right, up and down, floating rocks
 - [x] The view changes with height, and the horizon sinks
-- [x] Ground that swells and dips
+- The ground is flat, by choice. The engine can still do hills here: set `hill`
 - [ ] Player
 - [ ] Shots, enemies in formation, enemy fire
 - [ ] Shadows on the ground, so that height can be judged
 
 ## Not tested yet
 
-- The new boot disks on a real Kickstart or hardware. In FS-UAE with the AROS ROM they start on an A500 with 512K and an A1200
+- Real hardware, and an A1200 in WinUAE. Tested so far: an A500 in WinUAE (Mark, 26 December 2026), and an A500 with 512K and
+  an A1200 in FS-UAE with the AROS ROM
 - 68040 and 68060
 
 ## Known limits
