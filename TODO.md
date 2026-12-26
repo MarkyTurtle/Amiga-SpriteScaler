@@ -43,6 +43,9 @@ Kept up to date as the project goes on.
 - [x] The car moves in steps of a fiftieth, so it handles the same at any frame rate, and every race starts the same
 - [ ] Scenery and a start line as part of the track. Laps, times, qualifying
 - [ ] Recorded races: store the joystick for each fiftieth, and play it back
+
+## Shooter
+
 - [x] Checkerboard, flying left, right, up and down, floating rocks
 - [x] The view changes with height, and the horizon sinks
 - [x] Checks in many shades, travelling with the ground
