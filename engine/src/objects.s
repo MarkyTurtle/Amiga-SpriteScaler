@@ -117,9 +117,12 @@ draw_objects:
 	ble.s	.this_side
 	move.w	brow_line,clip_bottom		; beyond the brow of a hill, which hides its lower part
 .this_side:
-	muls	hill_slope,d2
+	move.w	hill_slope,d3
+	beq.s	.flat
+	muls	d3,d2
 	swap	d2
 	add.w	d2,d1
+.flat:
 	sub.w	le_hoty(a0),d1
 
 	bsr	cull_test

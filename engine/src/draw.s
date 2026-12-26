@@ -30,14 +30,20 @@ draw_image:
 	move.w	d2,d3
 .bottom_done:
 
-; left and right, in whole words. The blit is one word wider than the image to catch what is shifted out.
-; That extra word reads the start of the next row, so its mask is 0 and the modulos step back over it
+; left and right, in whole words. If shifting takes the picture past the end of its last word, the blit is a word wider than
+; the image, to catch that. The extra word reads the start of the next row, so its mask is 0 and the modulos step back over it
 	moveq	#15,d6
 	and.w	d0,d6				; d6 = shift
 	asr.w	#4,d0				; d0 = word column, rounded down
-	move.w	le_words(a0),d5
-	addq.w	#1,d5				; d5 = words to blit
+	moveq	#15,d5
+	add.w	d6,d5
+	add.w	le_width(a0),d5
+	lsr.w	#4,d5				; d5 = words to blit
 	moveq	#0,d7				; d7 = last word mask
+	cmp.w	le_words(a0),d5
+	bgt.s	.extra_word
+	moveq	#-1,d7				; the last word is picture, and nothing in it is shifted out
+.extra_word:
 	move.w	#-GUARD_WORDS,d2
 	sub.w	d0,d2				; words beyond the guard column
 	ble.s	.left_done

@@ -99,10 +99,10 @@ def main(binary, backdrop):
     new_list(LIST); x, cz, height, horizon = 0, 0, 130, 100; stage = 0
     for case in range(260):
         if case % 4 == 0:       # anywhere at all; otherwise a little further on, as in a game
-            x, cz, height, horizon = (int(rng.integers(a, b + 1)) for a, b in ((-320, 320), (0, 65535), (mf.LOWEST_CAMERA, 320), (mf.LOWEST_HORIZON, mf.MAX_HORIZON)))
+            x, cz, height, horizon = (int(rng.integers(a, b + 1)) for a, b in ((-640, 640), (0, 65535), (mf.LOWEST_CHECKER, 320), (mf.LOWEST_HORIZON, mf.MAX_HORIZON)))
         else:
             x += int(rng.integers(-16, 17)); cz = cz + int(rng.integers(0, 80)) & 65535
-            height = min(max(height + int(rng.integers(-16, 17)), mf.LOWEST_CAMERA), 320)
+            height = min(max(height + int(rng.integers(-16, 17)), mf.LOWEST_CHECKER), 320)
             horizon = min(max(horizon + int(rng.integers(-3, 4)), mf.LOWEST_HORIZON), mf.MAX_HORIZON)
         if rng.random() < 0.1:  # another stage
             stage = int(rng.integers(len(mf.CHECKER_STAGES))); mem.w32(checker + 4 * 2, mem.r32(stages + 4 * stage))

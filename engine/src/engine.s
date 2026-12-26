@@ -104,6 +104,7 @@ bend:		dc.w	0
 hill:		dc.w	0
 pan:		dc.w	0
 distance:	dc.w	0			; travelled since the last update
+floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants another for them
 
 	include	"display.s"
 	include	"copper.s"

@@ -60,7 +60,7 @@ update_floor_list:
 	move.l	a1,-(sp)
 	lea	copper_head_end-copper_head(a1),a0
 	move.l	game_floor,a1
-	lea	view,a2
+	move.l	floor_view,a2
 	bsr	floor_update
 	move.l	(sp)+,a1
 	bra	set_floor_pointers

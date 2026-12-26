@@ -8,7 +8,9 @@ STAGE_BITS	equ	14				; a stage is 16384 long
 STRAFE		equ	8			; sideways movement per 1/50 second
 MAX_X		equ	320
 CLIMB		equ	4			; up and down per 1/50 second
-MAX_HEIGHT	equ	310				; the least is LOWEST_CAMERA
+MAX_HEIGHT	equ	310
+LOWEST_CAMERA	equ	64
+GROUND_HEIGHT	equ	128				; near the ground the checks are smaller, as if seen from this high
 
 BANK		equ	3				; player.png has this many frames banking each way,
 RUN		equ	8				; then this many of running
@@ -81,6 +83,7 @@ game_update:
 	add.w	d4,camera_z
 	and.l	#$ffff,d4
 	add.l	d4,score
+	bsr	scale_ground
 
 ; the stage depends on the distance only. Each has its own colours for the checks
 	moveq	#0,d0
@@ -95,6 +98,41 @@ game_update:
 	lea	checker_stages,a0
 	move.l	(a0,d0.w),checker_floor+fl_colours
 	rts
+
+; From close to the ground, checks of one size would be huge at the front of the screen. So the floor is drawn as if from higher up, and
+; everything about it is multiplied by the same amount, which leaves it moving at the speed of the things that stand on it.
+; At LOWEST_CAMERA the checks are half size; at MAX_HEIGHT full size. The change is too gradual to see.
+; Changes d0-d3/a0
+scale_ground:
+	lea	ground(pc),a0
+	move.l	#ground,floor_view
+	move.w	horizon,vw_horizon(a0)
+	move.w	pan,vw_pan(a0)
+	move.w	camera_height,d1		; d1 = real height
+	move.w	d1,d2
+	sub.w	#LOWEST_CAMERA,d2
+	mulu	#MAX_HEIGHT-GROUND_HEIGHT,d2
+	divu	#MAX_HEIGHT-LOWEST_CAMERA,d2
+	add.w	#GROUND_HEIGHT,d2		; d2 = the floor's
+	move.w	d2,vw_height(a0)
+	move.w	camera_x,d0
+	muls	d2,d0
+	divs	d1,d0
+	move.w	d0,vw_x(a0)
+	move.w	distance,d0
+	mulu	d2,d0
+	lsl.l	#6,d0
+	divu	d1,d0
+	moveq	#0,d3				; the distance is added up, as the scale changes on the way. In 1/64
+	move.w	d0,d3
+	add.l	ground_z(pc),d3
+	move.l	d3,ground_z-ground(a0)
+	lsr.l	#6,d3
+	move.w	d3,vw_z(a0)
+	rts
+ground:		ds.b	VIEW
+ground_z:	dc.l	0
+	even
 
 ; the pilot moves about the screen while the camera follows, and runs when it is as low as it goes.
 ; in: d4.w = fiftieths, d6.w = -1 left, 1 right. Changes d0-d1/d6

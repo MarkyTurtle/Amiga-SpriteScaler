@@ -6,7 +6,7 @@ MAX_HORIZON	equ	130			; the furthest a game may move it down
 CAMERA_HEIGHT	equ	130			; lines from the horizon to the ground at Z_NEAR. The same goes for this
 ROAD_HEIGHT	equ	90			; but a road's bitmap is drawn for this, and its camera is always there
 LOWEST_HORIZON	equ	90			; a checkerboard's horizon may be from here to MAX_HORIZON
-LOWEST_CAMERA	equ	64			; and its camera from this height up
+LOWEST_CHECKER	equ	128			; and it may be seen from this height up
 FLOOR_FIRST	equ	41			; the first screen line of the back playfield: leaves an empty line above the backdrop
 CLIMB_TOP	equ	70			; the first screen line that can have floor: the top of the steepest climb
 BACKDROP_LINES	equ	48			; height of the backdrop, which ends at the horizon
@@ -77,7 +77,7 @@ fl_wrap		rs.w	1	; mask for the camera's sideways position: -1, or the width of t
 fl_road		rs.w	1	; not 0: a road, with bends and hills but only one camera height. 0: a checkerboard,
 				; seen from any height, but flat and straight
 
-; what the camera sees: set by the game in the variable "view"
+; what the camera sees: set by the game in the variable "view". The floor can have one of its own: see floor_view
 	rsreset
 vw_x		rs.w	1
 vw_z		rs.w	1
@@ -86,3 +86,4 @@ vw_horizon	rs.w	1
 vw_bend		rs.w	1	; the middle of the road is bend * z / 65536 pixels to the right at distance z
 vw_hill		rs.w	1	; HILL_MIN (climbing) to HILL_MAX (over a brow): see floor.s
 vw_pan		rs.w	1	; pixels the backdrop has moved to the left
+VIEW		rs.b	0

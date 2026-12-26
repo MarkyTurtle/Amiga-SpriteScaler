@@ -5,7 +5,7 @@ Kept up to date as the project goes on.
 ## Next
 
 1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is there; the
-   racer still misses about 33 updates in a 15-second drive, down from 92. Drawing the largest objects is what takes it over
+   racer still misses about 10 updates in a 15-second drive, down from 92. Drawing the largest objects is what takes it over
 2. [ ] **Racer: rivals**, with their own speeds, and collisions with them and the scenery
 
 ## Engine
@@ -54,6 +54,7 @@ Kept up to date as the project goes on.
 - [x] Its own pictures: tall tree, bush, floating boulder, ground rock and enemy craft, drawn by `games/shooter/make_art.py`
 - [x] Checkerboard, flying left, right, up and down, floating rocks
 - [x] The view changes with height, and the horizon sinks
+- [x] Smaller checks near the ground, so that they are not huge at the front of the screen
 - [x] Strips and bands in alternating shades, as in Space Harrier, with different colours for each of four stages
 - [x] Mountains on the horizon
 - [ ] A sky and mountains in different colours for each stage
@@ -61,7 +62,7 @@ Kept up to date as the project goes on.
 - The ground is flat, by choice
 - [x] The pilot: flies, banks, and runs along the ground
 - [x] The pilot is turned towards the vanishing point, from five viewpoints
-- [ ] The same for height: seen more from below when high. About 90K is free on a 512K A500, so this needs fewer frames or compression
+- [ ] The same for height: seen more from below when high. About 115K is free on a 512K A500, so this needs fewer frames or compression
 - [ ] The craft fly: formations, and banking as they turn. For now they hang in the air
 - [ ] Shots, collisions, enemy fire
 - [ ] Shadows on the ground, so that height can be judged
@@ -74,7 +75,7 @@ Kept up to date as the project goes on.
 
 ## Known limits
 
-- On an A500 the shooter is almost always at 50 frames a second; the racer drops to 25 when large objects are near. No slow
+- On an A500 the shooter is almost always at 50 frames a second; the racer still drops to 25 now and then when large objects are near. No slow
   frames seen on an A1200
 - A hill curves evenly from the camera to the horizon, so there is one brow or dip in view at a time. The same goes for bends
 - PAL only. Runs only from its own boot disk, not from a hard disk or Workbench

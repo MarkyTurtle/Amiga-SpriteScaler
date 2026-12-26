@@ -35,7 +35,7 @@ height: `D = A ? B : C` with A the mask, B the image, C and D the screen (minter
 | 128 x 128 | 13,824 | 19% |
 | 256 x 256 | 52,224 | 74% |
 
-Blits are one word wider than the image to catch the bits shifted out. Clipping is by whole words. Two details matter:
+A blit is one word wider than the image when bits of the picture are shifted out of its last word, which is about half the time. Clipping is by whole words. Two details matter:
 
 * The screen has one spare word at the left of each row. An image hanging off the left starts there, so the first visible
   word gets the right bits shifted in.
@@ -110,7 +110,10 @@ softer ones between them in the next. `CHECKER_STAGES` in `make_floor.py` has th
 The bands travel with the ground. As the camera moves, each slides down the screen, and only the lines it has just reached are
 given new colours, so more shades cost nothing extra.
 
-The camera can go down to about half the height the bitmap is drawn for, so the bitmap has rows closer than the road's.
+The bitmap is good for heights from `LOWEST_CHECKER` up. In the shooter the camera goes down to half of that, and at the true scale the
+checks there would be 166 pixels wide at the bottom of the screen. So the floor has a view of its own (`floor_view`): height,
+sideways position and speed are all multiplied by the same amount, 2 on the ground and falling to 1 at the top. The checks are then half
+the size low down, and still move with the trees that stand on them. The bitmap needs half as many rows, too.
 
 ### Cost
 
@@ -171,7 +174,7 @@ the memory map:
 | | Memory | Free in 512K |
 |---|---|---|
 | Racer | 327K | 197K |
-| Shooter | 429K | 94K |
+| Shooter | 407K | 116K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
 
