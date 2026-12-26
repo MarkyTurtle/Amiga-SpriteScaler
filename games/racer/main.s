@@ -1,13 +1,14 @@
 ; racer - a driving game in the style of Pole Position and Hang-On. So far: a bending, hilly road to steer along
 ;
-; Joystick in port 2: left and right steer, up and down change speed: the brake light shows. Fire: start.
+; Joystick in port 2: left and right lean, which steers when moving, up and down change speed: the brake light shows. Fire: start.
 
 OBJECTS		equ	16
 MAX_SPEED	equ	32			; distance per 1/50 second
-STEER		equ	5			; sideways movement per 1/50 second
+STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
 MAX_X		equ	210				; a little onto the grass
 LEANS		equ	4				; player.png has this many frames leaning each way
-LEAN_STEP	equ	128				; how fast the rider leans over, in 1/256 of a frame of animation
+LEAN_RATE	equ	6				; how fast the rider leans over, in 1/256 of a frame of animation, times the speed
+FULL_LEAN	equ	16				; the least speed for leaning right over
 START_SPEED	equ	16
 
 	include	"engine.s"
@@ -31,11 +32,6 @@ game_update:
 .no_fire:
 	move.w	d0,d6				; d6 = where the rider wants to lean
 	muls	#LEANS*256,d6
-	tst.w	speed
-	bne.s	.rolling
-	moveq	#0,d6
-	moveq	#0,d0				; standing still, it does not steer
-.rolling:
 	moveq	#0,d3				; the tyre turns, and the brake light shows, by changing colours
 	btst	#5,camera_z+1
 	beq.s	.no_roll
@@ -48,22 +44,12 @@ game_update:
 	lea	rider_palettes(pc),a0
 	move.l	(a0,d3.w),player_colours
 	move.w	lean,d7
-	muls	#STEER,d0
-	move.w	camera_x,d2
+	move.l	across,d2
 	move.w	speed,d3
 	moveq	#0,d4				; d4 = distance
 	move.w	(sp)+,d5
-	bra.s	.moved
+	bra	.moved
 .move:
-	add.w	d0,d2				; steering
-	cmp.w	#MAX_X,d2
-	ble.s	.not_right
-	move.w	#MAX_X,d2
-.not_right:
-	cmp.w	#-MAX_X,d2
-	bge.s	.not_left
-	move.w	#-MAX_X,d2
-.not_left:
 	sub.w	d1,d3				; up is faster
 	bpl.s	.not_stopped
 	moveq	#0,d3
@@ -73,21 +59,53 @@ game_update:
 	moveq	#MAX_SPEED,d3
 .not_flat_out:
 	add.w	d3,d4
-	cmp.w	d6,d7				; lean a little further towards d6
-	beq.s	.moved
+
+	move.w	d3,d0				; lean a little further towards d6: the faster, the quicker
+	mulu	#LEAN_RATE,d0
+	cmp.w	d6,d7
+	beq.s	.leant
 	blt.s	.lean_right
-	sub.w	#LEAN_STEP,d7
+	sub.w	d0,d7
 	cmp.w	d6,d7
-	bge.s	.moved
-	bra.s	.lean_done
-.lean_right:
-	add.w	#LEAN_STEP,d7
-	cmp.w	d6,d7
-	ble.s	.moved
-.lean_done:
+	bge.s	.leant
 	move.w	d6,d7
+	bra.s	.leant
+.lean_right:
+	add.w	d0,d7
+	cmp.w	d6,d7
+	ble.s	.leant
+	move.w	d6,d7
+.leant:
+	move.w	d3,d0				; but at low speed only so far, and upright when standing still
+	mulu	#LEANS*256/FULL_LEAN,d0
+	cmp.w	d0,d7
+	ble.s	.not_too_right
+	move.w	d0,d7
+.not_too_right:
+	neg.w	d0
+	cmp.w	d0,d7
+	bge.s	.not_too_left
+	move.w	d0,d7
+.not_too_left:
+
+	move.w	d7,d0				; the lean and the speed together steer
+	muls	d3,d0
+	asr.l	#3,d0				; (so that it fits a word)
+	muls	#STEER*256,d0
+	divs	#LEANS*256*MAX_SPEED/8,d0
+	ext.l	d0
+	add.l	d0,d2
+	cmp.l	#MAX_X*256,d2
+	ble.s	.not_right
+	move.l	#MAX_X*256,d2
+.not_right:
+	cmp.l	#-MAX_X*256,d2
+	bge.s	.moved
+	move.l	#-MAX_X*256,d2
 .moved:
 	dbra	d5,.move
+	move.l	d2,across
+	asr.l	#8,d2
 	move.w	d2,camera_x
 	move.w	d3,speed
 	move.w	d7,lean
@@ -109,6 +127,7 @@ game_update:
 start_race:
 	clr.w	lean
 	clr.w	camera_x
+	clr.l	across
 	clr.w	camera_z
 	clr.l	score
 	move.w	#START_SPEED,speed
@@ -117,6 +136,7 @@ start_race:
 
 speed:	dc.w	START_SPEED
 lean:	dc.w	0
+across:	dc.l	0				; camera_x, in 1/256
 rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll
 
 	include	"track.s"

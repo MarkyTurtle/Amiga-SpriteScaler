@@ -42,6 +42,7 @@ Kept up to date as the project goes on.
 - [x] Lower camera
 - [ ] Rivals, collisions. A crash: the rider tumbles, the screen fades, back on the bike
 - [x] The wheel turns
+- [x] Leaning and steering depend on the speed, and the bike stands upright when it stops
 - [ ] The bike pitches over hills
 - [ ] Bends pull the car outwards; the grass slows it down
 - [x] The track is data: sections with a length, a bend and a hill, that depend only on distance

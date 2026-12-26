@@ -5,10 +5,11 @@
 OBJECTS		equ	16
 SPEED		equ	20			; distance per 1/50 second
 STAGE_BITS	equ	14				; a stage is 16384 long
-STRAFE		equ	8			; sideways movement per 1/50 second
+STRAFE		equ	12			; sideways movement per 1/50 second
 MAX_X		equ	320
-CLIMB		equ	4			; up and down per 1/50 second
-MAX_HEIGHT	equ	310
+CLIMB		equ	5			; up and down per 1/50 second
+MAX_HEIGHT	equ	220
+TOP_HORIZON	equ	116				; where the horizon is from there. LOWEST_HORIZON on the ground
 LOWEST_CAMERA	equ	64
 GROUND_HEIGHT	equ	128				; near the ground the checks are smaller, as if seen from this high
 
@@ -17,10 +18,10 @@ RUN		equ	8				; then this many of running
 VIEWS		equ	5				; and all of those for each of these places across the screen, from the left
 VIEW_FRAMES	equ	BANK*2+1+RUN
 RUN_STEP	equ	48				; distance for each of those
-BANK_STEP	equ	96				; how fast, in 1/256 of a frame of animation
+BANK_STEP	equ	144				; how fast, in 1/256 of a frame of animation
 PILOT_X		equ	110				; how far across the screen the pilot goes, each way
 PILOT_GROUND	equ	238				; the line under the pilot's feet, on the ground
-PILOT_HIGH	equ	108				; and at MAX_HEIGHT
+PILOT_HIGH	equ	138				; and at MAX_HEIGHT
 
 	include	"engine.s"
 
@@ -72,7 +73,7 @@ game_update:
 .not_low:
 	move.w	d0,camera_height
 	sub.w	#LOWEST_CAMERA,d0		; and the horizon sinks, by a sixth as much
-	mulu	#MAX_HORIZON-LOWEST_HORIZON,d0
+	mulu	#TOP_HORIZON-LOWEST_HORIZON,d0
 	divu	#MAX_HEIGHT-LOWEST_CAMERA,d0
 	add.w	#LOWEST_HORIZON,d0
 	move.w	d0,horizon
