@@ -30,6 +30,12 @@ for game in ${*:-$(ls games)}; do
     done
     python3 $TOOLS/make_ladder.py "$out" $paths
     python3 $TOOLS/make_floor.py "$out" $FLOOR
+    for test in games/$game/test_*.py; do       # a game's own tests: test_x.py is given test_x.s, assembled
+        [ -f "$test" ] || continue
+        t=$(basename "$test" .py)
+        vasmm68k_mot -quiet -Fbin -Igames/$game -Iengine/src -o "$out/$t.bin" "games/$game/$t.s"
+        python3 "$test" "$out/$t.bin"
+    done
     vasmm68k_mot -quiet -Fhunkexe -kick1hunks -nosym -I"$out" -I"games/$game" -Iengine/src -L "$out/main.lst" -o "$out/$game.hunks" "games/$game/main.s"
     python3 $TOOLS/link.py "$out/$game.hunks" 0x400 "$out/$game.bin" > "$out/memory.txt"
     sed '$d' "$out/memory.txt"

@@ -81,6 +81,10 @@ The hill formula gives a hill of constant curve, as the bends are. A positive hi
 objects beyond it are cut off at its edge. A negative one bends the ground up towards the sky. Which row each line shows is
 worked out on the PC for 51 hills, so hills cost nothing extra per line. The game changes `hill` gradually, as it does `bend`.
 
+In the racer both come from `games/racer/track.s`: a list of sections, each with a length, a bend and a hill. A section starts
+with the shape of the one before and reaches its own over the first 2,048 of distance. The shape depends on the distance along
+the track and nothing else, so it is the same at any speed and any frame rate, and stands still when the car does.
+
 Objects use the same sums as the ground, so they stay beside the road and on it. The camera is always at the same height.
 
 ### The checkerboard (`checker.s`)

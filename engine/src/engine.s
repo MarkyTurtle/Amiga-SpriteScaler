@@ -114,6 +114,7 @@ distance:	dc.w	0			; travelled since the last update
 clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
 clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
 draw_order:	ds.l	OBJECTS
+object_starts:	ds.w	OBJECTS
 floor_seen:	ds.l	FLOOR_ROWS*2
 bands_now:	ds.l	16
 

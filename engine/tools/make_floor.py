@@ -64,11 +64,11 @@ def fade(line, c, other):
     contrast = np.clip((line - 12) / 24, 0, 1); haze = np.clip(1 - line / 22, 0, 1)
     return word((((rgb(c) + rgb(other)) + (rgb(c) - rgb(other)) * contrast) / 2) * (1 - haze) + rgb(HAZE) * haze)
 
-GRASS, KERB, TARMAC, WHITE = (0x4a2, 0x392), 0xc22, 0x666, 0xeee
+GRASS, RED, TARMAC, WHITE = (0x4a2, 0x392), 0xc22, 0x666, 0xeee
 def road_colours(line):
     """Colours 0, 9, 10, 11 for even bands, then for odd ones."""
-    return [c for band in (0, 1) for c in (fade(line, GRASS[band], GRASS[1 - band]), fade(line, KERB, WHITE),
-                                           fade(line, TARMAC, TARMAC), fade(line, WHITE, KERB))]
+    return [c for band in (0, 1) for c in (fade(line, GRASS[band], GRASS[1 - band]), fade(line, RED, WHITE),
+                                           fade(line, TARMAC, TARMAC), fade(line, WHITE, RED))]
 
 # the shades of the checks, one pair for each of 8 bands. Every other band is the other way round, which makes the checks
 DARK  = [0x182, 0x293, 0x3a4, 0x4b5, 0x5c6, 0x4b5, 0x3a4, 0x293]

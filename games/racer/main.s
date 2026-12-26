@@ -6,108 +6,73 @@ OBJECTS		equ	16
 MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	5			; sideways movement per 1/50 second
 MAX_X		equ	320
-BEND_STEP	equ	40			; how fast the road changes direction. The most is 4800
-HILL_STEP	equ	5			; how fast the road rises and falls
+START_SPEED	equ	16
 
 	include	"engine.s"
 
 ; in: d0.w = fiftieths of a second since the last update, a6 = CUSTOM
+; The car is moved one fiftieth at a time, so that it does the same at 25 updates a second as at 50
 game_update:
 	move.w	d0,-(sp)
 	bsr	show_hud
 	bsr	read_joystick
-	move.w	(sp)+,d4
 	tst.b	d2
 	beq.s	.no_fire
 	tst.b	playing
 	bne.s	.no_fire
 	st	playing
-	clr.l	score
-	movem.l	d0-d4,-(sp)
+	movem.l	d0-d1,-(sp)
 	bsr	hud_clear_middle
-	movem.l	(sp)+,d0-d4
+	bsr	start_race
+	movem.l	(sp)+,d0-d1
 .no_fire:
-
 	muls	#STEER,d0
-	muls	d4,d0
-	add.w	camera_x,d0
-	cmp.w	#MAX_X,d0
+	move.w	camera_x,d2
+	move.w	speed,d3
+	moveq	#0,d4				; d4 = distance
+	move.w	(sp)+,d5
+	bra.s	.moved
+.move:
+	add.w	d0,d2				; steering
+	cmp.w	#MAX_X,d2
 	ble.s	.not_right
-	move.w	#MAX_X,d0
+	move.w	#MAX_X,d2
 .not_right:
-	cmp.w	#-MAX_X,d0
+	cmp.w	#-MAX_X,d2
 	bge.s	.not_left
-	move.w	#-MAX_X,d0
+	move.w	#-MAX_X,d2
 .not_left:
-	move.w	d0,camera_x
-
-	move.w	speed,d0
-	sub.w	d1,d0
+	sub.w	d1,d3				; up is faster
 	bpl.s	.not_stopped
-	moveq	#0,d0
+	moveq	#0,d3
 .not_stopped:
-	cmp.w	#MAX_SPEED,d0
+	cmp.w	#MAX_SPEED,d3
 	ble.s	.not_flat_out
-	moveq	#MAX_SPEED,d0
+	moveq	#MAX_SPEED,d3
 .not_flat_out:
-	move.w	d0,speed
-	mulu	d4,d0
-	move.w	d0,distance
-	add.w	d0,camera_z
-	and.l	#$ffff,d0
-	add.l	d0,score
+	add.w	d3,d4
+.moved:
+	dbra	d5,.move
+	move.w	d2,camera_x
+	move.w	d3,speed
+	move.w	d4,distance
+	add.w	d4,camera_z
+	add.l	d4,score
+	move.w	d4,d0
+	bra	track_advance
 
-; a new bend every 4096 of distance, reached gradually
-	move.w	camera_z,d0
-	lsr.w	#8,d0
-	lsr.w	#4,d0
-	add.w	d0,d0
-	lea	bends(pc),a0
-	move.w	(a0,d0.w),d0
-	move.w	d4,-(sp)
-	mulu	#BEND_STEP,d4			; d4 = most it can change now
-	move.w	bend,d1
-	sub.w	d1,d0				; d0 = still to go
-	cmp.w	d4,d0
-	ble.s	.not_far_right
-	move.w	d4,d0
-.not_far_right:
-	neg.w	d4
-	cmp.w	d4,d0
-	bge.s	.not_far_left
-	move.w	d4,d0
-.not_far_left:
-	add.w	d0,d1
-	move.w	d1,bend
+; everything back to where it was when the program started, so that every race is the same. Changes d0/a0-a1
+start_race:
+	clr.w	camera_x
+	clr.w	camera_z
+	clr.l	score
+	move.w	#START_SPEED,speed
+	bsr	reset_objects
+	bra	track_reset
 
-; hills, the same way
-	move.w	camera_z,d0
-	lsr.w	#8,d0
-	lsr.w	#4,d0
-	add.w	d0,d0
-	lea	hills(pc),a0
-	move.w	(a0,d0.w),d0
-	move.w	(sp)+,d4
-	mulu	#HILL_STEP,d4
-	move.w	hill,d1
-	sub.w	d1,d0
-	cmp.w	d4,d0
-	ble.s	.not_far_down
-	move.w	d4,d0
-.not_far_down:
-	neg.w	d4
-	cmp.w	d4,d0
-	bge.s	.not_far_up
-	move.w	d4,d0
-.not_far_up:
-	add.w	d0,d1
-	move.w	d1,hill
-	rts
+speed:	dc.w	START_SPEED
 
-speed:	dc.w	16
-bends:	dc.w	0,2400,0,-3200,-3200,0,1600,4800,0,0,-4800,2400,0,3200,-1600,0
-; positive: over a brow. negative: climbing
-hills:	dc.w	0,0,400,-160,500,-200,-200,0,300,592,-200,0,-120,350,-200,200
+	include	"track.s"
 
 ; the score, the speed, and the title until fire is pressed
 ; one part each time, as working out the digits takes a while

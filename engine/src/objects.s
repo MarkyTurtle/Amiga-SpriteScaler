@@ -1,12 +1,25 @@
 ; objects.s - moving, depth sorting, and turning positions into ladder entries
 
-; list the objects in the order they are stored. Changes d0/a0-a1
+; list the objects in the order they are stored, and remember where they are. Changes d0/a0-a2
 init_objects:
 	lea	objects,a0
 	lea	draw_order,a1
+	lea	object_starts,a2
 	moveq	#OBJECTS-1,d0
 .object:
 	move.l	a0,(a1)+
+	move.w	ob_z(a0),(a2)+
+	lea	OBJECT(a0),a0
+	dbra	d0,.object
+	rts
+
+; put the objects back at the distances they started at. Changes d0/a0-a1
+reset_objects:
+	lea	objects,a0
+	lea	object_starts,a1
+	moveq	#OBJECTS-1,d0
+.object:
+	move.w	(a1)+,ob_z(a0)
 	lea	OBJECT(a0),a0
 	dbra	d0,.object
 	rts
