@@ -74,6 +74,34 @@ ROAD_ROW	macro
 	ROAD_END
 	endm
 
+; one near row, with d0, d2 and d4 as in .four. \1 = grass
+NEAR_ROW	macro
+	move.l	d0,d1
+	add.l	d4,d0
+	swap	d1
+	add.w	d1,d1
+	add.w	d1,d1
+	move.l	(a3,d1.w),d1			; BPLCON1 : byte offset
+	add.w	d2,d1
+	move.l	d1,(a0)+
+	move.w	\1,(a0)+
+	addq.l	#2,a0
+	endm
+; the same, when it may be in either band
+EITHER_ROW	macro
+	move.w	(a1)+,d1
+	add.w	a4,d1
+	move.w	(a1)+,d2
+	tst.b	d1
+	bmi.s	.odd\@
+	NEAR_ROW	a5
+	bra.s	.even\@
+.odd\@:
+	add.w	#FLOOR_ROW*2,d2
+	NEAR_ROW	a6
+.even\@:
+	endm
+
 ; one line of floor: the modulo and scroll. d0 = row * 8, a0 = copper, a3 = floor_seen, a5 = -FETCH_BYTES, d3 = the
 ; address of the row before
 LINE_PLACE	macro
@@ -132,23 +160,57 @@ floor_update:
 	move.l	d0,-4(a0)
 	lea	FAR_COLOURS(a2),a2
 	dbra	d7,.road_far
+
+; near rows, four at a time. Both the shift and the bend are straight lines within four rows, to a fraction of a pixel, so
+; there is one multiplication for the four; and mostly all four are in the same band
 	move.w	(a2),a5				; grass
 	move.w	8(a2),a6
-	moveq	#COARSE_ROW-FAR_ROWS,d7
-	UNROLL	ROAD_ROW
-	moveq	#(FLOOR_ROWS-COARSE_ROW)/4-1,d7
-.road_near:
-	ROAD_START
+	move.w	(a1),d0
 	muls	d3,d0
-	swap	d0
-	move.w	d0,a2
-	ROAD_END
-	rept	3
-	ROAD_START
-	move.w	a2,d0
-	ROAD_END
+	move.l	d0,a2				; a2 = bend at the first of the four, 16.16
+	moveq	#(FLOOR_ROWS-FAR_ROWS)/4-1,d7
+.four:
+	move.w	4*4(a1),d1
+	muls	d3,d1				; at the first of the next four
+	move.l	a2,d4
+	sub.l	d1,d4
+	asr.l	#2,d4
+	add.l	d5,d4				; d4 = shift per row
+	move.l	d6,d0
+	sub.l	a2,d0				; d0 = bitmap column at the left
+	move.l	d1,a2
+	move.l	d5,d1
+	asl.l	#2,d1
+	add.l	d1,d6
+	move.w	(a1),d1
+	add.w	a4,d1
+	move.w	4*3(a1),d2
+	add.w	a4,d2
+	eor.b	d1,d2				; bit 7 is the band
+	bmi	.two_bands
+	move.w	2(a1),d2			; d2 = address
+	tst.b	d1
+	bmi	.odd_band
+	rept	4
+	NEAR_ROW	a5
+	add.w	#FLOOR_ROW*4,d2
 	endr
-	dbra	d7,.road_near
+	bra	.next_four
+.odd_band:
+	add.w	#FLOOR_ROW*2,d2
+	rept	4
+	NEAR_ROW	a6
+	add.w	#FLOOR_ROW*4,d2
+	endr
+	bra	.next_four
+.two_bands:
+	rept	4
+	EITHER_ROW
+	endr
+	lea	-4*4(a1),a1
+.next_four:
+	lea	4*4(a1),a1
+	dbra	d7,.four
 	moveq	#FAR_ROWS,d7
 	lsl.w	#3,d7
 	move.w	d7,a6				; a6 = where the near rows start in floor_seen

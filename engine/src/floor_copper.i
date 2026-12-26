@@ -17,6 +17,7 @@ FIRST_MODULO	equ	fc_modulo+2-FLOOR_COPPER
 	rsset	FLOOR_LINES*FLOOR_COPPER+16
 COLOURS_WRONG	rs.w	1			; road: lines, from the first, that may not have the colours of near rows
 SKY_LINES	rs.w	1			; lines before the floor
+BACKDROP_SHIFT	rs.w	1			; its BPLCON1
 BACKDROP_AT	rs.w	1			; the backdrop's first line. 0: there is none yet
 FLOOR_COLOURS	rs.l	1			; checkerboard: the colours it was last set up with (fl_colours)
 BAND_LINES	rs.l	16			; checkerboard: first line and line after the last of each band, by band number

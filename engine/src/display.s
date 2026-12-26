@@ -76,11 +76,20 @@ wait_for_swap:
 	bne.s	wait_for_swap
 	rts
 
-; level 3. Every copper list waits for line $1c before it does anything, so there is time to change to the other one
+; level 3: the vertical blank, and the blitter while it is clearing. Every copper list waits for line $1c before it does anything, so there is time to change to the other one
 vblank_irq:
-	movem.l	d0-d5/a0,-(sp)
+	movem.l	d0-d5/a0/a6,-(sp)
+	btst	#6,CUSTOM+INTREQR+1		; a blit has finished,
+	beq.s	.no_blit
+	tst.b	clearing			; and it was one of those that clear the back buffer
+	beq.s	.no_blit
+	move.w	#$0040,CUSTOM+INTREQ
+	bsr	clear_step
+.no_blit:
 	btst	#5,CUSTOM+INTREQR+1
 	beq.s	.done
+	move.w	#$0020,CUSTOM+INTREQ
+	move.w	#$0020,CUSTOM+INTREQ		; twice, for a fast processor
 	addq.w	#1,vblank_count
 	tst.b	swap_wanted
 	beq.s	.done
@@ -93,9 +102,7 @@ vblank_irq:
 	move.w	d0,CUSTOM+COPJMP1
 	sf	swap_wanted
 .done:
-	move.w	#$0070,CUSTOM+INTREQ
-	move.w	#$0070,CUSTOM+INTREQ		; twice, for a fast processor
-	movem.l	(sp)+,d0-d5/a0
+	movem.l	(sp)+,d0-d5/a0/a6
 	rte
 
 ; these six must stay together and in this order

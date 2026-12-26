@@ -2,7 +2,7 @@
 ;
 ; engine/tests/test_draw.py runs these two routines on an emulated 68000 and blitter, and compares every pixel.
 
-; draw one ladder entry, clipped to the screen and to clip_bottom, and note the rectangle for clear_drawn.
+; draw one ladder entry, clipped to the screen and to clip_bottom, and note the rectangle for start_clear.
 ; in:	d0.w = x of the left edge, d1.w = y of the top (both may be off the screen)
 ;	a0 = ladder entry, a1 = screen buffer, a4 = next free CLEAR_ENTRY, a6 = CUSTOM
 ; out:	a4 moved on if anything was drawn. Changes d0-d7/a1-a3
@@ -101,20 +101,37 @@ draw_image:
 
 clip_bottom:	dc.w	SCREEN_H		; nothing is drawn from this line down
 
-; clear everything drawn in a buffer the last time it was used.
-; in:	a4 = its clear list, a6 = CUSTOM. Changes d0-d1/a4
-clear_drawn:
+; clear everything drawn in a buffer the last time it was used. This only starts the first blit: the interrupt that comes as each
+; one finishes starts the next, so the CPU can do other work meanwhile. wait_for_clear waits for the last.
+; in:	a4 = the buffer's clear list, a6 = CUSTOM. Changes d0
+start_clear:
 	WAITBLIT
 	move.l	#$01000000,BLTCON0(a6)		; D only, all zero
-.next:
-	move.l	(a4)+,d0
-	move.w	(a4)+,d1
-	tst.w	(a4)
-	beq.s	.done
-	WAITBLIT
-	move.l	d0,BLTDPTH(a6)
-	move.w	d1,BLTDMOD(a6)
-	move.w	(a4)+,BLTSIZE(a6)
-	bra.s	.next
-.done:
+	move.l	a4,clear_at
+	st	clearing
+	move.w	#$0040,INTREQ(a6)
+	move.w	#$8040,INTENA(a6)
+; start the next blit, or finish. Called by the interrupt. Changes d0/a0/a6
+clear_step:
+	lea	CUSTOM,a6
+	move.l	clear_at(pc),a0
+	move.l	(a0)+,BLTDPTH(a6)
+	move.w	(a0)+,BLTDMOD(a6)
+	move.w	(a0)+,d0
+	beq.s	.finished
+	move.l	a0,clear_at
+	move.w	d0,BLTSIZE(a6)
 	rts
+.finished:
+	move.w	#$0040,INTENA(a6)
+	sf	clearing
+	rts
+
+wait_for_clear:
+	tst.b	clearing
+	bne.s	wait_for_clear
+	rts
+
+clear_at:	dc.l	0
+clearing:	dc.b	0
+	even

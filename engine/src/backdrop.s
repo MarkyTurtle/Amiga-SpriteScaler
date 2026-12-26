@@ -52,6 +52,8 @@ backdrop_update:
 	swap	d2				; d2 = BPLCON1
 
 ; is it where it was in this list, with no more of it showing?
+	move.w	BACKDROP_SHIFT(a0),a5
+	move.w	d2,BACKDROP_SHIFT(a0)
 	move.w	BACKDROP_AT(a0),d0
 	move.w	d5,BACKDROP_AT(a0)
 	cmp.w	d5,d0
@@ -66,11 +68,17 @@ backdrop_update:
 	move.w	d1,FIRST_MODULO(a0)		; from the empty row to the top of the backdrop
 	move.w	d7,d0
 	sub.w	d5,d0
+	cmp.w	d2,a5
+	beq.s	.still
 	subq.w	#1,d0
 .slide:
 	move.w	d2,fc_scroll+2(a0)
 	lea	FLOOR_COPPER(a0),a0
 	dbra	d0,.slide
+	bra.s	.done
+.still:
+	mulu	#FLOOR_COPPER,d0
+	add.w	d0,a0
 	bra.s	.done
 
 ; no: empty lines first, from the first that was not empty before

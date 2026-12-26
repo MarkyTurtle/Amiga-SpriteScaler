@@ -90,7 +90,7 @@ def main(binary, backdrop):
                 above(i, lines[i], max(sky, mf.HORIZON - mf.FLOOR_FIRST), pan, name + str(i))
                 continue
             odd = mf.depth(row, mf.ROAD_HEIGHT) + cz >> 7 & 1
-            z = mf.depth(row & ~3 if row >= mf.COARSE_ROW else row, mf.ROAD_HEIGHT)
+            z = mf.depth(row, mf.ROAD_HEIGHT)
             column = mf.ROAD_CENTRE - 160 + x * (65536 // mf.ROAD_HEIGHT) * (row + 0.5) / 65536 - bend * z / 65536
             assert like(seen, art[row, odd], column), name + str(i)
             assert list(colours) == mf.road_colours(row)[4*odd:4*odd+4], name + str(i)

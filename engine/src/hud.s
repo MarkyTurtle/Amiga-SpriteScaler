@@ -163,24 +163,28 @@ hud_blank:	dcb.b	HUD_COLUMNS,' '
 ; print a number with leading zeros.
 ; in: d0.w = row, d1.w = column, d2.l = number, d3.w = digits (up to 8). Changes d0-d4/a0-a3
 hud_number:
-	lea	hud_digits+8(pc),a0
-.digit:
-	swap	d2				; 32 by 16 bit division, in two halves
-	moveq	#0,d4
-	move.w	d2,d4
-	divu	#10,d4
-	move.w	d4,d2
-	swap	d2
-	move.w	d2,d4
-	divu	#10,d4
-	move.w	d4,d2
-	swap	d4
-	add.b	#'0',d4
-	move.b	d4,-(a0)
+	moveq	#8,d4
+	sub.w	d3,d4
+	add.w	d4,d4
+	add.w	d4,d4
+	lea	hud_powers(pc,d4.w),a1
+	lea	hud_digits(pc),a0
 	subq.w	#1,d3
-	bne.s	.digit
+.digit:
+	move.l	(a1)+,d4
+	move.b	#'0'-1,(a0)
+.count:
+	addq.b	#1,(a0)
+	sub.l	d4,d2
+	bcc.s	.count
+	add.l	d4,d2
+	addq.l	#1,a0
+	dbra	d3,.digit
+	clr.b	(a0)
+	lea	hud_digits(pc),a0
 	bra	hud_print
 
+hud_powers:	dc.l	10000000,1000000,100000,10000,1000,100,10,1
 hud_digits:	ds.b	8
 		dc.b	0
 	even

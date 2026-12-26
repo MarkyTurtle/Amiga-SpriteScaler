@@ -45,6 +45,9 @@ Blits are one word wider than the image to catch the bits shifted out. Clipping 
 The sky and ground are colour 0, changed by the copper, so an empty screen is all zeros. Each buffer keeps a list of the
 rectangles drawn in it, and only those are cleared: a full clear would take 43% of a frame.
 
+Clearing runs from the blitter's interrupt: each time a rectangle is done, the interrupt starts the next. Meanwhile the CPU works out
+the player, the floor and the objects, and waits only for what is left before it draws.
+
 ## The screen: dual playfield
 
 | | Planes | Colours |
@@ -67,7 +70,8 @@ changes. On each line the copper sets the modulo and `BPLCON1`, which between th
 Moving to the side is a different part of the same row; everything else is a different choice of rows or colours.
 
 Colours fade into the haze over the 36 furthest rows. Nearer than that they do not depend on the row, so the copper list only
-needs them rewritten where they have changed.
+needs them rewritten where they have changed. The road's near rows are worked out four at a time: shift and bend are straight lines
+within four rows, to a fraction of a pixel, so one multiplication does for the four.
 
 ### The road (`floor.s`)
 
@@ -110,7 +114,7 @@ The camera can go down to about half the height the bitmap is drawn for, so the 
 
 ### Cost
 
-With the backdrop, at most 39% of the CPU's time in a frame for the road, and 27% for the checkerboard. The road is the largest single cost.
+With the backdrop, at most 37% of the CPU's time in a frame for the road, and 26% for the checkerboard. The road is the largest single cost.
 
 ## The backdrop (`backdrop.s`)
 
@@ -137,7 +141,13 @@ are drawn.
 **The player** (`player.s`) has the rest: the sprites are joined in three attached pairs, 48 pixels wide in 15 colours. The copper
 makes the change on line 34, giving each sprite a pointer, a position and a control word, and all of them other colours: 39 moves,
 in the gap above the backdrop. Showing another frame is only a change of pointers, so nothing is copied or blitted, and nothing
-has to be cleared or sorted. Another palette costs nothing either: the racer's brake light is one.
+has to be cleared or sorted. Another palette costs nothing either: the racer's brake light, the tread that moves as its wheel
+turns, and the flicker of the pilot's jets are all palettes. The parts that change have palette numbers of their own (`tag`
+in `render.py`).
+
+The racer has 9 frames, from one lean to the other. The shooter has 75: 7 of banking and 8 of running, from each of five
+viewpoints. The pilot always heads for the vanishing point, so he is seen from his right at the left of the screen and
+from his left at the right. That takes 117,000 bytes, and no time.
 
 The other way to use them would be side by side: 96 pixels wide, but 3 colours, which the copper could change on each line. That
 would suit something wide, such as a car. For a figure 48 is enough, and 15 colours anywhere are better than 3 a line.
@@ -145,7 +155,8 @@ would suit something wide, such as a car. For a figure 48 is enough, and 15 colo
 While there is no player the copper gives the sprites the HUD's middle panel instead: five rows for titles, messages and tables.
 
 `make_sprites.py` turns `player.png` (frames 48 wide, side by side, 16 colours) into sprite data. The pictures come from each game's
-`make_player.py`, which builds the figure from simple 3D shapes and renders it in each pose (`engine/tools/render.py`).
+`make_player.py`, which builds the figure from 3D shapes that flow into one another, and renders it in each pose with light, shadow and shine
+(`engine/tools/render.py`). All the frames then share the 15 colours that suit them best.
 
 ## Starting up, and memory
 
@@ -159,8 +170,8 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 323K | 200K |
-| Shooter | 326K | 197K |
+| Racer | 327K | 197K |
+| Shooter | 429K | 94K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
 
@@ -168,7 +179,7 @@ the memory map:
 where the largest piece of any other memory is. Nothing uses that yet: it is for the run-time cache. The disk's file table can
 hold 31 files, so levels can be separate files.
 
-Loading takes about 20 seconds: the byteloader waits for the start of each track, so a track takes up to two turns of the disk.
+Loading takes about 20 seconds for the racer, and longer for the shooter: the byteloader waits for the start of each track, so a track takes up to two turns of the disk.
 
 ## Hidden images (next)
 

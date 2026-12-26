@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_draw.py harness.bin image.png...: (three images)
- run draw_image and clear_drawn on an emulated 68000 with a model of the
+ run draw_image and start_clear on an emulated 68000 with a model of the
 blitter, and compare every pixel with a plain Python drawing of the same image. Needs machine68k, numpy, Pillow."""
 import os, struct, sys
 import numpy as np
@@ -83,7 +83,7 @@ def main(binary, *paths):
 
     rng = np.random.default_rng(68000)
     mem.clear_block(SCREEN - FENCE, SIZE + 2*FENCE, 0)
-    clip, = struct.unpack('>L', code[64:68])
+    clip, = struct.unpack('>L', code[64:68]); clearing, = struct.unpack('>L', code[80:84])
     cases = 0
     for frame in range(60):
         want = np.zeros((H, W), int); at = LIST
@@ -108,9 +108,11 @@ def main(binary, *paths):
             assert (got == want).all(), 'image %d size %d at %d,%d: %d pixels wrong' % (i, s, x, y, (got != want).sum())
             cases += 1
         mem.w32(at, 0); mem.w32(at + 4, 0)
-        call(CODE + 4, A4=LIST)
+        call(CODE + 4, A4=LIST); steps = 0
+        while mem.r8(clearing):                 # each blit's interrupt starts the next
+            call(CODE + 76); steps += 1; assert steps < 100
         raw = bytes(mem.r_block(SCREEN, SIZE))
-        assert not any(raw), 'clear_drawn left something behind'
+        assert not any(raw), 'start_clear left something behind'
     print('drawing: %d images on or off the edges, every pixel right; %d screens cleared' % (cases, 60))
 
 if __name__ == '__main__': main(*sys.argv[1:])

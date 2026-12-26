@@ -10,8 +10,12 @@ MAX_X		equ	320
 CLIMB		equ	4			; up and down per 1/50 second
 MAX_HEIGHT	equ	310				; the least is LOWEST_CAMERA
 
-BANK		equ	2				; player.png has this many frames banking each way, then four of running
-BANK_STEP	equ	40				; how fast, in 1/256 of a frame of animation
+BANK		equ	3				; player.png has this many frames banking each way,
+RUN		equ	8				; then this many of running
+VIEWS		equ	5				; and all of those for each of these places across the screen, from the left
+VIEW_FRAMES	equ	BANK*2+1+RUN
+RUN_STEP	equ	48				; distance for each of those
+BANK_STEP	equ	96				; how fast, in 1/256 of a frame of animation
 PILOT_X		equ	110				; how far across the screen the pilot goes, each way
 PILOT_GROUND	equ	238				; the line under the pilot's feet, on the ground
 PILOT_HIGH	equ	108				; and at MAX_HEIGHT
@@ -130,21 +134,43 @@ move_pilot:
 	neg.w	d1
 	add.w	#PILOT_GROUND,d1
 	move.w	d1,player_y
+	lea	player_palette,a0		; the jets flicker
+	btst	#6,camera_z+1
+	beq.s	.flame
+	lea	player_palette_flicker,a0
+.flame:
+	move.l	a0,player_colours
 	add.w	#BANK*256+128,d0		; the frame in the middle is level
 	lsr.w	#8,d0
-	move.w	d0,player_image
+	bra.s	pilot_view
 .done:
 	rts
 .running:
 	move.w	#PILOT_GROUND,player_y
-	move.w	camera_z,d0
-	lsr.w	#7,d0				; a stride every 512 of distance
-	and.w	#3,d0
+	move.w	stride,d0			; how far into a stride: two steps
+	add.w	distance,d0
+	cmp.w	#RUN*RUN_STEP,d0
+	bcs.s	.same_stride
+	sub.w	#RUN*RUN_STEP,d0
+.same_stride:
+	move.w	d0,stride
+	ext.l	d0
+	divu	#RUN_STEP,d0
 	add.w	#BANK*2+1,d0
+; the pilot heads for the vanishing point, so he is seen from another side as he crosses the screen.
+; in: d0.w = frame, without that. Changes d0-d1
+pilot_view:
+	move.w	camera_x,d1
+	add.w	#MAX_X,d1
+	mulu	#VIEWS,d1
+	divu	#MAX_X*2+1,d1
+	mulu	#VIEW_FRAMES,d1
+	add.w	d1,d0
 	move.w	d0,player_image
 	rts
 
 bank:	dc.w	0
+stride:	dc.w	0
 
 ; the score, and the title until fire is pressed
 ; one part each time, as working out the digits takes a while

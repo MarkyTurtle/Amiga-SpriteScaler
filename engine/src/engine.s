@@ -44,11 +44,12 @@ run_game:
 
 	bsr	game_update
 	move.l	back_clear,a4
-	bsr	clear_drawn
+	bsr	start_clear			; goes on while the CPU does the rest
 	bsr	update_player
-	bsr	update_floor			; the blitter is still clearing while this runs
+	bsr	update_floor
 	bsr	move_objects
 	bsr	sort_objects
+	bsr	wait_for_clear
 	move.l	back_buffer,a1
 	move.l	back_clear,a4
 	bsr	draw_objects
@@ -63,8 +64,11 @@ elapsed:	dc.w	0
 slowest:	dc.w	1			; the longest since show_statistics was last called
 images_drawn:	dc.w	0
 
-; for games that want it: updates per second, going by the slowest since the last call, and images drawn, in the top panel's third row. Changes d0-d4/a0-a3
+; for games that want it: updates per second, going by the slowest since they were last shown, and images drawn, in the top panel's third row. Changes d0-d4/a0-a3
 show_statistics:
+	addq.b	#1,statistics_turn
+	and.b	#7,statistics_turn
+	bne.s	.not_now
 	lea	statistics(pc),a0
 	moveq	#2,d0
 	moveq	#0,d1
@@ -83,6 +87,10 @@ show_statistics:
 	moveq	#10,d1
 	moveq	#2,d3
 	bra	hud_number
+.not_now:
+	rts
+statistics_turn: dc.b	0
+	even
 statistics:	dc.b	'FPS     N   ',0
 	even
 

@@ -18,7 +18,6 @@ HILL_MAX	equ	592
 FLOOR_ROW	equ	1024/8			; bytes in one plane's row of the floor bitmap
 FLOOR_PLANES	equ	2
 FAR_ROWS	equ	36			; rows whose colours are fading into the haze
-COARSE_ROW	equ	80			; from here on, four rows share one sum for the bend
 SCREEN_W	equ	320
 SCREEN_H	equ	256
 PLANES		equ	3			; the front playfield

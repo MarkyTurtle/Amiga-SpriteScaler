@@ -5,7 +5,7 @@ Kept up to date as the project goes on.
 ## Next
 
 1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is there; the
-   racer still has a slow frame now and then. Its floor is the largest cost left
+   racer still misses about 33 updates in a 15-second drive, down from 92. Drawing the largest objects is what takes it over
 2. [ ] **Racer: rivals**, with their own speeds, and collisions with them and the scenery
 
 ## Engine
@@ -14,11 +14,12 @@ Kept up to date as the project goes on.
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
 - [x] Own boot block and loader: the whole machine is the game's, and the racer fits a 512K A500
-- [ ] A loading picture: the screen is black for about 20 seconds
+- [ ] A loading picture: the screen is black for 20 seconds or more
 - [ ] Compressed files (ZX0, as in infinitedreams), for quicker loading and more on a disk
 - [ ] Use other memory, where there is some, for tables and the run-time cache
 - [x] HUD in hardware sprites: score at the top, titles in the middle
 - [x] The player in hardware sprites: 48 pixels wide, 15 colours, any number of frames
+- [x] Clearing from the blitter's interrupt, while the CPU does something else
 - [x] Hills on both floors, with objects hidden beyond a brow
 - [x] Camera height, and a horizon that moves
 - [x] Faster floor: both bands in the bitmap, so that few colours change
@@ -40,7 +41,8 @@ Kept up to date as the project goes on.
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera
 - [ ] Rivals, collisions. A crash: the rider tumbles, the screen fades, back on the bike
-- [ ] The wheel turns; the bike pitches over hills
+- [x] The wheel turns
+- [ ] The bike pitches over hills
 - [ ] Bends pull the car outwards; the grass slows it down
 - [x] The track is data: sections with a length, a bend and a hill, that depend only on distance
 - [x] The car moves in steps of a fiftieth, so it handles the same at any frame rate, and every race starts the same
@@ -58,6 +60,8 @@ Kept up to date as the project goes on.
 - [x] Flying low, close to the ground
 - The ground is flat, by choice
 - [x] The pilot: flies, banks, and runs along the ground
+- [x] The pilot is turned towards the vanishing point, from five viewpoints
+- [ ] The same for height: seen more from below when high. About 90K is free on a 512K A500, so this needs fewer frames or compression
 - [ ] The craft fly: formations, and banking as they turn. For now they hang in the air
 - [ ] Shots, collisions, enemy fire
 - [ ] Shadows on the ground, so that height can be judged
@@ -70,8 +74,8 @@ Kept up to date as the project goes on.
 
 ## Known limits
 
-- On an A500, both games run at 50 frames a second most of the time, with an occasional frame at 25. An
-  A1200 is steady
+- On an A500 the shooter is almost always at 50 frames a second; the racer drops to 25 when large objects are near. No slow
+  frames seen on an A1200
 - A hill curves evenly from the camera to the horizon, so there is one brow or dip in view at a time. The same goes for bends
 - PAL only. Runs only from its own boot disk, not from a hard disk or Workbench
 - All of a game's images share one 8-colour palette

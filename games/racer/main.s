@@ -6,7 +6,8 @@ OBJECTS		equ	16
 MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	5			; sideways movement per 1/50 second
 MAX_X		equ	210				; a little onto the grass
-LEAN_STEP	equ	48				; how fast the rider leans over, in 1/256 of a frame of animation
+LEANS		equ	4				; player.png has this many frames leaning each way
+LEAN_STEP	equ	128				; how fast the rider leans over, in 1/256 of a frame of animation
 START_SPEED	equ	16
 
 	include	"engine.s"
@@ -28,18 +29,24 @@ game_update:
 	bsr	start_race
 	movem.l	(sp)+,d0-d1
 .no_fire:
-	move.w	d0,d6				; d6 = where the rider wants to lean: -3 to 3 frames
-	muls	#3*256,d6
+	move.w	d0,d6				; d6 = where the rider wants to lean
+	muls	#LEANS*256,d6
 	tst.w	speed
 	bne.s	.rolling
 	moveq	#0,d6
 	moveq	#0,d0				; standing still, it does not steer
 .rolling:
-	move.l	#player_palette,player_colours	; the brake light
+	moveq	#0,d3				; the tyre turns, and the brake light shows, by changing colours
+	btst	#5,camera_z+1
+	beq.s	.no_roll
+	addq.w	#4,d3
+.no_roll:
 	tst.w	d1
 	ble.s	.no_brake
-	move.l	#player_palette_brake,player_colours
+	addq.w	#8,d3
 .no_brake:
+	lea	rider_palettes(pc),a0
+	move.l	(a0,d3.w),player_colours
 	move.w	lean,d7
 	muls	#STEER,d0
 	move.w	camera_x,d2
@@ -86,7 +93,7 @@ game_update:
 	move.w	d7,lean
 	tst.b	playing
 	beq.s	.no_rider
-	add.w	#3*256+128,d7			; frame 3 is upright
+	add.w	#LEANS*256+128,d7		; the frame in the middle is upright
 	lsr.w	#8,d7
 	move.w	d7,player_image
 	move.w	#SCREEN_W/2,player_x
@@ -110,6 +117,7 @@ start_race:
 
 speed:	dc.w	START_SPEED
 lean:	dc.w	0
+rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll
 
 	include	"track.s"
 

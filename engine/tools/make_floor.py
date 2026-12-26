@@ -34,7 +34,7 @@ LOWEST_HORIZON, LOWEST_CAMERA, ROAD_HEIGHT = 90, 64, 90
 CHECKER_ROWS = -(-(256 - LOWEST_HORIZON) * CAMERA_HEIGHT // LOWEST_CAMERA) + 1
 FARTHEST_ROW = 4                                    # rows further away than this are lost in the haze
 ROW_W = 1024
-FAR_ROWS, COARSE_ROW = 36, 80                       # as in engine/src/engine.i
+FAR_ROWS = 36                                       # as in engine/src/engine.i
 BAND = 128                                          # depth of a band
 STRIP = 64                                          # width of a strip of the checkerboard
 ROAD_HALF, KERB, LANES, LANE_HALF = 170, 20, (-57, 57), 3.5
@@ -153,7 +153,7 @@ def main(build, backdrop, *names):
         assert table[FAR_ROWS] == table[-1] == colours(rows) and (not road or all(c[1:4] == c[5:] for c in table))
         out += ['', name + '_floor:', '\tdc.l\t%s_gfx,%s_rows,%s_colours,%d' % (name, name, name, ROW_W // 8),
                 '\tdc.w\t%d,%d,%d' % (left, wrap, road), '\teven', '', name + '_rows:']
-        out += ['\tdc.w\t%d,%d' % (depth(i, ROAD_HEIGHT if road else CAMERA_HEIGHT), len(strip) + i * step & 0xffff) for i in range(rows)]
+        out += ['\tdc.w\t%d,%d' % (depth(i, ROAD_HEIGHT if road else CAMERA_HEIGHT), len(strip) + i * step & 0xffff) for i in range(rows + 1)]
         out += ['', name + '_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % c for c in t) for t in table]
         if not road:
             out.append('\tdc.w\t$%03x' % checker_middle(0))
