@@ -61,8 +61,9 @@ def main(binary, backdrop):
 
     def like(seen, picture, column):
         """The sums are done in fixed point, so one column either way will do."""
-        c = int(min(max(column, 1), mf.ROW_W - 320))
-        return any((seen == picture[p:p+320]).all() for p in range(max(1, c - 1), min(mf.ROW_W - 320, c + 2) + 1))
+        low, high = 1 - mf.BESIDE, mf.ROW_W - 320 + mf.BESIDE; c = int(np.floor(min(max(column, low), high)))
+        picture = np.pad(picture, mf.BESIDE)    # grass goes on beside the picture
+        return any((seen == picture[p:p+320]).all() for p in range(max(low, c - 1) + mf.BESIDE, min(high, c + 2) + mf.BESIDE + 1))
 
     # the lists are kept from one view to the next, as in a game
     art = np.array([[mf.road_row(i, o) for o in (0, 1)] for i in range(mf.ROWS)])
@@ -71,6 +72,7 @@ def main(binary, backdrop):
     for odd, values in ((0, (0, 1, 2, 3, 2, 3, 2, 1, 0)), (1, (0, 3, 2, 2, 2, 2, 2, 3, 0))):
         for a, b, v in zip(edges, edges[1:], values):
             assert (art[89, odd, a + 2:b - 2] == v).all(), 'the road is not the right shape'
+    assert not art[..., :mf.BESIDE].any() and not art[..., -mf.BESIDE:].any(), 'the road is too wide to go on beside the picture'
     new_list(LIST); views = 0
     cases = [(0, 0, 0, 0, 0), (320, 0, 4800, 592, 511), (-320, 65535, -4800, -208, -1)]
     cases += [tuple(int(rng.integers(a, b + 1)) for a, b in ((-320, 320), (0, 65535), (-4800, 4800), (-230, 610), (-32768, 32767))) for _ in range(120)]

@@ -45,7 +45,7 @@ Kept up to date as the project goes on.
 - [x] Leaning and steering depend on the speed, and the bike stands upright when it stops
 - [ ] The bike pitches over hills
 - [x] Bends push the bike outwards, by their sharpness and the square of the speed
-- [ ] The grass slows it down
+- [x] The grass slows it down, and is bumpy
 - [x] The track is data: sections with a length, a bend and a hill, that depend only on distance
 - [x] The car moves in steps of a fiftieth, so it handles the same at any frame rate, and every race starts the same
 - [ ] Scenery and a start line as part of the track. Laps, times, qualifying

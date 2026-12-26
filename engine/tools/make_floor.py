@@ -43,6 +43,7 @@ CHECK_ORIGIN = 176                                  # bitmap column of the edge 
 HAZE = 0xbcb
 SKY = [(41, 0x269), (54, 0x37a), (64, 0x48b), (70, 0x59b), (82, 0x8ac), (92, 0xabc), (100, HAZE)]
 Z_MAX = 4096                                        # further than this, distance stops counting
+BESIDE = 160                                        # see column
 COLUMN_MIN, COLUMN_MAX = -350, 1060                 # the furthest bend and camera_x can move the road
 
 def scale(line, height=CAMERA_HEIGHT): return (line + 0.5) / height
@@ -104,8 +105,10 @@ FLOORS = {'road': (road_row, road_colours, ROAD_CENTRE - 160, -1, 1, 2, ROWS),
           'checker': (checker_row, checker_colours, CHECK_ORIGIN - 160, 2 * STRIP - 1, 0, 1, CHECKER_ROWS)}
 
 def column(x):
-    """Fetching starts a word early; the picture is delayed to put column x at the left of the screen."""
-    x = min(max(x, 1), ROW_W - 320)
+    """Fetching starts a word early; the picture is delayed to put column x at the left of the screen.
+    It may go BESIDE past either side of the picture. What is fetched from there belongs to the rows before and after, whose ends are
+    grass too, down to the widest one."""
+    x = min(max(x, 1 - BESIDE), ROW_W - 320 + BESIDE)
     delay = -x & 15
     return delay << 4, (x + delay) // 16 * 2
 

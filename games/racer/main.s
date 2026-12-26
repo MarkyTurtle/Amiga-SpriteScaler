@@ -5,7 +5,9 @@
 OBJECTS		equ	16
 MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
-MAX_X		equ	210				; a little onto the grass
+MAX_X		equ	230				; onto the grass, but not as far as the scenery
+ROAD_EDGE	equ	190				; the outside of the kerb: ROAD_HALF + KERB in engine/tools/make_floor.py
+GRASS_SPEED	equ	12				; on the grass the bike slows down to this, whatever the rider does
 LEANS		equ	4				; player.png has this many frames leaning each way
 DRAG		equ	10				; how fast the sharpest bend at full speed pushes the bike outwards. More than STEER: brake!
 MAX_BEND	equ	4800				; see track.s
@@ -60,6 +62,21 @@ game_update:
 	ble.s	.not_flat_out
 	moveq	#MAX_SPEED,d3
 .not_flat_out:
+	cmp.w	#GRASS_SPEED,d3
+	ble.s	.not_slowed
+	cmp.l	#ROAD_EDGE*256,d2
+	bgt.s	.grass
+	cmp.l	#-ROAD_EDGE*256,d2
+	bge.s	.not_slowed
+.grass:
+	subq.w	#1,d3
+	tst.w	d1
+	bpl.s	.not_slowed
+	subq.w	#1,d3				; more throttle is no help
+	cmp.w	#GRASS_SPEED,d3
+	bge.s	.not_slowed
+	moveq	#GRASS_SPEED,d3
+.not_slowed:
 	add.w	d3,d4
 
 	move.w	d3,d0				; lean a little further towards d6: the faster, the quicker
@@ -129,6 +146,15 @@ game_update:
 	move.w	d7,player_image
 	move.w	#SCREEN_W/2,player_x
 	move.w	#SCREEN_H-10,player_y
+	move.w	camera_x,d0			; the grass is bumpy
+	bpl.s	.right_side
+	neg.w	d0
+.right_side:
+	cmp.w	#ROAD_EDGE,d0
+	ble.s	.no_rider
+	btst	#5,camera_z+1
+	beq.s	.no_rider
+	subq.w	#1,player_y
 .no_rider:
 	move.w	d4,distance
 	add.w	d4,camera_z
