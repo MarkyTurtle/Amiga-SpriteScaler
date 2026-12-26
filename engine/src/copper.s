@@ -115,9 +115,6 @@ ch_floor2:	PTR	BPL4PTH
 	BAND	0,$036
 	BAND	14,$047
 	BAND	28,$158
-	BAND	42,$269
-	BAND	54,$37a
-	BAND	64,$48b
 	dc.w	((FLOOR_TOP-1)<<8)|$d9,$fffe	; as soon as the last sky line has been fetched
 ch_floor1:	PTR	BPL2PTH
 ch_front2:	PTR	BPL3PTH

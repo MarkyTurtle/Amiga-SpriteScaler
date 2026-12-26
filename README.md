@@ -34,6 +34,7 @@ games take the whole machine: reset to leave. Both are early: there is scenery t
 | `draw.s` | Drawing and clearing with the blitter |
 | `floor.s`, `checker.s`, `copper.s` | The road, with bends and hills; the checkerboard, from any height |
 | `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
+| `backdrop.s` | Mountains and clouds on the horizon |
 | `hud.s`, `font.i` | Text in hardware sprites |
 | `display.s`, `input.s`, `startup.s` | Double buffering, joystick, starting up |
 | `cull.s`, `cache.s`, `compose.s`, `rotate.s` | Placeholders: each says what will go there |

@@ -30,7 +30,8 @@ Kept up to date as the project goes on.
 - [ ] Run-time cache (`cache.s`): sizes and angles made when needed, for sets too big to hold
 - [ ] A picture logo in the middle panel: 96 pixels wide in 3 colours, or 48 in 15 with attached sprites
 - [ ] High-score table: 5 rows of 12 characters fit the middle panel (`1 MAG 001234`); saving it to disk
-- [ ] Background: distant hills or clouds that move sideways with the bends
+- [x] Backdrop: mountains and clouds, turning with the bends and moving with the player
+- [ ] Clouds that drift on their own
 - [ ] Sound effects and music
 - [ ] Experiment: near-to-far drawing with a one-plane screen mask, measured against culling
 
@@ -50,7 +51,8 @@ Kept up to date as the project goes on.
 - [x] Checkerboard, flying left, right, up and down, floating rocks
 - [x] The view changes with height, and the horizon sinks
 - [x] Strips and bands in alternating shades, as in Space Harrier, with different colours for each of four stages
-- [ ] A sky for each stage, following the horizon, and a row of distant hills
+- [x] Mountains on the horizon
+- [ ] A sky and mountains in different colours for each stage
 - [x] Flying low, close to the ground
 - The ground is flat, by choice
 - [ ] Player

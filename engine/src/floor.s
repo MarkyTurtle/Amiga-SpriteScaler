@@ -10,29 +10,8 @@
 ;
 ; engine/tests/test_floor.py runs floor_update and follows the copper list line by line.
 
-; the copper instructions of one line
-	rsreset
-fc_wait		rs.l	1
-fc_scroll	rs.l	1	; BPLCON1
-fc_modulo	rs.l	1	; BPL2MOD: from the end of this line to the start of the next
-fc_colour0	rs.l	1
-fc_colour9	rs.l	1
-fc_colour10	rs.l	1
-fc_colour11	rs.l	1
-FLOOR_COPPER	rs.b	0
-
-FETCH_BYTES	equ	42			; 21 words a line: one extra at the left, for scrolling
-EMPTY_ROW	equ	2			; address of the empty row, as in the table of rows
-FIRST_MODULO	equ	fc_modulo+2-FLOOR_COPPER
 
 FAR_COLOURS	equ	16			; bytes of colours for each row
-; after the end of a copper list, what is in it now
-	rsset	FLOOR_LINES*FLOOR_COPPER+16
-COLOURS_WRONG	rs.w	1			; road: lines, from the first, that may not have the colours of near rows
-SKY_LINES	rs.w	1			; checkerboard: lines set up as sky
-FLOOR_COLOURS	rs.l	1			; checkerboard: the colours it was last set up with (fl_colours)
-BAND_LINES	rs.l	16			; checkerboard: first line and line after the last of each band, by band number
-FLOOR_STATE_END	rs.b	0
 
 ; First the 160 rows are worked out for this camera, into floor_seen: for each,
 ;	long	BPLCON1 : address in the bitmap
@@ -121,7 +100,6 @@ floor_update:
 	tst.w	fl_road(a1)
 	beq	checker_update
 	move.l	a6,-(sp)
-	move.w	FIRST_MODULO(a0),-(sp)		; a modulo is written before the first line, and put back at the end
 	movem.l	a0-a2,-(sp)
 
 	move.l	#65536,d0
@@ -221,23 +199,16 @@ floor_update:
 	move.l	d0,a1
 	add.w	d2,a1				; a1 = map, from the first line with floor
 
-	lea	sky_colours,a4
+; the backdrop ends at the horizon, sinks with the brow of a hill, and is hidden behind a climb
+	move.w	#HORIZON-FLOOR_FIRST,d6
+	cmp.w	d6,d7
+	ble.s	.horizon
+	move.w	d7,d6
+.horizon:
+	bsr	backdrop_update			; d3 = address of the row before
 	move.w	#-FETCH_BYTES,a5
-	moveq	#0,d3				; d3 = address of the row before
 	move.w	#FLOOR_LINES-1,d5
 	sub.w	d7,d5				; d5 = lines of floor - 1
-	subq.w	#1,d7
-	bmi.s	.sky_done
-.sky:
-	moveq	#EMPTY_ROW,d2
-	sub.w	d3,d2
-	add.w	a5,d2
-	move.w	d2,FIRST_MODULO(a0)
-	moveq	#EMPTY_ROW,d3
-	move.w	(a4)+,fc_colour0+2(a0)
-	lea	FLOOR_COPPER(a0),a0
-	dbra	d7,.sky
-.sky_done:
 
 	lea	floor_seen,a3
 .far:
@@ -282,11 +253,8 @@ floor_update:
 	UNROLL	ROAD_LINE
 
 	movem.l	(sp)+,a0-a2
-	moveq	#0,d0				; the first line's address, from the modulo that led to it
-	move.w	FIRST_MODULO(a0),d0
-	add.w	#FETCH_BYTES-2,d0		; 2: the extra word at the left
-	add.l	fl_gfx(a1),d0
-	move.w	(sp)+,FIRST_MODULO(a0)
+	move.l	fl_gfx(a1),d0			; the first line is always empty
+	add.l	#EMPTY_ROW-2,d0
 	move.l	(sp)+,a6
 	rts
 

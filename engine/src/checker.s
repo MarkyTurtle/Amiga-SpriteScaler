@@ -61,36 +61,11 @@ checker_update:
 	clr.w	hill_slope
 	move.w	#$7fff,brow_z
 
-; sky: only the lines that were not sky the last time. The one before them has to lead on to them, too
 	move.w	vw_horizon(a2),d7
-	sub.w	#FLOOR_FIRST,d7			; d7 = lines of sky, at least 1
-	move.w	SKY_LINES(a0),d0
-	move.w	d7,SKY_LINES(a0)
-	cmp.w	d7,d0
-	ble.s	.fewer
-	move.w	d7,d0
-.fewer:
-	lea	sky_colours,a4
-	move.w	d0,d1
-	add.w	d1,d1
-	add.w	d1,a4
-	move.w	d0,d1
-	mulu	#FLOOR_COPPER,d1
-	add.w	d1,a0
-	move.w	d7,d1
-	sub.w	d0,d1
-	subq.w	#1,d1
-	bmi.s	.sky_done
-	tst.w	d0
-	beq.s	.first				; nothing leads to the very first line
-.sky:
-	move.w	#-FETCH_BYTES,FIRST_MODULO(a0)
-.first:
-	move.w	(a4)+,fc_colour0+2(a0)
-	clr.w	fc_scroll+2(a0)
-	lea	FLOOR_COPPER(a0),a0
-	dbra	d1,.sky
-.sky_done:
+	sub.w	#FLOOR_FIRST,d7			; lines before the floor
+	move.w	d7,d6				; the backdrop ends there too
+	bsr	backdrop_update
+	move.w	d3,-(sp)			; address of the row before the floor
 
 	move.l	#65536,d0
 	divu	vw_height(a2),d0
@@ -113,13 +88,13 @@ checker_update:
 	mulu	#FAR_ROWS,d7
 	divu	#CAMERA_HEIGHT,d7
 	addq.w	#1,d7
-	move.w	d7,-(sp)
+	move.w	(sp),a4				; a4 = address of the line before
+	move.w	d7,(sp)				; (the number of far lines, in its place)
 	subq.w	#1,d7
 	move.w	vw_z(a2),a6
 	move.l	fl_colours(a1),a2
 	move.l	fl_rows(a1),a1
 	lea	floor_columns-COLUMN_MIN*4,a3
-	move.w	#EMPTY_ROW,a4
 	move.w	#-FETCH_BYTES,a5
 .far:
 	CHECKER_ROW	1
@@ -157,6 +132,7 @@ checker_update:
 	cmp.l	FLOOR_COLOURS(a0),a5
 	beq.s	.same_colours
 	move.l	a5,FLOOR_COLOURS(a0)
+	move.w	#FLOOR_LINES,sky_before		; (for the edges, below)
 	lea	BAND_LINES(a0),a3		; other colours: no line has the right ones
 	moveq	#16-1,d0
 .forget:
@@ -215,9 +191,28 @@ checker_update:
 	move.l	(a3)+,(a4)+
 	dbra	d0,.keep
 
+; the two bitplanes show neighbouring rows, so where the edge of a strip moves by a pixel from one to the next, that pixel is
+; colour 9 or 10. Make both the shade half way: it softens the edges. Only on lines that were not floor, or had other colours
+	move.w	SKY_LINES(a0),d0
+	move.w	sky_before(pc),d1
+	sub.w	d0,d1
+	ble.s	.edges_done
+	move.l	fl_colours(a1),a5
+	move.w	(FAR_ROWS+3)*8*4(a5),d2
+	mulu	#FLOOR_COPPER,d0
+	lea	(a0,d0.w),a4
+	subq.w	#1,d1
+.edge:
+	move.w	d2,fc_colour9+2(a4)
+	move.w	d2,fc_colour10+2(a4)
+	lea	FLOOR_COPPER(a4),a4
+	dbra	d1,.edge
+.edges_done:
+
 	addq.l	#4,sp
 	movem.l	(sp)+,a0-a2
-	move.l	fl_gfx(a1),d0			; the first line is always sky: the empty row
+	move.l	fl_gfx(a1),d0			; the first line is always empty
+	add.l	#EMPTY_ROW-2,d0
 	move.l	(sp)+,a6
 	rts
 

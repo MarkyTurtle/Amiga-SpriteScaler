@@ -1,7 +1,7 @@
 # Design
 
-Costs below are DMA slots: a PAL frame has about 71,000, of which the display takes about 23,900
-(3 planes everywhere, 2 more for the lines that can have floor). They are worked out from
+Costs below are DMA slots: a PAL frame has about 71,000, of which the display takes about 25,200
+(3 planes everywhere, 2 more from line 41 down). They are worked out from
 blit sizes, not measured, and leave out the CPU's time to set each blit up (more important for small images).
 
 ## The ladder
@@ -50,13 +50,13 @@ rectangles drawn in it, and only those are cleared: a full clear would take 43% 
 | | Planes | Colours |
 |---|---|---|
 | Front playfield: objects | 3 | 1-7, and 0 transparent |
-| Back playfield: floor, from line 70 down | 2 | 9-11, and the background (0) |
+| Back playfield: backdrop and floor, from line 41 down | 2 | 9-11, and the background (0) |
 | Sky | none | The background, changed by the copper |
 | Hardware sprites: text | none | 17-31 |
 
 Compared with one 4-plane screen, objects lose half their colours but cost a quarter less to draw and to store, and the
-display takes about the same time, because the floor's planes are only fetched below line 70, the top of the steepest climb.
-Above that the screen is an ordinary 3-plane one.
+display takes about the same time, because the floor's planes are only fetched below line 41, the top of the backdrop
+at its highest. Above that the screen is an ordinary 3-plane one.
 
 There are two copper lists, one for each screen buffer, swapped in the vertical blank.
 
@@ -109,7 +109,21 @@ The camera can go down to about half the height the bitmap is drawn for, so the 
 
 ### Cost
 
-At most 38% of the CPU's time in a frame for the road, and 26% for the checkerboard. The road is the largest single cost.
+With the backdrop, at most 39% of the CPU's time in a frame for the road, and 27% for the checkerboard. The road is the largest single cost.
+
+## The backdrop (`backdrop.s`)
+
+Mountains and clouds, in the floor's two planes, which have nothing else to show above the horizon. A strip 48 lines high and 512
+pixels round, after which it repeats. It has three colours, but they can be different on every line, so the clouds at the top and
+the mountains at the bottom each have their own three, and the mountains fade into the haze at their foot.
+
+There are no blits, and while the horizon stays where it is the CPU only has the sideways position to change: 48 words. When the
+horizon moves, so do the strip and its colours. Over the brow of a hill the backdrop sinks with the road; a climb hides it.
+
+In the racer it turns with the road: `track.s` adds up the bend over the distance, so the mountains are in the same place each
+time a point on the track is reached. In the shooter it moves a quarter as far as the ground does.
+
+The pictures are drawn by `engine/tools/make_backdrop.py`: `alps` and `crags`. A game's `game.cfg` names the one it uses.
 
 ## Text and score
 
@@ -132,8 +146,8 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 293K | 231K |
-| Shooter | 293K | 230K |
+| Racer | 310K | 213K |
+| Shooter | 311K | 213K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
 

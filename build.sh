@@ -12,15 +12,15 @@ echo "== engine tests"
 mkdir -p build/test
 TEST_IMAGES="assets/rock.png assets/tree.png assets/tower.png"
 python3 $TOOLS/make_ladder.py build/test $TEST_IMAGES >/dev/null
-python3 $TOOLS/make_floor.py build/test road checker >/dev/null
+python3 $TOOLS/make_floor.py build/test alps road checker >/dev/null
 vasmm68k_mot -quiet -Fbin -Ibuild/test -Iengine/src -o build/test/harness.bin engine/tests/harness.s
 python3 engine/tests/test_draw.py build/test/harness.bin $TEST_IMAGES
-python3 engine/tests/test_floor.py build/test/harness.bin
+python3 engine/tests/test_floor.py build/test/harness.bin alps
 
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/boot.bin engine/src/boot.s
 
 for game in ${*:-$(ls games)}; do
-    TITLE= IMAGES= FLOOR=
+    TITLE= IMAGES= FLOOR= BACKDROP=
     . "games/$game/game.cfg"
     echo "== $game"
     out=build/$game; mkdir -p "$out"
@@ -29,7 +29,7 @@ for game in ${*:-$(ls games)}; do
         if [ -f "games/$game/assets/$i.png" ]; then paths="$paths games/$game/assets/$i.png"; else paths="$paths assets/$i.png"; fi
     done
     python3 $TOOLS/make_ladder.py "$out" $paths
-    python3 $TOOLS/make_floor.py "$out" $FLOOR
+    python3 $TOOLS/make_floor.py "$out" $BACKDROP $FLOOR
     for test in games/$game/test_*.py; do       # a game's own tests: test_x.py is given test_x.s, assembled
         [ -f "$test" ] || continue
         t=$(basename "$test" .py)

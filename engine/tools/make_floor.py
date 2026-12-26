@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
-"""make_floor.py builddir floor...: the road and the checkerboard, drawn once in perspective, and their colours.
+"""make_floor.py builddir backdrop floor...: the road and the checkerboard, drawn once in perspective, and their colours.
 
-  <floor>.gfx         an empty row, then rows far to near, ROW_W pixels wide. Road: a pair for each distance, for
+  <floor>.gfx         the backdrop, an empty row, then rows far to near, ROW_W pixels wide. Road: a pair for each distance, for
                       even and odd bands, in two planes, interleaved. Checkerboard: one, in one plane. Each is at the
                       scale of one line below the horizon, seen on the flat from CAMERA_HEIGHT
 In floor.i:
   floor_columns       for each bitmap column that can be at the left of the screen: BPLCON1 and byte offset
   floor_maps          for each hill, the row to show on each line: see engine/src/floor.s
   floor_brows         for each hill, the first line with floor, and a number that gives the distance of the brow
+  backdrop_colours    for each of its lines, colours 9, 10 and 11
   sky_colours         for each line from FLOOR_FIRST that can be sky
   <floor>_floor       the structure in engine/src/engine.i
   <floor>_rows        for each row, its distance and its address in the bitmap
   <floor>_colours     for each far row, and once for all the near ones, colours. Road: 0, 9, 10, 11 for even bands,
-                      then the same for odd ones. Checkerboard: 0 and 11 for each of 8 bands
+                      then the same for odd ones. Checkerboard: 0 and 11 for each of 8 bands,
+                      and at the end the shade half way between
   checker_stages      where the colours of each stage are, and STAGES, how many there are
 floor_gfx.i includes the bitmaps, for chip memory.
 Bands are BAND deep. They blend together, and into the haze, towards the horizon, where they would only flicker.
 """
 import os, sys
 import numpy as np
+import make_backdrop
 
 # as in engine/src/engine.i
-HORIZON, MAX_HORIZON, CAMERA_HEIGHT, Z_NEAR, FLOOR_FIRST = 100, 130, 130, 256, 70
+HORIZON, MAX_HORIZON, CAMERA_HEIGHT, Z_NEAR, FLOOR_FIRST, CLIMB_TOP = 100, 130, 130, 256, 41, 70
+BACKDROP_LINES, BACKDROP_WRAP = 48, 512
 LINES, ROWS = 256 - FLOOR_FIRST, 160
 HILL_MIN, HILL_MAX, HILL_STEP = -208, 592, 16
 MAP_ABOVE = MAX_HORIZON - FLOOR_FIRST               # a map starts this many lines above the horizon
@@ -37,7 +41,7 @@ ROAD_HALF, KERB, LANES, LANE_HALF = 170, 20, (-57, 57), 3.5
 ROAD_CENTRE = ROW_W // 2                            # bitmap column of the middle of the road
 CHECK_ORIGIN = 176                                  # bitmap column of the edge of a strip
 HAZE = 0xbcb
-SKY = [(70, 0x59b), (82, 0x8ac), (92, 0xabc), (100, HAZE)]
+SKY = [(41, 0x269), (54, 0x37a), (64, 0x48b), (70, 0x59b), (82, 0x8ac), (92, 0xabc), (100, HAZE)]
 Z_MAX = 4096                                        # further than this, distance stops counting
 COLUMN_MIN, COLUMN_MAX = -350, 1060                 # the furthest bend and camera_x can move the road
 
@@ -53,14 +57,14 @@ def road_row(line, odd):
     return row
 
 def checker_row(line, _):
-    """0 and 3: both planes use the same data, so only one is stored."""
+    """0 and 3: both planes use the same data, a row apart, so only one is stored."""
     if STRIP * scale(line) < 2: return np.zeros(ROW_W, int)
     return (np.floor((np.arange(ROW_W) + 0.5 - CHECK_ORIGIN) / scale(line) / STRIP).astype(int) & 1) * 3
 
 def pack(row, planes): return b''.join(np.packbits((row >> p) & 1 == 1).tobytes() for p in range(planes))
 
 def rgb(c): return np.array([c >> 8, c >> 4 & 15, c & 15], float)
-def word(v): r, g, b = np.clip(np.round(v), 0, 15).astype(int); return r << 8 | g << 4 | b
+def word(v): r, g, b = np.clip(np.floor(np.asarray(v) + 0.5 + 1e-9), 0, 15).astype(int); return r << 8 | g << 4 | b
 def fade(line, c, other):
     """Colours that alternate blend together with distance, then into the haze."""
     contrast = np.clip((line - 12) / 24, 0, 1); haze = np.clip(1 - line / 22, 0, 1)
@@ -81,6 +85,9 @@ CHECKER_STAGES = [
     [(0x68b, 0xace), (0x79c, 0x9bd)],               # blues
     [(0x96b, 0xcae), (0xa7c, 0xb9d)],               # purples
 ]
+def checker_middle(stage):
+    return word(sum(rgb(c) for pair in CHECKER_STAGES[stage] for c in pair) / (2 * len(CHECKER_STAGES[stage])))
+
 def checker_colours(line, stage=0):
     """Colours 0 and 11 for each of 8 bands. With distance they all go to one shade, or the far bands would flicker."""
     pairs = CHECKER_STAGES[stage]; assert len(pairs) in (1, 2, 4, 8)
@@ -109,7 +116,7 @@ def hill_map(hill):
         d = i - MAP_ABOVE + 0.5
         inside = d * d - 4 * hill
         u = (d + np.sqrt(inside)) / 2 if inside >= 0 else -1
-        seen = u >= FARTHEST_ROW and i >= MAP_ABOVE - (HORIZON - FLOOR_FIRST)
+        seen = u >= FARTHEST_ROW and i >= MAP_ABOVE - (HORIZON - CLIMB_TOP)
         out.append(min(ROWS - 1, int(u)) if seen else None)
     return out
 
@@ -117,7 +124,10 @@ def sky(line):
     x, c = zip(*SKY); c = np.array([rgb(v) for v in c])
     return word([np.interp(line, x, c[:, k]) for k in range(3)])
 
-def main(build, *names):
+def main(build, backdrop, *names):
+    picture, shades = make_backdrop.BACKDROPS[backdrop](BACKDROP_WRAP, BACKDROP_LINES, rgb(HAZE))
+    picture = np.tile(picture, (1, ROW_W // BACKDROP_WRAP))
+    strip = b''.join(pack(row, 2) for row in picture) + bytes(512)
     out = ['; made by engine/tools/make_floor.py: do not edit', '',
            'FLOOR_BAND_BIT\tequ\t%d' % int(np.log2(BAND)), 'COLUMN_MIN\tequ\t%d' % COLUMN_MIN,
            'FLOOR_MAP\tequ\t%d' % MAP, '',
@@ -130,23 +140,27 @@ def main(build, *names):
         out.append('\tdc.w\t%s\t; hill %d' % (','.join(str((r or 0) * 8) for r in m), hill))
     out += ['', 'floor_brows:'] + brows
     out += ['', 'sky_colours:'] + ['\tdc.w\t$%03x' % sky(FLOOR_FIRST + i) for i in range(LINES)]
+    out += ['', 'backdrop_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % word(c) for c in line) for line in shades]
     gfx = []
     for name in names:
         row, colours, left, wrap, road, planes, rows = FLOORS[name]
         size = ROW_W // 8 * planes; pair = 1 + road; step = size * pair
-        data = bytes(step) + b''.join(pack(row(i, o), planes) for i in range(rows) for o in range(pair))
+        # (the checkerboard's second plane reads the row after, so it needs one more)
+        data = strip + b''.join(pack(row(i, o), planes) for i in range(rows + 1 - road) for o in range(pair))
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)
         # near rows need one line; from low down, the last far line of a checkerboard is up to two rows beyond the far ones
         table = [colours(i) for i in range(FAR_ROWS + 3)]
         assert table[FAR_ROWS] == table[-1] == colours(rows) and (not road or all(c[1:4] == c[5:] for c in table))
-        out += ['', name + '_floor:', '\tdc.l\t%s_gfx,%s_rows,%s_colours,%d' % (name, name, name, size // 2 if planes == 2 else 0),
+        out += ['', name + '_floor:', '\tdc.l\t%s_gfx,%s_rows,%s_colours,%d' % (name, name, name, ROW_W // 8),
                 '\tdc.w\t%d,%d,%d' % (left, wrap, road), '\teven', '', name + '_rows:']
-        out += ['\tdc.w\t%d,%d' % (depth(i), (i + 1) * step & 0xffff) for i in range(rows)]
+        out += ['\tdc.w\t%d,%d' % (depth(i), len(strip) + i * step & 0xffff) for i in range(rows)]
         out += ['', name + '_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % c for c in t) for t in table]
         if not road:
+            out.append('\tdc.w\t$%03x' % checker_middle(0))
             for stage in range(1, len(CHECKER_STAGES)):
                 out += ['', 'checker_colours_%d:' % stage]
                 out += ['\tdc.w\t' + ','.join('$%03x' % c for c in checker_colours(i, stage)) for i in range(FAR_ROWS + 3)]
+                out.append('\tdc.w\t$%03x' % checker_middle(stage))
             out += ['', 'STAGES\tequ\t%d' % len(CHECKER_STAGES), 'checker_stages:', '\tdc.l\tchecker_colours']
             out += ['\tdc.l\tchecker_colours_%d' % stage for stage in range(1, len(CHECKER_STAGES))]
         gfx.append('%s_gfx:\tincbin\t"%s.gfx"' % (name, name))

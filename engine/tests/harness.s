@@ -2,6 +2,7 @@
 	org	$10000
 	include	"hardware.i"
 	include	"engine.i"
+	include	"floor_copper.i"
 	bra.w	draw_image			; +0
 	bra.w	clear_drawn			; +4
 	dc.l	LADDER_ENTRY,PLANE_ROW,SCREEN_ROW,CLEAR_ENTRY	; +8: checked by the test
@@ -11,6 +12,7 @@
 	dc.l	hill_slope,brow_line,brow_z,clip_bottom		; +52
 	dc.l	FLOOR_STATE_END,checker_stages			; +68
 	include	"draw.s"
+	include	"backdrop.s"
 	include	"floor.s"
 	include	"checker.s"
 	include	"tables.i"

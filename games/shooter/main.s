@@ -42,6 +42,8 @@ game_update:
 	move.w	#-MAX_X,d0
 .not_left:
 	move.w	d0,camera_x
+	asr.w	#2,d0				; the mountains are far away: they move a quarter as much as the ground
+	move.w	d0,pan
 
 	muls	#CLIMB,d1			; up is climbing
 	muls	d4,d1

@@ -11,6 +11,7 @@
 
 	include	"hardware.i"
 	include	"engine.i"
+	include	"floor_copper.i"
 
 ; one object. \1 = x, \2 = height, \3 = depth order (0 to OBJECTS-1), \4 = image
 OBJECT_AT	macro
@@ -91,10 +92,12 @@ camera_height:	dc.w	CAMERA_HEIGHT
 horizon:	dc.w	HORIZON
 bend:		dc.w	0
 hill:		dc.w	0
+pan:		dc.w	0
 distance:	dc.w	0			; travelled since the last update
 
 	include	"display.s"
 	include	"copper.s"
+	include	"backdrop.s"
 	include	"floor.s"
 	include	"checker.s"
 	include	"objects.s"

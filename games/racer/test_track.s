@@ -2,7 +2,8 @@
 	org	$10000
 	bra.w	track_reset			; +0
 	bra.w	track_advance			; +4
-	dc.l	bend,hill,track,EASE		; +8
+	dc.l	bend,hill,track,EASE,pan	; +8
 	include	"track.s"
 bend:	dc.w	0
 hill:	dc.w	0
+pan:	dc.w	0
