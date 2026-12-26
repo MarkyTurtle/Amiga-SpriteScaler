@@ -148,9 +148,13 @@ has to be cleared or sorted. Another palette costs nothing either: the racer's b
 turns, and the flicker of the pilot's jets are all palettes. The parts that change have palette numbers of their own (`tag`
 in `render.py`).
 
-The racer has 9 frames, from one lean to the other. The shooter has 75: 7 of banking and 8 of running, from each of five
+The racer has 25 frames: 9 from one lean to the other, and 16 for crashes. The shooter has 75: 7 of banking and 8 of running, from each of five
 viewpoints. The pilot always heads for the vanishing point, so he is seen from his right at the left of the screen and
 from his left at the right. That takes 117,000 bytes, and no time.
+
+In a crash (`games/racer/crash.s`) the rider parts from the bike. He has the sprites to himself, and the bike is an overlay, as are the
+dust and his shadow: images at one size only, drawn with the blitter over the scene (`overlays` in `engine.s`). Overlays have the
+scenery's seven colours, one of which is a red for the bike.
 
 The other way to use them would be side by side: 96 pixels wide, but 3 colours, which the copper could change on each line. That
 would suit something wide, such as a car. For a figure 48 is enough, and 15 colours anywhere are better than 3 a line.
@@ -173,7 +177,7 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 327K | 197K |
+| Racer | 389K | 134K |
 | Shooter | 407K | 116K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)

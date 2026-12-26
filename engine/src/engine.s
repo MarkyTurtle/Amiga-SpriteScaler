@@ -95,6 +95,7 @@ statistics:	dc.b	'FPS     N   ',0
 	even
 
 ; what the game sets
+overlays:	ds.b	OVERLAY*OVERLAYS		; drawn after the objects, the last on top
 view:						; the VIEW structure in engine.i
 camera_x:	dc.w	0			; sideways position
 camera_z:	dc.w	0			; distance travelled; wraps
@@ -127,8 +128,8 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	include	"player.i"
 
 	section	lists,bss
-clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
-clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+1)
+clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
+clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
 draw_order:	ds.l	OBJECTS
 object_starts:	ds.w	OBJECTS
 floor_seen:	ds.l	FLOOR_ROWS*2

@@ -25,8 +25,9 @@ for game in ${*:-$(ls games)}; do
     echo "== $game"
     out=build/$game; mkdir -p "$out"
     paths=
-    for i in $IMAGES; do        # a game's own picture, or the shared one of that name
-        if [ -f "games/$game/assets/$i.png" ]; then paths="$paths games/$game/assets/$i.png"; else paths="$paths assets/$i.png"; fi
+    for i in $IMAGES; do        # a game's own picture, or the shared one of that name. name:64 is a sheet of frames 64 wide
+        n=${i%%:*}; w=${i#"$n"}
+        if [ -f "games/$game/assets/$n.png" ]; then paths="$paths games/$game/assets/$n.png$w"; else paths="$paths assets/$n.png$w"; fi
     done
     python3 $TOOLS/make_ladder.py "$out" $paths
     python3 $TOOLS/make_floor.py "$out" $BACKDROP $FLOOR

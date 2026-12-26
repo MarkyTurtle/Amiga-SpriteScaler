@@ -5,9 +5,10 @@
 OBJECTS		equ	16
 MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
-MAX_X		equ	230				; onto the grass, but not as far as the scenery
+MAX_X		equ	270				; onto the grass, as far as the nearest scenery
 ROAD_EDGE	equ	190				; the outside of the kerb: ROAD_HALF + KERB in engine/tools/make_floor.py
-GRASS_SPEED	equ	12				; on the grass the bike slows down to this, whatever the rider does
+GRASS_SPEED	equ	12				; on the grass the bike slows down to this, whatever the rider does,
+GRASS_SLOWS	equ	3				; by 1 every so many fiftieths
 LEANS		equ	4				; player.png has this many frames leaning each way
 DRAG		equ	10				; how fast the sharpest bend at full speed pushes the bike outwards. More than STEER: brake!
 MAX_BEND	equ	4800				; see track.s
@@ -34,6 +35,17 @@ game_update:
 	bsr	start_race
 	movem.l	(sp)+,d0-d1
 .no_fire:
+	tst.w	crash
+	beq.s	.no_crash
+	move.w	(sp)+,d5
+	bsr	crash_update
+	clr.w	lean
+	move.w	camera_x,d0
+	ext.l	d0
+	lsl.l	#8,d0
+	move.l	d0,across
+	bra	.no_rider
+.no_crash:
 	move.w	d0,d6				; d6 = where the rider wants to lean
 	muls	#LEANS*256,d6
 	moveq	#0,d3				; the tyre turns, and the brake light shows, by changing colours
@@ -54,29 +66,29 @@ game_update:
 	move.w	(sp)+,d5
 	bra	.moved
 .move:
+	cmp.w	#GRASS_SPEED,d3
+	ble.s	.on_road
+	cmp.l	#ROAD_EDGE*256,d2
+	bgt.s	.grass
+	cmp.l	#-ROAD_EDGE*256,d2
+	bge.s	.on_road
+.grass:
+	subq.w	#1,grass_time			; the throttle is no help here
+	bgt.s	.no_slower
+	move.w	#GRASS_SLOWS,grass_time
+	subq.w	#1,d3
+.no_slower:
+	tst.w	d1
+	ble.s	.speed_done			; but the brake works
+.on_road:
 	sub.w	d1,d3				; up is faster
 	bpl.s	.not_stopped
 	moveq	#0,d3
 .not_stopped:
 	cmp.w	#MAX_SPEED,d3
-	ble.s	.not_flat_out
+	ble.s	.speed_done
 	moveq	#MAX_SPEED,d3
-.not_flat_out:
-	cmp.w	#GRASS_SPEED,d3
-	ble.s	.not_slowed
-	cmp.l	#ROAD_EDGE*256,d2
-	bgt.s	.grass
-	cmp.l	#-ROAD_EDGE*256,d2
-	bge.s	.not_slowed
-.grass:
-	subq.w	#1,d3
-	tst.w	d1
-	bpl.s	.not_slowed
-	subq.w	#1,d3				; more throttle is no help
-	cmp.w	#GRASS_SPEED,d3
-	bge.s	.not_slowed
-	moveq	#GRASS_SPEED,d3
-.not_slowed:
+.speed_done:
 	add.w	d3,d4
 
 	move.w	d3,d0				; lean a little further towards d6: the faster, the quicker
@@ -151,10 +163,12 @@ game_update:
 	neg.w	d0
 .right_side:
 	cmp.w	#ROAD_EDGE,d0
-	ble.s	.no_rider
+	ble.s	.no_bump
 	btst	#5,camera_z+1
-	beq.s	.no_rider
+	beq.s	.no_bump
 	subq.w	#1,player_y
+.no_bump:
+	bsr	crash_check
 .no_rider:
 	move.w	d4,distance
 	add.w	d4,camera_z
@@ -164,7 +178,9 @@ game_update:
 
 ; everything back to where it was when the program started, so that every race is the same. Changes d0/a0-a1
 start_race:
+	bsr	crash_reset
 	clr.w	lean
+	clr.w	grass_time
 	clr.w	camera_x
 	clr.l	across
 	clr.w	camera_z
@@ -175,10 +191,12 @@ start_race:
 
 speed:	dc.w	START_SPEED
 lean:	dc.w	0
+grass_time:	dc.w	0
 across:	dc.l	0				; camera_x, in 1/256
 rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll
 
 	include	"track.s"
+	include	"crash.s"
 
 ; the score, the speed, and the title until fire is pressed
 ; one part each time, as working out the digits takes a while

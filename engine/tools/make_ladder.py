@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """make_ladder.py builddir image.png...: prescale every master and write the tables the 68000 code draws from.
 
+image.png:W is a sheet of frames W wide: things that are only drawn at full size, as overlays (engine/src/objects.s).
+
 For each image:
   <name>.gfx   for each size, the interleaved 3-plane image and then its mask (one mask row per plane row,
                      so that a single blit draws all the planes)
 In tables.i (tables_gfx.i includes the pictures, for chip memory):
   <name>_ladder      one LADDER_ENTRY (see engine/src/engine.i) for each size, largest first
+  <name>_frames      the same for each frame of a sheet, cut down to what is in it
   depth_table        for each depth step: byte offset of the ladder entry to use, and the perspective multiplier
   palette            the 8 colours; colours 8 to 15 belong to the floor
 Each size is STEPS_PER_OCTAVE-th of a halving smaller than the last. Every image has the same number of sizes.
@@ -76,29 +79,36 @@ def ladder(master):
         k = 2 ** (-i / STEPS_PER_OCTAVE)
         yield scale(master, max(1, round(W*k)), max(1, round(H*k)))
 
+def frames(sheet, w):
+    """Each frame without its empty edges, and where the middle of the frame's lower edge is from there."""
+    for x in range(0, sheet.shape[1], w):
+        cell = sheet[:, x:x + w]; across, down = np.flatnonzero(cell.any(0)), np.flatnonzero(cell.any(1))
+        yield cell[down[0]:down[-1] + 1, across[0]:across[-1] + 1], w // 2 - int(across[0]), len(cell) - int(down[0])
+
 def main(build, *paths):
     out = ['; made by engine/tools/make_ladder.py: do not edit', '',
            'STEPS\t\tequ\t%d' % STEPS, 'Z_NEAR\t\tequ\t%d' % Z_NEAR, 'Z_GONE\t\tequ\t%d' % Z_GONE, 'Z_FAR\t\tequ\t%d' % Z_FAR,
            'Z_SHIFT\t\tequ\t%d' % Z_SHIFT, '']
     palette = None; total = 0; gfx = []
     for path in paths:
+        path, _, wide = path.partition(':')
         name = os.path.splitext(os.path.basename(path))[0]
         master, pal = load(path)
         gfx.append('%s_gfx:\tincbin\t"%s.gfx"' % (name, name))
         assert palette in (None, pal), name + ': palette differs from the other images'
         palette = pal
-        assert master.shape[0] <= 255 and master.shape[1] <= 304, name + ': too big for one blit'
+        assert master.shape[0] <= 255 and (wide or master.shape[1] <= 304), name + ': too big for one blit'
         data = b''; rows = []
-        for img in ladder(master):
+        for img, hotx, hoty in frames(master, int(wide)) if wide else ((i, i.shape[1] // 2, i.shape[0]) for i in ladder(master)):
             h, w = img.shape
             planes, mask = convert(img)
             at = len(data); data += planes + mask; words = (w + 15) // 16
             rows.append('\tdc.l\t%s_gfx+%d,%s_gfx+%d\n\tdc.w\t%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,0,0' % (
-                (name, at, name, at + len(planes), words, h, w // 2, h, words*2*PLANES, w) + solid_rect(img != 0)))
+                (name, at, name, at + len(planes), words, h, hotx, hoty, words*2*PLANES, w) + solid_rect(img != 0)))
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)
-        out += [name + '_ladder:'] + rows + ['']
+        out += [name + ('_frames:' if wide else '_ladder:')] + rows + ['']
         total += len(data)
-        print('%-6s %3dx%-3d %2d sizes %6d bytes' % (name, master.shape[1], master.shape[0], STEPS, len(data)))
+        print('%-6s %3dx%-3d %2d %s %6d bytes' % (name, master.shape[1], master.shape[0], len(rows), 'frames' if wide else 'sizes', len(data)))
     out += ['; ladder entry offset, 16384*Z_NEAR/z', 'depth_table:']
     for z in range(Z_GONE, Z_FAR, 1 << Z_SHIFT):
         step = min(STEPS - 1, max(0, round(STEPS_PER_OCTAVE * np.log2(z / Z_NEAR))))

@@ -57,6 +57,14 @@ ob_z		rs.w	1	; distance, Z_GONE to Z_FAR-1
 ob_ladder	rs.l	1	; its image
 OBJECT		rs.b	0
 
+; an image drawn over the scene, at a place on the screen
+	rsreset
+ov_entry	rs.l	1	; LADDER_ENTRY, usually from a sheet of frames; 0 for none
+ov_x		rs.w	1	; where its hot spot goes
+ov_y		rs.w	1
+OVERLAY		rs.b	0
+OVERLAYS	equ	2
+
 ; a rectangle to clear before the buffer is used again
 	rsreset
 cl_dest		rs.l	1

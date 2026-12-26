@@ -25,6 +25,7 @@ every build. GitHub builds the disks on every push, as a download.
 | drawing | `draw_image` and `start_clear` run on an emulated 68000 with a model of the blitter. 1,080 images, many hanging off the edges, compared pixel by pixel; nothing written outside the screen |
 | floor | `floor_update` runs on an emulated 68000, then the copper list is followed line by line as the display would. 783 views of the road, checkerboard and backdrop at different heights, hills and bends, every pixel and colour compared |
 | track | The racer's track has the same bends and hills however it is driven: 5 drives of 3 laps, in steps of random sizes and with stops |
+| crash | The racer's crashes: into each kind of scenery at every speed, from both sides. The right kind of crash, the same at any frame rate, and always back on the road at the end |
 | boot | Each disk is booted on an emulated 68000 with a model of the floppy drive, from DF0 and DF2: the game arrives complete at its address, its empty memory is clear, and it is told the right drive and memory |
 
 ## Adding an image
@@ -33,6 +34,8 @@ every build. GitHub builds the disks on every push, as a download.
    `assets/` if only that game uses it.
 2. Add its name to `IMAGES` in the game's `game.cfg`.
 3. Use the name in an `OBJECT_AT` line in the game's `main.s`.
+
+A sheet of frames that are only drawn at full size, as overlays, goes in `IMAGES` as `name:64`, for frames 64 wide.
 
 ## Changing the player
 

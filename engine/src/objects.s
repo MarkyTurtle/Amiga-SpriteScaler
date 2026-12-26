@@ -133,6 +133,24 @@ draw_objects:
 	move.w	(sp)+,d0
 	dbra	d0,.object
 
+	move.w	#SCREEN_H,clip_bottom
+	lea	overlays,a5
+	moveq	#OVERLAYS-1,d0
+.overlay:
+	move.w	d0,-(sp)
+	move.l	(a5)+,d2
+	movem.w	(a5)+,d0-d1
+	tst.l	d2
+	beq.s	.none
+	move.l	d2,a0
+	sub.w	le_hotx(a0),d0
+	sub.w	le_hoty(a0),d1
+	move.l	6(sp),a1
+	bsr	draw_image
+.none:
+	move.w	(sp)+,d0
+	dbra	d0,.overlay
+
 	clr.l	(a4)				; end the clear list
 	clr.l	4(a4)
 	move.l	a4,d0
