@@ -66,6 +66,6 @@ notes or samples: open it in any tracker, write something on channels 1 and 2, s
 
 - Speed as you like, with `Fxx` up to `1F`. Tempo must be 125, the usual one: a tick is one fiftieth of a second.
 - Effects 0 to 6, 9, A, B, C, D, F, E1, E2, E9, EA, EB and EC. The build names what it leaves out.
-- It has to fit in chip memory with the pictures: the racer has room for about 12K of patterns and samples together.
+- It has to fit in chip memory with the pictures: the racer has room for about 18K of patterns and samples together.
 
 The racer's other sounds are made by `games/racer/make_sounds.py`.

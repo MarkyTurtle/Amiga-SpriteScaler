@@ -2,7 +2,8 @@
 """make_ceremony.py: draw what is only seen at the start and at the finish, into assets/stages/ and assets/winner.png. Original designs.
 Run by hand when a design changes, like make_scenery.py, whose colours these use.
 
-  gantry_*, lights    over the road at the start, in the first stage's colours, and at the finish in those of the last
+  gantry_*, lights    over the road at the start, the checkpoints and the finish
+  chevron_*           the signs before a bend
   crowd, crowd2       people behind a barrier, with their arms down and up
   podium, official, trophy, parked, burst*       the ceremony, and fireworks
   winner.png          the rider without his helmet, for the hardware sprites, in a palette of his own"""
@@ -17,20 +18,25 @@ OUT = os.path.join(HERE, 'assets/stages/%s.png')
 W, H, SMALL = 48, mp.H, 0.62                    # the winner stands further away than the bike
 
 def save(name, cells, stage='finale'): sheet(OUT % name, cells, PALETTES[stage] + ['000'] * 8)
+def save_shared(name, cell): sheet(os.path.join(HERE, 'assets/%s.png' % name), [cell], PALETTES['meadow'] + ['000'] * 8)          # in memory all the time, for every stage's colours
 def letters(img, text, size, x, y, c):
     for ch in text:
         bits = np.array(list(FONT[ch]), int).reshape(7, 5).repeat(size, 0).repeat(size, 1); part = img[y:y + 7 * size, x:x + 5 * size]; part[bits > 0] = c; x += 6 * size
 
-def board(text, back, ink):
-    img = np.full((26, 96), back); img[[0, -1]] = 1; img[:, [0, -1]] = 1; img[1:3, 1:-1] = 4; img[-3:-1, 1:-1] = 4
-    letters(img, text, 2, 48 - 6 * len(text) + 1, 6, ink); return img
+def board(text, back, ink, wide=96):
+    img = np.full((26, wide), back); img[[0, -1]] = 1; img[:, [0, -1]] = 1; img[1:3, 1:-1] = 4; img[-3:-1, 1:-1] = 4
+    letters(img, text, 2, wide // 2 - 6 * len(text) + 1, 6, ink); return img
 def tile():
     y, x = np.mgrid[0:20, 0:48]; img = np.where((x // 6 + (y - 1) // 6) % 2, 4, 1); img[[0, -1]] = 1; return img
 def post():
-    """A mast of steel lattice."""
-    y, x = np.mgrid[0:152, 0:13]; img = np.zeros((152, 13), int); k = y % 14
+    """Half a mast of steel lattice: two of them stand one on the other."""
+    y, x = np.mgrid[0:77, 0:13]; img = np.zeros((77, 13), int); k = y % 14
     img[(np.abs(x - 6 - (k - 6.5) * 0.7) < 1.1) | (np.abs(x - 6 + (k - 6.5) * 0.7) < 1.1)] = 2
-    img[:, 1:3] = 4; img[:, 10:12] = 3; img[:, [0, 12]] = 1; img[:, 3] = 1; img[-6:] = 2; img[-6] = 1; return img
+    img[:, 1:3] = 4; img[:, 10:12] = 3; img[:, [0, 12]] = 1; img[:, 3] = 1; return img
+def chevron():
+    """A sign that points to the right, on two legs."""
+    img = np.zeros((38, 32), int); y, x = np.mgrid[0:38, 0:32]; img[24:, 5:8] = 3; img[24:, 24:27] = 3; img[24:, 7] = 1; img[24:, 26] = 1
+    img[0:27] = 1; img[1:26, 1:31] = 4; at = x + np.abs(y - 13) * 0.95; arrow = (at > 13) & (at < 24.5); img[2:25][arrow[2:25] & (x[2:25] > 1) & (x[2:25] < 30)] = 7; return img
 def lights(k):
     """Three lamps, k of them red; 4: all green."""
     img = np.zeros((22, 64), int); y, x = np.mgrid[0:22, 0:64]; img[1:21] = 1; img[0, 1:63] = 3; img[21, 1:63] = 2; img[1:21, [0, 63]] = 2
@@ -112,7 +118,7 @@ def draw(job):
     if kind == 'parked': return in_colours(*render(mp.bike(0, rider=False), 64, 60, 32, 58.8, scale=0.82, pitch=9, fine=4))
 
 if __name__ == '__main__':
-    save('gantry_start', [board('START', 7, 4)], 'meadow'); save('gantry_tile', [tile()], 'meadow'); save('gantry_post', [post()], 'meadow'); save('lights', [lights(k) for k in range(5)], 'meadow')
+    save('gantry_start', [board('START', 7, 4)], 'meadow'); save_shared('gantry_check', board('CHECKPOINT', 7, 4, 128)); save_shared('gantry_tile', tile()); save_shared('gantry_post', post()); save_shared('chevron_right', chevron()); save_shared('chevron_left', chevron()[:, ::-1]); save('lights', [lights(k) for k in range(5)], 'meadow')
     save('gantry_finish', [board('FINISH', 7, 6)]); save('crowd', [crowd(False)]); save('crowd2', [crowd(True)]); save('podium', [podium()])
     # (tags 13 to 15 are the parts of the bike that change colour)
     save('burst', [burst(k, (6, 7)) for k in range(5)]); save('burst2', [burst(k, (5, 6)) for k in range(5)])

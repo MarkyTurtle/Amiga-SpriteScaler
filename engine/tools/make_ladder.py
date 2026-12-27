@@ -4,6 +4,7 @@
 image.png:W is a sheet of frames W wide: things that are only drawn at full size, as overlays (engine/src/objects.s).
 image.png:W+N is a sheet of frames W wide too, each in every size and N sizes larger: the master is for a distance of 2^(-N/8) * Z_NEAR,
 so that the object goes on growing when it is that close.
+image.png@ is one image in fewer sizes, as described at SHARED: about 40% of the memory.
 
 For each image:
   <name>.gfx   for each size, the interleaved 3-plane image and then its mask (one mask row per plane row,
@@ -28,6 +29,9 @@ STEPS = STEPS_PER_OCTAVE * OCTAVES + 1
 Z_NEAR, Z_FAR, Z_SHIFT = 256, 2048, 3       # size 0 is drawn at Z_NEAR, the smallest at Z_FAR
 Z_GONE = 128                                # nearer than Z_NEAR images stay at size 0, but keep moving until here
 ENTRY_SIZE = 32
+# Something beside the road goes through its largest sizes in a moment, so several steps can share one: from the first of each pair up to the second
+SHARED = [(0, 3), (3, 6), (6, 9), (9, 12), (12, 14), (14, 16), (16, 18), (18, 20), (20, 22), (22, 24)]
+SAME = {k: a for a, b in SHARED for k in range(a, b)}
 
 def scale(src, w, h):
     """Commonest colour under each destination pixel; transparent if at least 5/8 of it is (less than that keeps thin parts
@@ -95,7 +99,7 @@ def main(build, *paths):
            'Z_SHIFT\t\tequ\t%d' % Z_SHIFT, '']
     palette = None; total = 0; gfx = []
     for path in paths:
-        path, _, wide = path.partition(':'); wide, _, near = wide.partition('+'); near = int(near or 0)
+        shares = path.endswith('@'); path, _, wide = path.rstrip('@').partition(':'); wide, _, near = wide.partition('+'); near = int(near or 0)
         name = os.path.splitext(os.path.basename(path))[0]
         master, pal = load(path)
         gfx.append('%s_gfx:\tincbin\t"%s.gfx"' % (name, name))
@@ -106,10 +110,13 @@ def main(build, *paths):
         if near: images = [(i, round(x * i.shape[1] / f.shape[1]), round(y * i.shape[0] / f.shape[0])) for f, x, y in frames(master, int(wide)) for i in ladder(f, STEPS + near)]
         elif wide: images = frames(master, int(wide))
         else: images = [(i, i.shape[1] // 2, i.shape[0]) for i in ladder(master)]
+        if shares: images = [images[SAME.get(k, k)] for k in range(len(images))]
+        drawn = {}
         for img, hotx, hoty in images:
             h, w = img.shape
-            planes, mask = convert(img)
-            at = len(data); data += planes + mask; words = (w + 15) // 16
+            planes, mask = convert(img); words = (w + 15) // 16
+            if id(img) not in drawn: drawn[id(img)] = len(data); data += planes + mask
+            at = drawn[id(img)]
             rows.append('\tdc.l\t%s_gfx+%d,%s_gfx+%d\n\tdc.w\t%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,0' % (
                 (name, at, name, at + len(planes), words, h, hotx, hoty, words*2*PLANES, w) + solid_rect(img != 0) + (near * ENTRY_SIZE,)))
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)

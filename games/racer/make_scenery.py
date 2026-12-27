@@ -245,12 +245,6 @@ def icecream():
     awning = lambda p: np.where(np.floor((p[:, 0] + 40) / 5) % 2 == 0, 7, 4)
     return [Part(box((0, 14, 2), (21, 17, 11), 0.6), 'f4e8d8', tag=lambda p: np.where((p[:, 2] < -8) & (np.abs(p[:, 0]) < 14) & (p[:, 1] > 13) & (p[:, 1] < 26), 1, np.where((p[:, 2] < -8) & (p[:, 1] < 10), 6, 0))), Part(lambda p: np.maximum(box((0, 30, -6), (23, 4.4, 9), 0.5)(p), (p[:, 1] - 33) - (p[:, 2] + 6) * 0.4), 'ffffff', tag=awning), Part(ball((3, 19, -7), 3.6), 'f0c8a0', tag=4),
             Part(rod((0, 36, 2), (0, 62, 2), 1.5, 11), 'c89048', tag=waffle), Part(ball((-6, 71, 1), 9.5), 'ff6058', tag=7), Part(ball((7, 71, 0), 9.5), 'ffe0a0', tag=6), Part(ball((0, 82, 1), 9.8), 'fff4e8', 0.2, glow=0.2), Part(ball((0, 92.5, 0), 3.0), 'f04030', tag=7)]
-def flag():
-    """The chequered flag at each side of a checkpoint."""
-    cloth = lambda p: np.where((np.floor((p[:, 0] + 8) / 5) + np.floor((p[:, 1] - 50) / 5)) % 2 == 0, 1, 4)
-    wavy = lambda p: box((5, 60, 0), (12.5, 10, 1.0), 0.4)(p - np.stack([0 * p[:, 0], 1.6 * np.sin(p[:, 0] * 0.24), 2.0 * np.sin(p[:, 0] * 0.24)], -1)) * 0.8
-    return [Part(rod((-9, -3, 0), (-9, 72, 0), 1.7, 1.5), 'd04830', 0.3), Part(ball((-9, 73, 0), 2.6), 'd04830', 0.4), Part(wavy, '808080', tag=cloth)]
-
 #        name: (stage, figure, width, height, scale)
 SCENERY = {
     'cactus': ('desert', cactus, 48, 72, 0.98), 'mesa': ('desert', spire, 64, 92, 0.98), 'sandstone': ('desert', lambda: boulder(5, 'b88860', 'dcb890'), 64, 40, 0.98), 'skull': ('desert', skull, 32, 26, 0.95),
@@ -262,7 +256,6 @@ SCENERY = {
     'penguins': ('snow', penguins, 64, 48, 0.98), 'igloo': ('snow', igloo, 64, 42, 0.98), 'pumpkin': ('twilight', pumpkin, 64, 36, 0.98), 'haunted': ('twilight', lambda: haunted(0), 80, 114, 0.98), 'haunted2': ('twilight', lambda: haunted(1), 80, 114, 0.98),
     'ghost': ('twilight', ghost, 48, 60, 0.98), 'tombs': ('twilight', tombs, 64, 42, 0.98), 'baretree': ('twilight', dead_tree, 64, 78, 0.98), 'icecream': ('beach', icecream, 64, 104, 0.98),
     'palm': ('beach', palm, 80, 100, 0.98), 'parasol': ('beach', parasol, 64, 56, 0.98), 'hut': ('beach', hut, 48, 70, 0.98), 'boards': ('beach', surfboards, 48, 64, 0.98), 'castle': ('beach', sandcastle, 64, 46, 0.98),
-    'flag': ('meadow', flag, 32, 78, 0.98),
 }
 
 FONT = dict(zip('CHEKPOINTMVRFS! A7', '''01110100011000010000100001000101110 10001100011000111111100011000110001 11111100001000011110100001000011111 10001100101010011000101001001010001
@@ -291,7 +284,7 @@ def draw(name):
     used = np.flatnonzero(img.any(0)), np.flatnonzero(img.any(1))
     if used[0][0] == 0 or used[0][-1] == w - 1 or used[1][0] == 0: print(name, 'touches the edge', used[0][[0, -1]], used[1][0])
     img = img[:used[1][-1] + 1]
-    sheet(os.path.join(HERE, 'assets/flag.png' if name == 'flag' else 'assets/stages/%s.png' % name), [img], PALETTES[stage] + ['000'] * 8); return name, img.shape
+    sheet(os.path.join(HERE, 'assets/stages/%s.png' % name), [img], PALETTES[stage] + ['000'] * 8); return name, img.shape
 
 if __name__ == '__main__':
     sheet(os.path.join(HERE, 'assets/words.png'), [words(t) for t in ('CHECKPOINT', 'TIME OVER', 'FINISH!')], PALETTES['meadow'] + ['000'] * 8)

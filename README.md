@@ -13,6 +13,10 @@ The racer's start, its six stages and the finish:
 
 ![Stages](docs/stages.png)
 
+Signs before the sharp bends, and a banner at each checkpoint:
+
+![Signs](docs/signs.png)
+
 Joystick in port 2. Racer: wait for the green lights, then left and right lean, up is faster, down brakes. Brake for the sharpest bends; reach each checkpoint before the time runs out, and leave the disk in. Shooter: fly left, right, up
 and down. Fire starts. The
 games take the whole machine: reset to leave. Both are early: there is nothing to shoot yet.

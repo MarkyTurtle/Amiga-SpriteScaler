@@ -49,7 +49,7 @@ SHADOW		equ	4				; in puff.png
 crash_check:
 	lea	objects,a0
 	lea	hit_half,a1
-	moveq	#SCENERY-1,d2
+	moveq	#HITS-1,d2
 .object:
 	move.w	ob_z(a0),d0			; does it get to the bike in this step?
 	cmp.w	#HIT_Z,d0

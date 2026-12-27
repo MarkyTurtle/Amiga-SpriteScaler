@@ -9,6 +9,7 @@
 	include	"engine.i"
 LEANS	equ	4
 SCENERY	equ	16
+HITS	equ	SCENERY
 	include	"crash.s"
 speed:		dc.w	0
 bend:		dc.w	0

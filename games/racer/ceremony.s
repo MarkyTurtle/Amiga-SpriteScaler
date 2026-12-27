@@ -5,7 +5,8 @@
 ; given the cup. Fireworks go off from the finish line on.
 ;
 ; The pictures are in the first and the last stage's sets: "extras" in make_stages.py. Everything is placed again every time, by how far there is to go to it. It uses
-; the objects after the scenery, LINE_OBJECTS of them, which are the two flags at the other checkpoints.
+; the objects after the scenery, LINE_OBJECTS of them. They are also the banners at the checkpoints, and the signs before sharp bends, which are
+; never near a line.
 
 START_LINE	equ	345				; from where the bike stands to the banner
 LIGHTS_FROM	equ	190				; the lights are seen until the banner is this near
@@ -83,8 +84,10 @@ place_line:
 	lea	objects+OBJECT*SCENERY,a0	; nothing at first
 	move.w	#Z_FAR-1,d0
 	add.w	d4,d0
+	lea	hit_half+SCENERY*2,a1
 	moveq	#LINE_OBJECTS-1,d1
 .hide:
+	move.w	#-1,(a1)+
 	clr.l	ob_ladder(a0)
 	clr.w	ob_y(a0)
 	move.w	d0,ob_z(a0)
@@ -93,7 +96,7 @@ place_line:
 	lea	objects+OBJECT*SCENERY,a0
 
 	move.w	phase,d0
-	beq	.nothing
+	beq	place_signs
 	tst.w	stage
 	bne	.not_start
 	move.l	#START_LINE,d6			; the start
@@ -102,7 +105,9 @@ place_line:
 	blt	.not_start
 	tst.w	set_loaded
 	bne	.nothing
-	lea	start_banner(pc),a2
+	move.l	#set_area+GANTRY_TEXT_0,d7
+	add.l	set_area+set_ladders,d7
+	lea	banner_parts(pc),a1
 	bsr	banner
 	bra	start_lights
 .not_start:
@@ -114,29 +119,26 @@ place_line:
 	blt	place_ceremony
 .racing:
 	cmp.l	#Z_GONE,d6
-	blt	.nothing
+	blt	place_signs
 	cmp.l	#Z_FAR-4,d6
-	bge	.nothing
+	bge	place_signs
 	cmp.w	#FINAL_STAGE,stage
-	bne	.flags
+	bne	.checkpoint
 	cmp.w	#FINAL_STAGE,set_loaded
 	bne	.nothing
-	lea	finish_banner(pc),a2
+	move.l	#set_area+GANTRY_TEXT_6,d7
+	add.l	set_area+set_ladders,d7
+	lea	banner_parts(pc),a1
 	bra	banner
-.flags:
-	add.w	d4,d6
-	move.w	#-FLAG_X,ob_x(a0)
-	move.w	d6,ob_z(a0)
-	move.l	#flag_ladder,ob_ladder(a0)
-	move.w	#FLAG_X,OBJECT+ob_x(a0)
-	move.w	d6,OBJECT+ob_z(a0)
-	move.l	#flag_ladder,OBJECT+ob_ladder(a0)
+.checkpoint:
+	move.l	#gantry_check_ladder,d7
+	lea	wide_banner_parts(pc),a1
+	bra	banner
 .nothing:
 	rts
 
-; a banner between two masts. in: d6.w = how far away, d4.w as above, a0 = objects, a2 = where its three pictures are. Changes d0-d3/a0-a1
+; a banner between two masts. in: d6.w = how far away, d4.w as above, a0 = objects, a1 = its parts, d7 = the LADDER_ENTRYs of the words. Changes d0-d3/a0-a1
 banner:
-	lea	banner_parts(pc),a1
 	moveq	#LINE_OBJECTS-1,d3
 .part:
 	move.w	(a1)+,d0
@@ -148,30 +150,115 @@ banner:
 	asr.l	#8,d0				; (NEAR)
 .spread:
 	move.w	d0,ob_x(a0)
-	move.w	(a1)+,ob_y(a0)
+	move.w	(a1)+,d0
+	cmp.w	#NEAR,d6			; the same goes for the two halves of a mast
+	bge	.apart
+	cmp.w	#2,(a1)
+	bne	.apart
+	muls	d6,d0
+	asr.l	#8,d0
+.apart:
+	move.w	d0,ob_y(a0)
 	move.w	(a1)+,d0
 	add.w	d6,d0
 	add.w	d4,d0
 	move.w	d0,ob_z(a0)
-	move.w	(a1)+,d0
-	move.l	(a2,d0.w),d1
-	add.l	set_area+set_ladders,d1
-	move.l	d1,ob_ladder(a0)
+	move.l	(a1)+,d0
+	bne	.not_words
+	move.l	d7,d0
+.not_words:
+	move.l	d0,ob_ladder(a0)
 	lea	OBJECT(a0),a0
 	dbra	d3,.part
 	rts
-; x, height, how much further away (1: the parts that fill the gap between others), which
+; x, height, how much further away (1: the parts that fill the gap between others, 2: the upper halves of the masts), picture, or 0 for the words
+PART	macro
+	dc.w	\1,\2,\3
+	dc.l	\4
+	endm
+MASTS	macro
+	PART	-150,0,3,gantry_post_ladder
+	PART	150,0,3,gantry_post_ladder
+	PART	-150,76,2,gantry_post_ladder
+	PART	150,76,2,gantry_post_ladder
+	endm
 banner_parts:
-	dc.w	-150,0,2,8
-	dc.w	150,0,2,8
-	dc.w	-120,128,1,4
-	dc.w	-72,128,1,4
-	dc.w	72,128,1,4
-	dc.w	120,128,1,4
-	dc.w	0,125,0,0
-LINE_OBJECTS	equ	(*-banner_parts)/8
-start_banner:	dc.l	set_area+GANTRY_TEXT_0,set_area+GANTRY_TILE_0,set_area+GANTRY_POST_0
-finish_banner:	dc.l	set_area+GANTRY_TEXT_6,set_area+GANTRY_TILE_6,set_area+GANTRY_POST_6
+	MASTS
+	PART	-120,128,1,gantry_tile_ladder
+	PART	-72,128,1,gantry_tile_ladder
+	PART	72,128,1,gantry_tile_ladder
+	PART	120,128,1,gantry_tile_ladder
+	PART	0,125,0,0
+LINE_OBJECTS	equ	(*-banner_parts)/10
+wide_banner_parts:
+	MASTS
+	PART	-121,128,1,gantry_tile_ladder
+	PART	-85,128,1,gantry_tile_ladder
+	PART	85,128,1,gantry_tile_ladder
+	PART	121,128,1,gantry_tile_ladder
+	PART	0,125,0,0
+
+; signs before the sharper bends, on the outside: more of them for those that cannot be taken at full speed. They are worked out from the track, and
+; stand still because it does. in: a0 = LINE_OBJECTS objects. at_section and along are from before this distance, so it is not added. Changes d0-d3/d5-d7/a0-a2
+SIGN_BEND	equ	2800
+SIGN_SPACE	equ	160
+SIGN_LAST	equ	320				; how far into the bend
+SIGN_X		equ	176
+SIGN_HALF	equ	15				; of what can be hit
+place_signs:
+	lea	hit_half+SCENERY*2,a1
+	move.l	at_section,a2
+	moveq	#0,d6
+	move.w	along,d6
+	neg.l	d6				; d6 = how far to the start of the section
+	moveq	#LINE_OBJECTS,d7		; d7 = objects left
+.section:
+	cmp.l	#Z_FAR+4*SIGN_SPACE,d6
+	bge	.done
+	tst.w	ts_length(a2)
+	beq	.done
+	move.w	ts_bend(a2),d0
+	move.w	#-SIGN_X,d2
+	move.l	#chevron_right_ladder,d3
+	tst.w	d0
+	bpl	.to_the_right
+	neg.w	d0
+	neg.w	d2
+	move.l	#chevron_left_ladder,d3
+.to_the_right:
+	cmp.w	#SIGN_BEND,d0
+	blt	.next_section
+	moveq	#3-1,d5
+	move.l	d6,d1				; the last stands where the road begins to turn
+	add.l	#SIGN_LAST-2*SIGN_SPACE,d1
+	cmp.w	#MAX_BEND,d0
+	ble	.sign
+	moveq	#5-1,d5
+	sub.l	#2*SIGN_SPACE,d1
+.sign:
+	cmp.l	#Z_GONE,d1
+	blt	.next_sign
+	cmp.l	#Z_FAR,d1
+	bge	.done
+	tst.w	d7
+	beq	.done
+	subq.w	#1,d7
+	move.w	d2,ob_x(a0)
+	move.w	d1,ob_z(a0)
+	move.l	d3,ob_ladder(a0)
+	move.w	#SIGN_HALF,(a1)+
+	lea	OBJECT(a0),a0
+.next_sign:
+	add.l	#SIGN_SPACE,d1
+	dbra	d5,.sign
+.next_section:
+	moveq	#0,d0
+	move.w	ts_length(a2),d0
+	add.l	d0,d6
+	lea	SECTION(a2),a2
+	bra	.section
+.done:
+	rts
 
 ; under the banner. in: d6.w = how far away it is. Changes d0-d1/a1
 start_lights:

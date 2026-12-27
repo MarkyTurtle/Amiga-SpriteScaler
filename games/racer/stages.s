@@ -28,7 +28,6 @@ QUIET		equ	4200				; no scenery for this long before a checkpoint,
 LEAD		equ	600				; and none of the next stage's until this far beyond it
 FADE_TIME	equ	6				; fiftieths for each step of the colours
 PICTURE_LINES	equ	8				; of the horizon, copied at a time
-FLAG_X		equ	168
 MESSAGE_TIME	equ	100
 END_TIME	equ	150
 MESSAGE_Y	equ	92
@@ -532,7 +531,7 @@ colours_here:	dc.b	0
 colours_ours:	dc.b	0
 second_half:	dc.b	0
 	even
-hit_half:	dcb.w	SCENERY,-1			; half the width of what can be hit of each object,
+hit_half:	dcb.w	HITS,-1			; half the width of what can be hit of each object,
 moves:		dcb.w	SCENERY,0			; and how far from its picture the other one is, if it has two
 move_wait:	dc.w	0
 

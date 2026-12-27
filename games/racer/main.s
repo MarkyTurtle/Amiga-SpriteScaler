@@ -4,7 +4,8 @@
 
 SCENERY		equ	13
 RIVALS		equ	8				; the most at once: see rivals.s
-FLAGS		equ	7				; what stands at the start, the checkpoints and the finish: LINE_OBJECTS in ceremony.s
+FLAGS		equ	9				; banners, and signs before bends: LINE_OBJECTS in ceremony.s
+HITS		equ	SCENERY+FLAGS			; what the bike can run into, if hit_half says so
 OBJECTS		equ	SCENERY+FLAGS+RIVALS
 NO_IMAGE_COUNT	equ	1
 SPACES		equ	16				; places for scenery along the road, not all used

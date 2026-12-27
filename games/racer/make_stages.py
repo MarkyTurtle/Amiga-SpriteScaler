@@ -16,8 +16,6 @@ import make_backdrop, make_floor as mf, make_ladder as ml, make_sprites as ms
 from make_scenery import PALETTES
 
 TRACK, SET_TRACKS, FIRST_TRACK = 5632, 15, 55
-# Images go through the largest sizes in a moment, so several steps share one: from the first of each pair up to the second
-SHARED = [(0, 3), (3, 6), (6, 9), (9, 12), (12, 14), (14, 16), (16, 18), (18, 20), (20, 22), (22, 24)]
 RESIZE = {'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
 SKY_COLOURS = 112                                # more than there can ever be lines of sky from FLOOR_FIRST
 FADE = 4
@@ -42,7 +40,7 @@ STAGES = [
     dict(palette='meadow', backdrop='alps', haze=0xbcb, sky=mf.SKY, top=(0x036, 0x047, 0x158), grass=mf.GRASS, kerb=(0xc22, 0xeee), tarmac=0x666,
          scenery=[('rock', -250), ('tree', 300), ('tree', -420), ('tower', 250), ('tree', -260), ('rock', 260), ('tower', -240), ('tree', 520), ('rock', -600), ('tree', 250), ('rock', -330), ('tree', -250), ('rock', 380)],
          scenery2=[('sheep', -260), ('windmill', 270), ('tree', -300), ('sheep', 330), ('tree', 480), ('windmill', -280), ('tree', 250), ('sheep', -420), ('tree', -250), ('sheep', 250)],
-         extras=[('GANTRY_TEXT', 'gantry_start', 'near'), ('GANTRY_TILE', 'gantry_tile', 'near'), ('GANTRY_POST', 'gantry_post', 'near'), ('LIGHTS', 'lights', 64)]),
+         extras=[('GANTRY_TEXT', 'gantry_start', 'near'), ('LIGHTS', 'lights', 64)]),
     dict(palette='desert', backdrop='mesas', haze=0xedb, sky=[(41, 0x48b), (56, 0x7ac), (70, 0xacc), (84, 0xdcb), (100, 0xedb)], top=(0x258, 0x369, 0x37a), grass=(0xdb7, 0xca6), kerb=(0xb42, 0xeed), tarmac=0x765,
          scenery=[('cactus', -240), ('sandstone', 290), ('mesa', -430), ('cactus', 250), ('skull', -225), ('mesa', 300), ('cactus', -330), ('sandstone', -250), ('cactus', 420), ('mesa', 700), ('skull', 230), ('sandstone', -520)],
          scenery2=[('cactus', -240), ('ufo', 270), ('skull', -235), ('cactus', 300), ('mesa', -380), ('cactus', 240), ('ufo', -330), ('skull', 240), ('cactus', -280), ('mesa', 480)]),
@@ -60,7 +58,7 @@ STAGES = [
          scenery2=[('hut', -245), ('hut', 250), ('icecream', -270), ('palm', 260), ('boards', -240), ('parasol', 290), ('hut', -300), ('icecream', 270), ('palm', -250), ('parasol', 420)]),
     dict(palette='finale', backdrop='sunset', haze=0xb65, sky=[(41, 0x114), (58, 0x325), (76, 0x735), (100, 0xc64)], top=(0x002, 0x013, 0x113), grass=(0xa76, 0x965), kerb=(0xc34, 0xfdb), tarmac=0x545,
          scenery=[('crowd', -240), ('crowd', 240)], scenery2=[('crowd', -240), ('crowd', 240)],
-         extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('GANTRY_TILE', 'gantry_tile', 'far'), ('GANTRY_POST', 'gantry_post', 'far'), ('PODIUM', 'podium', 'far'),
+         extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('PODIUM', 'podium', 'far'),
                  ('PARKED', 'parked', 64), ('OFFICIAL', 'official', 34), ('BURST', 'burst', 62), ('BURST2', 'burst2', 62), ('WINNER', 'winner', 'sprites')]),
 ]
 
@@ -96,9 +94,9 @@ class Pictures:
     def put(self, entry): self.entries.append(entry)
     def ladder(self, name, master, stands, how=None):
         """how: None: scenery. 'far' and 'near': see extras."""
-        before = len(self.gfx); H, W = master.shape; same = {k: a for a, b in SHARED for k in range(a, b)}; made = {}
+        before = len(self.gfx); H, W = master.shape; made = {}
         for step in range(ml.STEPS):
-            k = same.get(step, step)
+            k = ml.SAME.get(step, step)
             if how == 'near': k = min(k, 3)
             if k not in made:
                 size = 2 ** (-k / ml.STEPS_PER_OCTAVE); img = ml.scale(master, max(1, round(W * size)), max(1, round(H * size))); made[k] = self.add(img, round(stands * img.shape[1] / W), img.shape[0])

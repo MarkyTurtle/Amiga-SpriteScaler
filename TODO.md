@@ -4,7 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 600 updates in a race of 12,000, most of
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 650 updates in a race of 12,000, most of
    them in the last stages, with seven or eight rivals
 2. [ ] **Racer: balance**: the times, bends and rivals of the seven stages, by playing them
 
@@ -67,7 +67,8 @@ Kept up to date as the project goes on.
 - [x] A bend or an S in every stage that nobody gets round at full speed
 - [x] Back to the middle of the road after a crash
 - [ ] Best times. Position in the race
-- [ ] Warning signs before sharp bends, on the right side of the road
+- [x] Chevron signs before sharp bends, on the outside: three, or five where the bike has to brake
+- [x] A banner at each checkpoint
 - [ ] Recorded races: store the joystick for each fiftieth, and play it back
 
 ## Shooter

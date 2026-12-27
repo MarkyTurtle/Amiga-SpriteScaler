@@ -74,10 +74,10 @@ try:
             chips.joy = bits(left, up) << 8 | bits(right, down)
             if os.environ.get('SHOW') and frames % 50 == 0: print(frames // 50, phase, 'stage', get('stage') + 1, 'time', get('time_left') // 50, 'speed', get('speed'), 'x', x, 'crash', get('crash'), 'bend', get('bend'))
             if len(ended) % 2 and phase == 2 and get('time_left') < 500: mem.w16(label['time_left'], 3000)          # every second race goes on to the end
-            if len(ended) % 2 and phase == 2 and not rolled and get('stage') == 1 and mem.r32(label['checkpoint']) - mem.r32(label['travelled']) < 1500 and get('speed') > 35:
-                mem.w16(label['time_left'], 1); rolled = 1          # too late, just before the line: the bike rolls over it, and the race goes on
+            if len(ended) % 2 and phase == 2 and not rolled and get('stage') < 6 and mem.r32(label['checkpoint']) - mem.r32(label['travelled']) < 1200 and get('speed') > 35:
+                mem.w16(label['time_left'], 1); rolled = 1; line = get('stage')          # too late, just before a line: the bike rolls over it, and the race goes on
             if rolled == 1 and phase == 3: rolled = 2
-            if rolled == 2 and phase == 2: assert get('stage') == 2 and get('time_left') > 1000, 'no new time'; rolled = 3
+            if rolled == 2 and phase == 2: assert get('stage') == line + 1 and get('time_left') > 700, 'no new time'; rolled = 3
             if os.environ.get('ALONE'):                                 # no rivals: how long does each stage take?
                 for n in range(7): mem.w16(label['rival_numbers'] + 2 * n, 0)
                 if phase == 2 and get('stage') != last: print('stage', get('stage') + 1, 'reached after %.1f s, %d s left' % (mem.r32(label['race_time']) / 50, get('time_left') // 50)); last = get('stage')
