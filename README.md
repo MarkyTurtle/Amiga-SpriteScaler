@@ -6,17 +6,16 @@ every size of every image is made in advance, and each frame only picks sizes an
 | `games/racer` | `games/shooter` |
 |---|---|
 | ![Racer](docs/racer.png) | ![Shooter](docs/shooter.png) |
+| In the style of Pole Position and Hang-On | In the style of Space Harrier |
+| Disk: `disk/Racer.adf` | Disk: `disk/Shooter.adf` |
 
 The racer's five stages, and a checkpoint:
 
 ![Stages](docs/stages.png)
-| In the style of Pole Position and Hang-On | In the style of Space Harrier |
-| Disk: `disk/Racer.adf` | Disk: `disk/Shooter.adf` |
 
-Joystick in port 2. Racer: left and right steer, up and down change speed. Shooter: fly left, right, up
+Joystick in port 2. Racer: left and right lean, up is faster, down brakes; reach each checkpoint before the time runs out, and leave the disk in. Shooter: fly left, right, up
 and down. Fire starts. The
-games take the whole machine: reset to leave. Both are early: you can ride
-and fly, but there is nothing to race or shoot yet.
+games take the whole machine: reset to leave. Both are early: there is nothing to shoot yet.
 
 * [TODO.md](TODO.md): what is next, what has not been tested, ideas
 * [BUILDING.md](BUILDING.md): how to build, add an image or start a new game
