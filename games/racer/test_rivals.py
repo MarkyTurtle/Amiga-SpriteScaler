@@ -46,12 +46,15 @@ def drive(seed, n):
 
 mem.w16(speed, 0); one, passed = drive(1, 20000); state = one[-1]
 assert drive(1, 20000)[0] == one, 'two races were not the same'
+call(0); mem.w16(bend, 0); mem.w16(camera_x, 0); mem.w16(crash, 0)         # on a long straight they go at different speeds, some almost as fast as the player
+for t in range(3000): straight = update(44)
+paces = sorted(s for z, x, s in straight); assert paces[0] < 36 and 40 < paces[-1] < 43 and len({int(s) for s in paces}) >= 4, 'they all go at the same speed: %s' % paces
 
 rounds = 0                                      # a player who is slow, or has stopped, anywhere on the road
-for stand in range(-165, 166, 10):
+for stand in range(-145, 146, 10):
     for v in (0, 6, 12):
         call(0); mem.w16(bend, 0); mem.w16(camera_x, stand & 0xffff)
-        for i in range(count): put(i, -850 - 90 * i if i < 3 else 3000, 78 * (i % 3 - 1), 33, 0)
+        for i in range(count): put(i, -850 - 90 * i if i < 3 else 3000, 66 * (i % 3 - 1), 33, 0)
         for t in range(400):
             for z, x, s in update(v):
                 if hit_z - length <= z <= hit_z and t < 90: assert abs(x - stand) >= width, 'ran into a player who was in the way'; rounds += 1

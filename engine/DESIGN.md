@@ -156,6 +156,8 @@ The racer has 25 frames: 9 from one lean to the other, and 16 for crashes. The s
 viewpoints. The pilot always heads for the vanishing point, so he is seen from his right at the left of the screen and
 from his left at the right. That takes 117,000 bytes, and no time.
 
+The smoke from the back tyre in a sharp bend (`games/racer/smoke.s`) is two overlays, which take turns.
+
 In a crash (`games/racer/crash.s`) the rider parts from the bike. He has the sprites to himself, and the bike is an overlay, as are the
 dust and his shadow: images at one size only, drawn with the blitter over the scene (`overlays` in `engine.s`). Overlays have the
 scenery's seven colours, one of which is a red for the bike.

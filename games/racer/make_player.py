@@ -3,7 +3,7 @@
 
 assets/player.png, for the hardware sprites: nine steps of lean from left to right, then the frames of a crash (CRASH, below).
 assets/wreck.png, for the blitter, in the colours of the scenery: the motorcycle on its own, as it spins on its side and then
-as it goes end over end, eight frames of each; assets/puff.png: a cloud of dust in four frames, and a shadow; and assets/rival.png: another bike and rider, in five
+as it goes end over end, eight frames of each; assets/puff.png: a cloud of smoke or dust in four frames, and a shadow; and assets/rival.png: another bike and rider, in five
 steps of lean from left to right."""
 import json, os, sys
 from multiprocessing import Pool
@@ -138,15 +138,14 @@ def draw(job):
     return render(figure, 128, 128, 64, 100, scale=0.82 if kind == 'crash' else 0.76, pitch=14 if kind == 'crash' else 18, fine=FINE)
 
 def puffs():
-    """Dust, thinning out as it grows; and last a shadow, all in 32 x 24."""
+    """A cloud, thinning out as it grows, for tyre smoke and dust; and a shadow, all in 32 x 24."""
     rng = np.random.default_rng(3); y, x = np.mgrid[0:24, 0:32] + 0.5; out = []; hole = rng.random((24, 32))
     blobs = [(rng.uniform(-1, 1), rng.uniform(0, 1), rng.uniform(0.6, 1)) for _ in range(9)]
     for k in range(4):
-        img = np.zeros((24, 32), int); wide, high, size = 5 + 3 * k, 5 + 3.5 * k, 4.2 + 0.5 * k
-        for u, v, w in blobs:
-            d = np.hypot(x - 16 - u * wide, y - 21 + v * high) / (size * w); img[d < 1] = 3
-            img[np.hypot(x - 15 - u * wide, y - 20 + v * high + 2) / (size * w) < 0.7] = 4
-        img[hole < (0, 0.12, 0.38, 0.68)[k]] = 0; out.append(img)
+        img = np.zeros((24, 32), int); wide, high, size = 3 + 3.2 * k, 3 + 3.6 * k, 4 + 0.7 * k
+        for u, v, w in blobs: img[np.hypot(x - 16 - u * wide, y - 20 + v * high) / (size * w) < 1] = 3
+        for u, v, w in blobs: img[np.hypot(x - 15.5 - u * wide, y - 18.5 + v * high) / (size * w) < 0.92] = 4
+        img[hole < (0, 0, 0.25, 0.6)[k]] = 0; out.append(img)
     out.append(np.where(((x - 16) / 14) ** 2 + ((y - 20.5) / 3) ** 2 < 1, 1, 0)); return out
 
 if __name__ == '__main__':

@@ -19,7 +19,7 @@ QUIET		equ	4200				; no scenery for this long before a checkpoint,
 LEAD		equ	600				; and none of the next stage's until this far beyond it
 FADE_TIME	equ	6				; fiftieths for each step of the colours
 PICTURE_LINES	equ	8				; of the horizon, copied at a time
-FLAG_X		equ	188
+FLAG_X		equ	168
 MESSAGE_TIME	equ	100
 END_TIME	equ	150
 MESSAGE_Y	equ	92

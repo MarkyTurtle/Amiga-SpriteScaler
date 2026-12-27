@@ -1,6 +1,7 @@
 ; rivals.s - the other bikes
 ;
-; There are more of them in each stage: rival_numbers.
+; There are more of them in each stage: rival_numbers. Each has a pace of its own, from one that is soon caught to one that is almost as fast as
+; the player, and most of those that join later are fast.
 ;
 ; Each keeps to a lane of its own on a straight, wandering a little. In a bend they slow down, make for the inside, one behind another, and lean over. They
 ; keep out of each other's way: the one behind gives way. One that is left behind comes
@@ -12,14 +13,14 @@
 ; They are the last RIVALS of the objects. Their distances are kept here, as they can be behind the player, or too far ahead to see.
 ; test_rivals.py runs these routines on an emulated 68000.
 
-LANE		equ	78				; from the middle of one lane to the next
-WANDER		equ	18				; how far from it they go
-RIVAL_EDGE	equ	132				; they stay on the road
-INSIDE		equ	88				; from the middle of the road to the line they take in a bend,
+LANE		equ	66				; from the middle of one lane to the next
+WANDER		equ	14				; how far from it they go
+RIVAL_EDGE	equ	113				; they stay on the road
+INSIDE		equ	74				; from the middle of the road to the line they take in a bend,
 BEND_LINE	equ	900				; from this sharp on,
 BEND_DEEP	equ	2400				; and right over from this
-RIVAL_SPEED	equ	28				; the slowest, on a straight. The fastest is almost 8 more
-STAGE_GAIN	equ	192				; in 1/256
+STAGE_GAIN	equ	160				; how much faster they are in each stage, in 1/256,
+TOP_RIVAL	equ	42				; but no faster than this. The player's MAX_SPEED is 44
 RIVAL_GAINS	equ	64				; how fast they speed up and slow down, in 1/256 per fiftieth
 RIVAL_STEERS	equ	28				; sideways, in 1/16 per fiftieth
 SEEN_FROM	equ	-900				; from this far behind they look out for the player,
@@ -48,6 +49,7 @@ rv_timer	rs.w	1	; until it picks another place in its lane
 rv_push		rs.w	1	; after a touch: sideways, in 1/16 per fiftieth,
 rv_bumped	rs.w	1	; for so long
 rv_ahead	rs.w	1	; not 0 if it was in front of the player last time
+rv_pace		rs.w	1	; how good a rider: speed on a straight in the first stage, in 1/256
 RIVAL		rs.b	0
 
 ; to the start. Changes d0-d1/a0-a1
@@ -241,11 +243,16 @@ rivals_update:
 	add.w	#2300,d0
 	move.w	d0,d3
 	bsr	random
-	and.w	#$7ff,d0
-	add.w	#RIVAL_SPEED*256,d0
+	and.w	#$1ff,d0			; not always quite as fast
+	sub.w	#$100,d0
+	add.w	rv_pace(a2),d0
 	move.w	stage,d1			; a little faster in each stage
 	mulu	#STAGE_GAIN,d1
 	add.w	d1,d0
+	cmp.w	#TOP_RIVAL*256,d0
+	ble	.fast_enough
+	move.w	#TOP_RIVAL*256,d0
+.fast_enough:
 	move.w	d0,rv_base(a2)
 	move.w	d0,rv_speed(a2)
 	move.w	rv_home(a2),rv_x(a2)
@@ -452,20 +459,20 @@ rivals_touch:
 	dbra	d7,.rival
 	rts
 
-; distance, lane, speed at the start, speed later
+; distance, lane, speed at the start, pace
 RIVAL_AT	macro
 	dc.l	(\1)*256
-	dc.w	(\2)*LANE*16,(\2)*LANE*16,(\2)*LANE*16,(\3)*256,(\4)*256,60,0,0,1
+	dc.w	(\2)*LANE*16,(\2)*LANE*16,(\2)*LANE*16,(\3)*256,(\4)*256,60,0,0,1,(\4)*256
 	endm
 GRID	macro
-	RIVAL_AT	FAR_AHEAD,-1,20,33	; these join in later stages
-	RIVAL_AT	FAR_AHEAD,1,20,31
-	RIVAL_AT	FAR_AHEAD,0,20,34
-	RIVAL_AT	FAR_AHEAD,-1,20,32
-	RIVAL_AT	1100,1,20,35
+	RIVAL_AT	FAR_AHEAD,-1,20,41	; these join in later stages, the last first
+	RIVAL_AT	FAR_AHEAD,1,20,32
+	RIVAL_AT	FAR_AHEAD,0,20,40
+	RIVAL_AT	FAR_AHEAD,-1,20,35
+	RIVAL_AT	1100,1,20,38
 	RIVAL_AT	850,0,20,34
-	RIVAL_AT	620,-1,20,32
-	RIVAL_AT	420,1,20,30
+	RIVAL_AT	620,-1,20,30
+	RIVAL_AT	420,1,20,27
 	endm
 rivals_start:
 	GRID

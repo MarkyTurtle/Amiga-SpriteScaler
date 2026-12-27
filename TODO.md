@@ -4,7 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 90 updates in a race of 7,000, most of
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 150 updates in a race of 7,000, most of
    them in the last stages, with seven or eight rivals
 2. [ ] **Racer: balance**: the times, bends and rivals of the five stages, by playing them
 
@@ -42,8 +42,9 @@ Kept up to date as the project goes on.
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera
 - [x] Grand Prix bikes, a higher top speed and a narrower track
+- [x] Smoke from the back tyre in sharp bends
 - [x] Crashes into the scenery, in three degrees by speed: a knock, a slide, and over the top
-- [x] Rivals: from four in the first stage to eight in the last, taking the inside line and leaning in bends, giving way to each other, passing a slow player. A touch is a wobble, a hard hit a crash
+- [x] Rivals: from four in the first stage to eight in the last, taking the inside line and leaning in bends, giving way to each other, passing a slow player. Each has its own pace, and some are nearly as fast as the player. A touch is a wobble, a hard hit a crash
 - [ ] Rivals in more colours; race positions; rivals that fall off too
 - [x] The wheel turns
 - [x] Leaning and steering depend on the speed, and the bike stands upright when it stops

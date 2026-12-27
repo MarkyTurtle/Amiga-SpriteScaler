@@ -10,8 +10,8 @@ NO_IMAGE_COUNT	equ	1
 SPACES		equ	16				; places for scenery along the road, not all used
 MAX_SPEED	equ	44			; distance per 1/50 second
 STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
-MAX_X		equ	245				; onto the grass, as far as the nearest scenery
-ROAD_EDGE	equ	165				; the outside of the kerb: ROAD_HALF + KERB in engine/tools/make_floor.py
+MAX_X		equ	225				; onto the grass, as far as the nearest scenery
+ROAD_EDGE	equ	145				; the outside of the kerb: ROAD_HALF + KERB in engine/tools/make_floor.py
 PULL_SPEED	equ	30				; from here on the bike gains speed only half as fast
 GRASS_SPEED	equ	16				; on the grass the bike slows down to this, whatever the rider does,
 GRASS_SLOWS	equ	3				; by 1 every so many fiftieths
@@ -59,6 +59,7 @@ game_update:
 	tst.w	crash
 	beq.s	.no_crash
 	move.w	(sp)+,d5
+	bsr	smoke_reset
 	bsr	crash_update
 	clr.w	lean
 	move.w	camera_x,d0
@@ -187,6 +188,7 @@ game_update:
 	move.w	d2,camera_x
 	move.w	d3,speed
 	move.w	d7,lean
+	bsr	smoke_update
 	tst.b	playing
 	beq.s	.no_rider
 	add.w	#LEANS*256+128,d7		; the frame in the middle is upright
@@ -236,6 +238,7 @@ game_update:
 ; everything back to where it was when the program started, so that every race is the same. Changes d0/a0-a1
 start_race:
 	bsr	crash_reset
+	bsr	smoke_reset
 	clr.w	lean
 	clr.w	grass_time
 	sf	pulling
@@ -260,6 +263,7 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 
 	include	"track.s"
 	include	"crash.s"
+	include	"smoke.s"
 	include	"rivals.s"
 	include	"stages.i"
 	include	"stages.s"
