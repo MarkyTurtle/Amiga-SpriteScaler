@@ -45,9 +45,9 @@ def follow(steps):
 random.seed(1987); cases = 0; longest = {}
 for side in (1, -1):
     for half in (32, 11, 22):
-        for fast in range(1, 33):
+        for fast in range(1, 45):
             for beside in (half + 1, -half - 1): assert meet(half, beside, side, fast) == 0, 'hit something it had missed'
-            kind = meet(half, random.randint(-half, half), side, fast); assert kind == (3 if fast >= 23 else 2 if fast >= 13 else 1), 'the wrong kind of crash'
+            kind = meet(half, random.randint(-half, half), side, fast); assert kind == (3 if fast >= 31 else 2 if fast >= 18 else 1), 'the wrong kind of crash'
             state = bytes(mem.r_block(CODE, len(code))); one = follow([1] * 500)
             last = max(one); end = one[last]; assert end[1] == 0 and abs(end[2]) <= kerb and end[3] == leans // 2 and end[6:] == [0, 0], 'not back on the road'
             assert min(v[4] for v in one.values()) >= 105, 'the rider goes too high for the sprites'

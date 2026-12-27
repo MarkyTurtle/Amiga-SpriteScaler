@@ -12,7 +12,7 @@ Z_FAR		equ	2048
 HIT_Z		equ	165
 SCENERY		equ	1
 FLAGS		equ	1
-RIVALS		equ	3
+RIVALS		equ	8
 RIVAL_FRAME	equ	960
 	include	"rivals.s"
 crash_start:	move.w	#3,crash

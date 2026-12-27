@@ -4,13 +4,13 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is there; the
-   racer still misses about 10 updates in a 15-second drive, down from 92. Drawing the largest objects is what takes it over
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 90 updates in a race of 7,000, most of
+   them in the last stages, with seven or eight rivals
 2. [ ] **Racer: balance**: the times, bends and rivals of the five stages, by playing them
 
 ## Engine
 
-- [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, double buffering
+- [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
 - [x] Own boot block and loader: the whole machine is the game's, and the racer fits a 512K A500
@@ -41,8 +41,9 @@ Kept up to date as the project goes on.
 - [x] Bending, hilly road, steering, speed, scenery beside the road
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera
+- [x] Grand Prix bikes, a higher top speed and a narrower track
 - [x] Crashes into the scenery, in three degrees by speed: a knock, a slide, and over the top
-- [x] Rivals: three on the road at a time, in lanes, slowing and leaning for bends, passing a slow player. A touch is a wobble, a hard hit a crash
+- [x] Rivals: from four in the first stage to eight in the last, taking the inside line and leaning in bends, giving way to each other, passing a slow player. A touch is a wobble, a hard hit a crash
 - [ ] Rivals in more colours; race positions; rivals that fall off too
 - [x] The wheel turns
 - [x] Leaning and steering depend on the speed, and the bike stands upright when it stops
@@ -69,7 +70,7 @@ Kept up to date as the project goes on.
 - The ground is flat, by choice
 - [x] The pilot: flies, banks, and runs along the ground
 - [x] The pilot is turned towards the vanishing point, from five viewpoints
-- [ ] The same for height: seen more from below when high. About 115K is free on a 512K A500, so this needs fewer frames or compression
+- [ ] The same for height: seen more from below when high. About 75K is free on a 512K A500, so this needs fewer frames or compression
 - [ ] The craft fly: formations, and banking as they turn. For now they hang in the air
 - [ ] Shots, collisions, enemy fire
 - [x] The pilot's shadow

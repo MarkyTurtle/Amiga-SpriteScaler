@@ -107,8 +107,8 @@ def vent():
     return f
 def flag():
     """The chequered flag at each side of a checkpoint."""
-    cloth = lambda p: np.where((np.floor((p[:, 0] + 8) / 6) + np.floor((p[:, 1] - 42) / 6)) % 2 == 0, 1, 4)
-    wavy = lambda p: box((11, 57, 0), (19, 12, 1.0), 0.4)(p - np.stack([0 * p[:, 0], 1.6 * np.sin(p[:, 0] * 0.24), 2.0 * np.sin(p[:, 0] * 0.24)], -1)) * 0.8
+    cloth = lambda p: np.where((np.floor((p[:, 0] + 8) / 5) + np.floor((p[:, 1] - 50) / 5)) % 2 == 0, 1, 4)
+    wavy = lambda p: box((5, 60, 0), (12.5, 10, 1.0), 0.4)(p - np.stack([0 * p[:, 0], 1.6 * np.sin(p[:, 0] * 0.24), 2.0 * np.sin(p[:, 0] * 0.24)], -1)) * 0.8
     return [Part(rod((-9, -3, 0), (-9, 72, 0), 1.7, 1.5), 'd04830', 0.3), Part(ball((-9, 73, 0), 2.6), 'd04830', 0.4), Part(wavy, '808080', tag=cloth)]
 
 #        name: (stage, figure, width, height, scale)
@@ -117,7 +117,7 @@ SCENERY = {
     'pine': ('snow', pine, 64, 96, 0.98), 'icerock': ('snow', lambda: boulder(8, '7890b0', 'f4faff'), 64, 40, 0.98), 'cabin': ('snow', cabin, 64, 62, 0.98), 'snowman': ('snow', snowman, 32, 48, 0.94),
     'block': ('city', block, 64, 112, 0.98), 'lamp': ('city', lamp, 48, 84, 0.98), 'neon': ('city', neon, 48, 60, 0.98),
     'deadtree': ('volcano', dead_tree, 64, 78, 0.98), 'obsidian': ('volcano', lambda: spire(True), 64, 92, 0.98), 'lavarock': ('volcano', lava, 64, 40, 0.98), 'vent': ('volcano', vent, 48, 50, 0.98),
-    'flag': ('meadow', flag, 48, 76, 0.98),
+    'flag': ('meadow', flag, 32, 78, 0.98),
 }
 
 FONT = dict(zip('CHEKPOINTMVRFS! ', '''01110100011000010000100001000101110 10001100011000111111100011000110001 11111100001000011110100001000011111 10001100101010011000101001001010001

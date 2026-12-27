@@ -31,14 +31,16 @@ run_game:
 	bsr	init_objects
 	bsr	init_hud
 	bsr	display_on
-	move.w	vblank_count,last_vblank
+	bra.s	.first
 
+; every frame is on the screen for one fiftieth of a second, so that is how much further the game goes in each; and for as long
+; again as there was nothing new to show
 .frame:
-	bsr	wait_for_swap
-	move.w	vblank_count,d0
-	move.w	d0,d1
-	sub.w	last_vblank,d0
-	move.w	d1,last_vblank
+	bsr	next_buffer
+.first:
+	move.w	vblanks_late,d0
+	sub.w	d0,vblanks_late			; (one more may come in between)
+	addq.w	#1,d0
 	move.w	d0,elapsed
 	cmp.w	slowest,d0
 	ble.s	.not_slowest
@@ -62,7 +64,6 @@ run_game:
 
 	bra	.frame
 
-last_vblank:	dc.w	0
 elapsed:	dc.w	0
 slowest:	dc.w	1			; the longest since show_statistics was last called
 images_drawn:	dc.w	0
@@ -142,6 +143,7 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	section	lists,bss
 clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
 clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
+clear_list_c:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
 draw_order:	ds.l	OBJECTS
 object_starts:	ds.w	OBJECTS
 floor_seen:	ds.l	FLOOR_ROWS*2
@@ -152,15 +154,33 @@ bands_now:	ds.l	16
 hud_sprites:	ds.b	SPRITE_SIZE*HUD_SPRITES+4
 copper_a:	ds.b	COPPER_SIZE
 copper_b:	ds.b	COPPER_SIZE
+copper_c:	ds.b	COPPER_SIZE
 
 	section	images,data_c
 	include	"tables_gfx.i"
 	include	"floor_gfx.i"
 	even
 player_gfx:	incbin	"player.spr"
+	even
+
+; every frame starts with this copper list. It waits until the interrupt has chosen a screen, then goes on with that one's list
+copper_first:
+	dc.w	BPLCON0,$0200			; no planes until the pointers are loaded
+	dc.w	COLOR00,$0000
+copper_first_sprites:
+	rept	8
+	dc.w	SPR0PTH+REPTN*4,0,SPR0PTH+REPTN*4+2,0
+	endr
+	dc.w	COLOR00+34,$fff,COLOR00+36,$000,COLOR00+38,$fff	; the HUD's colours, as in hud_colours
+	dc.w	COLOR00+42,$fff,COLOR00+44,$000,COLOR00+46,$fff
+	dc.w	COLOR00+50,$fff,COLOR00+52,$000,COLOR00+54,$fff
+	dc.w	(SWITCH_LINE<<8)|1,$fffe
+	dc.w	COPJMP2,0
+	dc.w	$ffff,$fffe
 
 	section	screens,bss_c
 screen_a:	ds.b	SCREEN_SIZE
 screen_b:	ds.b	SCREEN_SIZE
+screen_c:	ds.b	SCREEN_SIZE
 
 	section	program,code

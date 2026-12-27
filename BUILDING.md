@@ -29,6 +29,7 @@ every build. GitHub builds the disks on every push, as a download.
 | rivals | The other bikes: always on the road and at a distance that can be drawn, round a slow player, the right result from every kind of touch, and the same race every time |
 | disk | Loading while a game runs: 72 loads from four drives, some with bad reads or a late drive. Everything arrives, and nothing else is touched |
 | boot | Each disk is booted on an emulated 68000 with a model of the floppy drive, from DF0 and DF2: the game arrives complete at its address, its empty memory is clear, and it is told the right drive and memory |
+| race | Two whole races are ridden from the racer's disk, on an emulated 68000 with models of the blitter, the vertical blank, the drive and the joystick. Every blit stays inside a screen that is not being shown, the blitter is never disturbed while it works, and nothing goes wrong on the way |
 
 ## Adding an image
 

@@ -61,7 +61,11 @@ Compared with one 4-plane screen, objects lose half their colours but cost a qua
 display takes about the same time, because the floor's planes are only fetched below line 41, the top of the backdrop
 at its highest. Above that the screen is an ordinary 3-plane one.
 
-There are two copper lists, one for each screen buffer, swapped in the vertical blank.
+There are three screen buffers, each with its copper list: one is shown, one is being drawn, and one is ready and waits for its turn. A
+frame that takes a little too long is then made up for by the quick ones before it. Every frame starts with a fourth, short list,
+which waits for line $1C and then goes to the one the vertical blank's interrupt has chosen, through `COP2LC`. The CPU never restarts the
+copper itself: on the original chips a write to `COPJMP1` while the blitter is working can send the blit to a wrong address, and
+that did overwrite the program once.
 
 ## The floor
 
@@ -181,8 +185,8 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 465K | 58K |
-| Shooter | 408K | 115K |
+| Racer | 506K | 17K |
+| Shooter | 448K | 75K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
 

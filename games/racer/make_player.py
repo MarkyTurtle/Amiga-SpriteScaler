@@ -3,71 +3,79 @@
 
 assets/player.png, for the hardware sprites: nine steps of lean from left to right, then the frames of a crash (CRASH, below).
 assets/wreck.png, for the blitter, in the colours of the scenery: the motorcycle on its own, as it spins on its side and then
-as it goes end over end, eight frames of each; assets/puff.png: a cloud of dust in four frames, and a shadow; and assets/rival.png: another bike and rider, leaning
-left, upright and leaning right."""
+as it goes end over end, eight frames of each; assets/puff.png: a cloud of dust in four frames, and a shadow; and assets/rival.png: another bike and rider, in five
+steps of lean from left to right."""
 import json, os, sys
 from multiprocessing import Pool
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../engine/tools'))
 from render import *
 
+LEAN_ANGLE = 41                                 # degrees, right over
+RIVAL_LEANS = (-1, -0.45, 0, 0.45, 1)
 W, H, STEPS = 48, 68, 4                         # frames 48 wide; four steps of lean each way
 SUIT, TRIM, FAIRING, STEEL, DARK, RUBBER = '2458b8', 'eceef2', 'd6301e', 'b4b8c2', '2c2f38', '2b2b2f'
 
 def tread(p):
-    """Grooves across the tyre in two shades that change places, by palette, to make it turn."""
-    a = np.arctan2(p[:, 2], p[:, 1] - 14.5); c = np.tile(colour(RUBBER), (len(p), 1)); groove = (np.floor(a * 9 / np.pi) % 2 == 0) & (np.abs(p[:, 0]) < 3.6)
-    c[groove] = colour('5a5a60'); return c
+    """A slick tyre: smooth, but worn in patches of two shades that change places, by palette, to make it turn."""
+    a = np.arctan2(p[:, 2], p[:, 1] - 14.5); c = np.tile(colour(RUBBER), (len(p), 1)); c[(np.floor(a * 7 / np.pi) % 2 == 0) & (np.abs(p[:, 0]) < 3.4)] = colour('4c4c52'); return c
 
 def grooves(p):
     a = np.arctan2(p[:, 2], p[:, 1] - 14.5)
-    return np.where(np.abs(p[:, 0]) < 2.2, np.where(np.floor(a * 9 / np.pi) % 2 == 0, 13, 14), 0)
+    return np.where(np.abs(p[:, 0]) < 3.0, np.where(np.floor(a * 7 / np.pi) % 2 == 0, 13, 14), 0)
 
 def leathers(p):
-    c = np.tile(colour(SUIT), (len(p), 1)); x = np.abs(p[:, 0])
-    c[(x < 1.5) & (p[:, 1] > 45)] = colour(TRIM); c[(x > 5.0) & (p[:, 1] > 57.5)] = colour(TRIM); c[(p[:, 1] > 48.5) & (p[:, 1] < 50.3)] = colour('16306a'); return c
+    """One-piece racing leathers: a pale panel down the back between dark seams, coloured shoulders, a belt."""
+    c = np.tile(colour(SUIT), (len(p), 1)); x = np.abs(p[:, 0]); y = p[:, 1]
+    c[(x < 3.0) & (y > 49.5)] = colour(TRIM); c[(x > 3.0) & (x < 4.2) & (y > 49.5)] = colour('16306a'); c[(x > 6.2) & (y > 54)] = colour(FAIRING); c[(y > 47.6) & (y < 49.5)] = colour('16306a'); return c
 
 def bike(lean, rider=True, foot=False):
-    """lean: -1 to 1. foot: standing still, with the right foot on the ground."""
+    """A Grand Prix machine. lean: -1 to 1. foot: standing still, with the right foot on the ground."""
     a = abs(lean); side = np.sign(lean) or 1.0; f = []
     add = lambda shape, paint, shine=0.15, tight=14, glow=0.0, turns=(), tag=0: f.append(Part(shape, paint, shine, tight, glow, turns, tag))
-    skin = lambda shape, paint=SUIT, seed=0.0: add(creased(shape, 0.28, 0.7, seed), paint, 0.22, 12)
-    # the machine
-    add(wheel((0, 14.5, 0), 10.2, 4.3, 1.02), tread, 0.12, 8, tag=grooves); add(rod((-1.2, 14.5, 0), (1.2, 14.5, 0), 6.0), STEEL, 0.5); add(wheel((0, 14, 44), 9.8, 3.6), RUBBER)
+    skin = lambda shape, paint=SUIT, seed=0.0: add(creased(shape, 0.22, 0.7, seed), paint, 0.24, 14)
+    # the wheels: a wide slick behind, a narrower one in front
+    add(wheel((0, 14.5, 0), 9.2, 5.3, 1.22), tread, 0.16, 8, tag=grooves); add(rod((-2.2, 14.5, 0), (2.2, 14.5, 0), 5.2), 'c8a040', 0.5); add(wheel((0, 14, 44), 9.6, 3.8), RUBBER)
+    add(rod((-7.6, 14.5, 0), (7.6, 14.5, 0), 1.7), DARK, 0.4)
     for s in (-1, 1):
-        add(rod((s * 6.0, 14.5, 0), (s * 5.6, 20, 20), 1.7), STEEL, 0.6, 22); add(rod((s * 5.4, 14.5, 0), (s * 6.8, 14.5, 0), 2.3), DARK, 0.4)
-        add(rod((s * 8.6, 17, 24), (s * 9.4, 24.5, -5), 2.0, 2.9), STEEL, 0.8, 26); add(rod((s * 9.4, 24.7, -5.8), (s * 9.45, 24.9, -6.8), 2.95), DARK, 0.4); add(ball((s * 9.5, 25.0, -8.2), (1.7, 1.7, 0.9)), '101014')
-        add(blend(2, box((s * 8.4, 30, 27), (3.2, 10, 11), 2.6), box((s * 7, 20, 26), (3, 6, 9), 2.4)), FAIRING, 0.5, 24)
-        add(rod((s * 8, 53, 40), (s * 15.6, 57.6, 36), 0.65), DARK); add(ball((s * 17, 58.4, 35.4), (3.3, 2.2, 1.3)), DARK, 0.3); add(ball((s * 17, 58.4, 34.6), (2.7, 1.7, 0.9)), 'a8c4dc', 0.9, 20)
-        add(rod((s * 5, 40.6, -8.0), (s * 6.2, 40.4, -8.4), 0.95), 'f0a020', 0.3)
-    add(box((0, 27.5, -4), (3.4, 5.5, 1.2), 0.8), DARK, 0.2)                                                              # mudguard
-    add(box((0, 30.6, -6.4), (3.7, 2.1, 0.6), 0.3), TRIM, 0.2)                                                           # number plate
-    add(blend(3, rod((0, 40, 16), (0, 42.2, -2), 6.4, 4.4), rod((0, 42.2, -2), (0, 43.4, -8.4), 4.2, 2.6)), lambda p: np.where((np.abs(p[:, 0]) < 1.5)[:, None], colour(TRIM), colour(FAIRING)), 0.6, 26)
-    add(box((0, 38.6, -8.6), (4.3, 1.5, 1.4), 0.7), 'ff2010', 0, glow=1.0, tag=15)                                                # brake light
-    add(blend(4, ball((0, 45, 40), (12.4, 12, 9)), ball((0, 54, 40), (8, 6, 6))), FAIRING, 0.6, 26); add(ball((0, 44, 22), (8, 6.5, 11)), FAIRING, 0.5, 24); add(ball((0, 57.6, 40), (6.6, 5.4, 4)), '7fa4c0', 0.9, 20)
+        add(blend(2, box((s * 8.0, 15.5, 4), (1.3, 2.6, 6), 0.8), rod((s * 7.6, 17, 8), (s * 5.4, 24, 22), 2.4)), STEEL, 0.7, 22)                          # swingarm
+        add(blend(3, box((s * 7.6, 31, 26), (3.4, 11, 11), 2.8), box((s * 5.6, 19, 25), (3.4, 6, 10), 2.8)), FAIRING, 0.6, 24)                           # belly and side fairing
+        add(box((s * 8.6, 33, 15.4), (2.0, 5.2, 0.9), 0.7), TRIM, 0.4)
+        add(box((s * 14.6, 44, 42), (4.6, 0.7, 3.4), 0.5), DARK, 0.4); add(box((s * 18.8, 42.6, 42), (0.6, 2.4, 3.4), 0.4), FAIRING, 0.4)                      # winglets
+        add(rod((s * 7, 47.5, 37), (s * 13.6, 48.6, 33.5), 1.1), DARK, 0.3)                                                                              # clip-on bars
+    add(rod((6.4, 20, 18), (8.6, 25, -3), 2.2, 2.9), STEEL, 0.85, 26); add(rod((8.6, 25.1, -3.8), (8.65, 25.2, -4.6), 2.7), '101014')                      # exhausts: one low,
+    add(rod((3.4, 37, 4), (3.6, 41.2, -9), 1.7, 2.1), STEEL, 0.85, 26); add(rod((3.6, 41.4, -9.8), (3.62, 41.5, -10.4), 1.7), '101014')                    # one under the seat
+    add(box((0, 29, 1), (2.6, 5.0, 3.0), 1.4), DARK, 0.3)                                                                                                 # shock absorber
+    # a short, sharp tail, high up
+    tail = lambda p: np.where((np.abs(p[:, 0]) < 1.3)[:, None], colour(TRIM), colour(FAIRING))
+    add(blend(2.5, rod((0, 43, 14), (0, 45.5, 0), 5.6, 4.6), rod((0, 45.5, 0), (0, 48.4, -11), 4.4, 1.5), box((0, 46.4, -5), (4.6, 0.9, 5), 0.8)), tail, 0.65, 26)
+    add(box((0, 45.0, -11.6), (1.9, 0.9, 0.7), 0.5), 'ff2010', 0, glow=1.0, tag=15)                                                                         # the red light
+    add(blend(4, ball((0, 42, 42), (11.6, 11, 9)), ball((0, 50.5, 42), (7.4, 5.2, 6.5))), FAIRING, 0.6, 26); add(ball((0, 45, 24), (7.6, 6.5, 11)), FAIRING, 0.5, 24); add(ball((0, 53.6, 41), (6.0, 4.2, 4)), '7fa4c0', 0.9, 20)
     if not rider: return f
-    # the rider hangs off towards the inside of the bend, that knee out, looking through the turn
-    out = side * 6.2 * a; seat = np.array([out, 46.0 - 2.6 * a, 4]); chest = seat + [side * 1.6 * a, 11.5 - 1.2 * a, 14]
-    trunk = turn(z=9 * lean, y=5 * lean, about=seat)
-    local = lambda p: leathers(p - np.array([out, -2.6 * a, 0]))
-    f.append(Part(creased(blend(4, ball(seat, (7.6, 6.0, 6.4)), rod(seat + [0, 3.5, 4], chest, 6.4, 7.9), rod(chest + [-6.2, 2.0, 1.4], chest + [6.2, 2.0, 1.4], 4.2), ball(chest + [0, 3.6, -1.6], (3.6, 3.4, 5))), 0.28, 0.7), local, 0.25, 12, 0, (trunk,)))
-    head = np.array(trunk.forward(chest + [0, 10.6, 5.0])); look = turn(y=14 * lean, z=-5 * lean, about=head)
+    # flat on the tank on a straight; in a bend far out of the seat on the inside, that knee and elbow almost on the road, looking through the turn
+    out = side * 6.0 * a; up = 8.0 if foot else 0.0; seat = np.array([out, 48.0 - 4.6 * a, 1.0]); chest = seat + [side * 1.8 * a, 8.4 - 3.0 * a + up, 15.5 - 1.5 * a - up * 0.5]
+    trunk = turn(z=13 * lean, y=9 * lean, about=seat)
+    local = lambda p: leathers(p - np.array([out, 0.6 - 4.6 * a, 0]))
+    f.append(Part(creased(blend(4, ball(seat + [0, 0.4, -1.0], (7.6, 6.2, 6.6)), rod(seat + [0, 3.0, 3], chest, 6.3, 7.7), rod(chest + [-6.4, 1.6, 1.2], chest + [6.4, 1.6, 1.2], 4.3)), 0.22, 0.7), local, 0.27, 14, 0, (trunk,)))
+    f.append(Part(blend(3, ball(chest + [0, 5.0, 0.6], (3.5, 3.6, 5.6)), ball(chest + [0, 3.4, -4.4], (2.7, 2.6, 4.6))), '1c3a7c', 0.4, 16, 0, (trunk,)))                      # the hump behind the helmet
+    head = np.array(trunk.forward(chest + [side * 0.4 * a, 8.0, 6.6])); look = turn(y=20 * lean, z=-24 * lean, about=head)
     def shell(p):
-        q = p - head; c = np.tile(colour(TRIM), (len(p), 1)); c[np.abs(q[:, 0]) < 1.3] = colour(FAIRING); c[(np.abs(np.abs(q[:, 0]) - 2.6) < 0.6) & (q[:, 1] > -2)] = colour(SUIT); c[q[:, 1] < -3.4] = colour(DARK); return c
-    add(blend(1.5, ball(head, (5.1, 5.7, 6.2)), ball(head + [0, -3.0, 0.5], (4.5, 3.2, 5.0)), ball(head + [0, 1.2, -4.0], (3.0, 2.6, 2.6))), shell, 0.6, 28, 0, (look,))
+        q = p - head; c = np.tile(colour(TRIM), (len(p), 1)); w = np.abs(q[:, 0] + 0.6 * np.sin(q[:, 1])); c[w < 1.5] = colour(FAIRING); c[(w > 2.8) & (q[:, 1] > -1.5)] = colour(SUIT); c[q[:, 1] < -3.4] = colour(DARK); return c
+    add(blend(1.5, ball(head, (5.0, 5.5, 6.3)), ball(head + [0, -3.0, 0.5], (4.4, 3.2, 5.0)), ball(head + [0, 1.0, -5.0], (3.0, 1.8, 3.2))), shell, 0.65, 28, 0, (look,))
     for s in (-1, 1):
         inner = s == side and a > 0
-        shoulder = np.array(trunk.forward(chest + [s * 7.2, 2.2, 1.6])); hand = np.array([s * 11.5, 48.5, 36.0])
-        elbow = (shoulder + hand) / 2 + [s * (4.6 - 1.5 * a * inner), -4.6 - 2.0 * a * inner, -2]
+        shoulder = np.array(trunk.forward(chest + [s * 7.4, 1.6, 1.6])); hand = np.array([s * 11.8, 48.6, 33.5])
+        elbow = (shoulder + hand) / 2 + ([s * (4.2 + 4.0 * a), -5.0 - 8.5 * a, -2] if inner else [s * (3.6 - 2.2 * a), -4.4 + 2.0 * a, -2])
         skin(blend(2, ball(shoulder, 3.9), rod(shoulder, elbow, 3.6, 2.9)), seed=1.0 + s); skin(rod(elbow, hand, 2.9, 2.2), seed=3.0 + s); add(ball(hand, (2.6, 2.4, 2.8)), DARK, 0.2)
-        hip = np.array(trunk.forward(seat + [s * 4.0, -0.6, 0.6])); peg = np.array([s * 9.0, 22.5, 9.0])
-        knee = np.array([s * (12.6 + 8.5 * a), 37 - 7.5 * a, 19.0 - 3 * a]) if inner else np.array([s * (12.0 - 2.4 * a), 38.6 + 1.6 * a, 20.5])
+        if inner and a > 0.4: add(ball(elbow + [s * 1.0, -1.0, 0], (2.3, 2.3, 2.6)), TRIM, 0.3)
+        hip = np.array(trunk.forward(seat + [s * 4.0, -0.6, 0.6])); peg = np.array([s * 9.4, 24.5, 5.0])
+        knee = np.array([s * (12.0 + 12.5 * a), 39.5 - 9.0 * a, 19.0 - 6 * a]) if inner else np.array([s * (12.0 - 2.6 * a), 40.0 + 1.0 * a, 20.0])
         if foot and s == 1: knee, peg = np.array([14.0, 28, 13]), np.array([17.0, 6.0, 6.0])
-        skin(blend(3, ball(hip + [0, 0, -1], (4.8, 4.8, 4.8)), rod(hip, knee, 4.8, 3.6)), seed=5.0 + s); add(ball(knee + [s * 1.4, -0.6, -0.4], (2.6, 3.0, 2.8)), TRIM, 0.3)
+        skin(blend(3, ball(hip + [0, 0, -1], (4.8, 4.8, 4.8)), rod(hip, knee, 4.8, 3.6)), seed=5.0 + s); add(ball(knee + [s * 1.6, -0.6, -0.4], (2.7, 3.2, 3.0)), DARK if inner else TRIM, 0.3)      # knee slider
         skin(blend(1.5, rod(knee, peg, 3.4, 2.4), ball(knee * 0.65 + peg * 0.35 + [0, 0, -1.6], (2.9, 3.6, 2.8))), seed=7.0 + s)
         add(blend(1, rod(knee * 0.42 + peg * 0.58, peg, 3.1, 2.6), rod(peg, peg + [0, -2.6, -3.0], 2.6, 2.3), rod(peg + [0, -2.0, -1], peg + [0, -1.2, 5], 2.3, 1.9)), TRIM, 0.4, 20); add(rod(peg + [0, -4.4, -4.0], peg + [0, -3.2, 5], 1.1), DARK)
     # it all leans over the line where the tyre meets the road, and turns a little into the bend
-    return [part.turned(turn(z=31 * lean, y=13 * lean)) for part in f]
+    return [part.turned(turn(z=LEAN_ANGLE * lean, y=14 * lean)) for part in f]
 
 
 def ragdoll(arms, legs, stoop=0, nod=0):
@@ -122,12 +130,12 @@ def draw(job):
     kind, k = job
     if kind == 'rival':                         # the same machine and leathers in other colours
         global SUIT, FAIRING; ours = SUIT, FAIRING; SUIT, FAIRING = 'e8603a', '4fae38'
-        try: return render(bike(k * 0.6), 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
+        try: return render(bike(k), 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
         finally: SUIT, FAIRING = ours
     if kind == 'lean': return render(bike(k / STEPS), 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
     figure = CRASH[k]() if kind == 'crash' else WRECK[k]()
     if k in ('KNOCK', 'KNOCKED', 'FOOT'): return render(figure, 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
-    return render(figure, 128, 128, 64, 100, scale=0.82, pitch=14 if kind == 'crash' else 18, fine=FINE)
+    return render(figure, 128, 128, 64, 100, scale=0.82 if kind == 'crash' else 0.76, pitch=14 if kind == 'crash' else 18, fine=FINE)
 
 def puffs():
     """Dust, thinning out as it grows; and last a shadow, all in 32 x 24."""
@@ -142,12 +150,12 @@ def puffs():
     out.append(np.where(((x - 16) / 14) ** 2 + ((y - 20.5) / 3) ** 2 < 1, 1, 0)); return out
 
 if __name__ == '__main__':
-    jobs = [('lean', k) for k in range(-STEPS, STEPS + 1)] + [('crash', k) for k in CRASH] + [('wreck', k) for k in range(16)] + [('rival', k) for k in (-1, 0, 1)]
+    jobs = [('lean', k) for k in range(-STEPS, STEPS + 1)] + [('crash', k) for k in CRASH] + [('wreck', k) for k in range(16)] + [('rival', k) for k in RIVAL_LEANS]
     with Pool() as pool: drawn = pool.map(draw, jobs, 1)
     pictures, anchors, wreck, rivals, wrong = [], [], [], [], 0
     for (kind, k), (rgb, solid, tag) in zip(jobs, drawn):
         across, down = np.flatnonzero(solid.any(0)), np.flatnonzero(solid.any(1)); wide, high = across[-1] - across[0] + 1, down[-1] - down[0] + 1
-        if kind == 'rival': rivals.append((rgb[:, 16:112], solid[:, 16:112])); assert across[0] >= 16 and across[-1] < 112; continue
+        if kind == 'rival': rivals.append((rgb, solid)); assert across[0] > 0 and across[-1] < 127; continue
         if kind == 'wreck':
             wreck.append((rgb[down[0]:down[-1] + 1], solid[down[0]:down[-1] + 1])); print(kind, k, wide, high)
             if wide > 64: wrong += 1; print('  too wide')

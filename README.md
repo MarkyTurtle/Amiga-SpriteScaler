@@ -41,5 +41,5 @@ games take the whole machine: reset to leave. Both are early: there is nothing t
 | `backdrop.s` | Mountains and clouds on the horizon |
 | `player.s` | The player's character, in hardware sprites |
 | `hud.s`, `font.i` | Text in hardware sprites |
-| `display.s`, `input.s`, `startup.s` | Double buffering, joystick, starting up |
+| `display.s`, `input.s`, `startup.s` | Triple buffering, joystick, starting up |
 | `cull.s`, `cache.s`, `compose.s`, `rotate.s` | Placeholders: each says what will go there |

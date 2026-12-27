@@ -1,6 +1,9 @@
 ; rivals.s - the other bikes
 ;
-; Each keeps to a lane of its own, wandering a little, slows down for bends, and leans into them. One that is left far behind comes
+; There are more of them in each stage: rival_numbers.
+;
+; Each keeps to a lane of its own on a straight, wandering a little. In a bend they slow down, make for the inside, one behind another, and lean over. They
+; keep out of each other's way: the one behind gives way. One that is left behind comes
 ; back as another one further ahead, so there is always someone to catch; and if the player is slow, one that is out of sight ahead
 ; comes back behind. One that is behind and faster comes past, and steers round the player to do so.
 ;
@@ -9,22 +12,30 @@
 ; They are the last RIVALS of the objects. Their distances are kept here, as they can be behind the player, or too far ahead to see.
 ; test_rivals.py runs these routines on an emulated 68000.
 
-LANE		equ	100				; from the middle of one lane to the next
-WANDER		equ	24				; how far from it they go
-RIVAL_EDGE	equ	160				; they stay on the road
-RIVAL_SPEED	equ	21				; the slowest, on a straight. The fastest is almost 8 more
-STAGE_GAIN	equ	128				; in 1/256
+LANE		equ	78				; from the middle of one lane to the next
+WANDER		equ	18				; how far from it they go
+RIVAL_EDGE	equ	132				; they stay on the road
+INSIDE		equ	88				; from the middle of the road to the line they take in a bend,
+BEND_LINE	equ	900				; from this sharp on,
+BEND_DEEP	equ	2400				; and right over from this
+RIVAL_SPEED	equ	28				; the slowest, on a straight. The fastest is almost 8 more
+STAGE_GAIN	equ	192				; in 1/256
 RIVAL_GAINS	equ	64				; how fast they speed up and slow down, in 1/256 per fiftieth
 RIVAL_STEERS	equ	28				; sideways, in 1/16 per fiftieth
 SEEN_FROM	equ	-900				; from this far behind they look out for the player,
-CLEARANCE	equ	44				; and pass at this distance
-LEFT_BEHIND	equ	-1200
+CLEARANCE	equ	44				; and pass at this distance,
+SQUEEZE		equ	24				; or this if there is no more room
+LEFT_BEHIND	equ	-1200				; for a slow player, who may be passed again,
+LEFT_FAST	equ	-400				; and for a fast one
 FAR_AHEAD	equ	3400				; they do not get further ahead than this
-SLOW_PLAYER	equ	18
+SLOW_PLAYER	equ	24
 BIKE_LENGTH	equ	60
 BIKE_WIDTH	equ	18
-HARD_HIT	equ	7				; from this difference in speed on, it is a crash
+HARD_HIT	equ	9				; from this difference in speed on, it is a crash
 BUMP_TIME	equ	16
+TOO_CLOSE	equ	80				; to each other: along the road,
+TOO_NEAR	equ	24				; and across it
+GIVE_WAY	equ	20				; sideways, in 1/16 per fiftieth
 
 	rsreset
 rv_z		rs.l	1	; distance ahead, in 1/256. Must be first
@@ -49,6 +60,7 @@ rivals_reset:
 	move.w	(a1)+,(a0)+
 	dbra	d0,.copy
 	clr.w	bump_time
+	clr.w	give_way_to
 	rts
 
 ; d0.w = a random number. Changes nothing else
@@ -60,12 +72,22 @@ random:
 	lsr.w	#3,d0				; the lowest bits are the least random
 	rts
 
-; in: d4.w = distance the player has gone this time, d5.w = in how many fiftieths. Changes d0-d3/d6-d7/a0-a3
+; in: d4.w = distance the player has gone this time, d5.w = in how many fiftieths. Changes d0-d3/d5-d7/a0-a3
 rivals_update:
 	lea	rivals(pc),a2
 	lea	objects+OBJECT*(SCENERY+FLAGS),a3
 	moveq	#RIVALS-1,d7
 .rival:
+	move.w	stage,d0
+	add.w	d0,d0
+	lea	rival_numbers(pc),a0
+	cmp.w	(a0,d0.w),d7			; not in the race yet?
+	blt	.racing
+	move.l	#FAR_AHEAD*256,(a2)
+	move.w	#1,rv_ahead(a2)
+	move.w	#FAR_AHEAD,d3
+	bra	.not_seen
+.racing:
 	moveq	#0,d0
 	move.w	d4,d0
 	lsl.l	#8,d0
@@ -77,33 +99,36 @@ rivals_update:
 	move.w	rv_speed(a2),d0
 	add.l	d0,(a2)
 
-	move.w	bend,d0				; slower in bends: by almost 5 in the sharpest
-	bpl.s	.to_the_right
+	move.w	bend,d0				; slower in bends: by almost 6 in the sharpest
+	bpl	.to_the_right
 	neg.w	d0
 .to_the_right:
 	lsr.w	#2,d0
+	move.w	d0,d1
+	lsr.w	#2,d1
+	add.w	d1,d0
 	move.w	rv_base(a2),d1
 	sub.w	d0,d1
 	move.w	rv_speed(a2),d0
 	cmp.w	d1,d0
-	beq.s	.speed_done
-	bgt.s	.slower
+	beq	.speed_done
+	bgt	.slower
 	add.w	#RIVAL_GAINS,d0
 	cmp.w	d1,d0
-	ble.s	.set_speed
+	ble	.set_speed
 	move.w	d1,d0
-	bra.s	.set_speed
+	bra	.set_speed
 .slower:
 	sub.w	#RIVAL_GAINS,d0
 	cmp.w	d1,d0
-	bge.s	.set_speed
+	bge	.set_speed
 	move.w	d1,d0
 .set_speed:
 	move.w	d0,rv_speed(a2)
 .speed_done:
 
 	tst.w	rv_bumped(a2)
-	beq.s	.steady
+	beq	.steady
 	subq.w	#1,rv_bumped(a2)
 	move.w	rv_push(a2),d0
 	add.w	rv_x(a2),d0
@@ -115,35 +140,56 @@ rivals_update:
 	move.l	(a2),d0
 	asr.l	#8,d0
 	cmp.w	#HIT_Z-BIKE_LENGTH,d0
-	bge.s	.no_player
+	bge	.no_player
 	cmp.w	#SEEN_FROM,d0
-	ble.s	.no_player
+	ble	.no_player
 	move.w	camera_x,d1
 	asl.w	#4,d1
 	move.w	rv_x(a2),d0
 	sub.w	d1,d0
-	bmi.s	.on_his_left
+	bmi	.on_his_left
 	cmp.w	#CLEARANCE*16,d0
-	bge.s	.no_player
+	bge	.no_player
 	add.w	#CLEARANCE*16,d1
 	cmp.w	#RIVAL_EDGE*16,d1
-	ble.s	.pass
-	sub.w	#CLEARANCE*32,d1
-	bra.s	.pass
+	ble	.pass
+	sub.w	#CLEARANCE*32,d1		; no room there: the other side,
+	cmp.w	#SQUEEZE*16,d0
+	blt	.pass
+	move.w	#RIVAL_EDGE*16,d1		; unless it will just do
+	bra	.pass
 .on_his_left:
 	cmp.w	#-CLEARANCE*16,d0
-	ble.s	.no_player
+	ble	.no_player
 	sub.w	#CLEARANCE*16,d1
 	cmp.w	#-RIVAL_EDGE*16,d1
-	bge.s	.pass
+	bge	.pass
 	add.w	#CLEARANCE*32,d1
+	cmp.w	#-SQUEEZE*16,d0
+	bgt	.pass
+	move.w	#-RIVAL_EDGE*16,d1
 .pass:
 	move.w	d1,rv_lane(a2)
 	move.w	#60,rv_timer(a2)
-	bra.s	.steer
+	bra	.steer
 .no_player:
+	move.w	bend,d1				; in a bend: to the inside
+	move.w	#INSIDE*16,d0
+	cmp.w	#BEND_LINE,d1
+	bgt	.inside
+	neg.w	d0
+	cmp.w	#-BEND_LINE,d1
+	bge	.straight
+.inside:
+	move.w	rv_home(a2),d1			; not all on quite the same line
+	asr.w	#2,d1
+	add.w	d1,d0
+	move.w	d0,rv_lane(a2)
+	move.w	#1,rv_timer(a2)			; and out again after it
+	bra	.steer
+.straight:
 	subq.w	#1,rv_timer(a2)
-	bgt.s	.steer
+	bgt	.steer
 	bsr	random
 	and.w	#127,d0
 	add.w	#60,d0
@@ -160,21 +206,21 @@ rivals_update:
 	move.w	rv_x(a2),d0
 	sub.w	d0,d1
 	cmp.w	#RIVAL_STEERS,d1
-	ble.s	.not_far_right
+	ble	.not_far_right
 	moveq	#RIVAL_STEERS,d1
 .not_far_right:
 	cmp.w	#-RIVAL_STEERS,d1
-	bge.s	.not_far_left
+	bge	.not_far_left
 	moveq	#-RIVAL_STEERS,d1
 .not_far_left:
 	add.w	d1,d0
 .place:
 	cmp.w	#RIVAL_EDGE*16,d0
-	ble.s	.not_right
+	ble	.not_right
 	move.w	#RIVAL_EDGE*16,d0
 .not_right:
 	cmp.w	#-RIVAL_EDGE*16,d0
-	bge.s	.not_left
+	bge	.not_left
 	move.w	#-RIVAL_EDGE*16,d0
 .not_left:
 	move.w	d0,rv_x(a2)
@@ -183,8 +229,13 @@ rivals_update:
 
 	move.l	(a2),d3
 	asr.l	#8,d3				; d3 = distance
-	cmp.w	#LEFT_BEHIND,d3
-	bgt.s	.not_lost
+	move.w	#LEFT_BEHIND,d0
+	cmp.w	#SLOW_PLAYER,speed
+	ble	.behind
+	move.w	#LEFT_FAST,d0
+.behind:
+	cmp.w	d0,d3
+	bgt	.not_lost
 	bsr	random				; the next one
 	and.w	#1023,d0
 	add.w	#2300,d0
@@ -200,13 +251,13 @@ rivals_update:
 	move.w	rv_home(a2),rv_x(a2)
 	move.w	rv_home(a2),rv_lane(a2)
 	clr.w	rv_bumped(a2)
-	bra.s	.set_distance
+	bra	.set_distance
 .not_lost:
 	cmp.w	#FAR_AHEAD,d3
-	ble.s	.distance_done
+	ble	.distance_done
 	move.w	#FAR_AHEAD,d3
 	cmp.w	#SLOW_PLAYER,speed		; if the player is slow, others come past from behind
-	bgt.s	.set_distance
+	bgt	.set_distance
 	bsr	random
 	and.w	#511,d0
 	move.w	#LEFT_BEHIND+100,d3
@@ -223,28 +274,48 @@ rivals_update:
 	asr.w	#4,d0
 	move.w	d0,ob_x(a3)
 	cmp.w	#Z_GONE,d3
-	blt.s	.not_seen
+	blt	.not_seen
 	cmp.w	#Z_FAR,d3
-	bge.s	.not_seen
-	move.l	#rival_ladder+RIVAL_FRAME,d1	; upright
-	move.w	rv_lane(a2),d0			; or leaning to where it is going,
+	bge	.not_seen
+	moveq	#2,d1				; d1 = which of five leans: upright,
+	move.w	bend,d0				; over in a bend,
+	cmp.w	#BEND_LINE,d0
+	ble	.not_right_bend
+	addq.w	#1,d1
+	cmp.w	#BEND_DEEP,d0
+	ble	.bend_done
+	addq.w	#1,d1
+	bra	.bend_done
+.not_right_bend:
+	cmp.w	#-BEND_LINE,d0
+	bge	.bend_done
+	subq.w	#1,d1
+	cmp.w	#-BEND_DEEP,d0
+	bge	.bend_done
+	subq.w	#1,d1
+.bend_done:
+	move.w	rv_lane(a2),d0			; and to where it is going
 	sub.w	rv_x(a2),d0
 	cmp.w	#6*16,d0
-	bgt.s	.lean_right
+	ble	.not_going_right
+	addq.w	#1,d1
+.not_going_right:
 	cmp.w	#-6*16,d0
-	blt.s	.lean_left
-	cmp.w	#1200,bend			; or into a bend
-	bgt.s	.lean_right
-	cmp.w	#-1200,bend
-	bge.s	.image
-.lean_left:
-	sub.l	#RIVAL_FRAME,d1
-	bra.s	.image
-.lean_right:
-	add.l	#RIVAL_FRAME,d1
-.image:
+	bge	.not_going_left
+	subq.w	#1,d1
+.not_going_left:
+	tst.w	d1
+	bpl	.not_least
+	moveq	#0,d1
+.not_least:
+	cmp.w	#4,d1
+	ble	.not_most
+	moveq	#4,d1
+.not_most:
+	mulu	#RIVAL_FRAME,d1
+	add.l	#rival_ladder,d1
 	move.l	d1,ob_ladder(a3)
-	bra.s	.set_object
+	bra	.set_object
 .not_seen:
 	clr.l	ob_ladder(a3)
 	move.w	#Z_FAR-1,d3
@@ -254,7 +325,64 @@ rivals_update:
 	lea	RIVAL(a2),a2
 	lea	OBJECT(a3),a3
 	dbra	d7,.rival
+
+; do any get in each other's way? Each is compared with one other each time, and with all of them in turn
+	move.w	give_way_to,d6
+	addq.w	#1,d6
+	cmp.w	#RIVALS,d6
+	blt	.in_turn
+	moveq	#1,d6
+.in_turn:
+	move.w	d6,give_way_to
+	moveq	#0,d5				; d5 = its number, d6 = the other's
+	lea	rivals(pc),a0
+.pair:
+	move.w	d6,d0
+	mulu	#RIVAL,d0
+	lea	rivals(pc),a1
+	add.w	d0,a1
+	move.l	(a0),d0
+	sub.l	(a1),d0
+	bpl.s	.next_pair			; it is the one behind that gives way. The other way round comes up too
+	cmp.l	#-TOO_CLOSE*256,d0
+	ble	.next_pair
+	tst.w	rv_bumped(a0)
+	bne	.next_pair
+	move.l	(a0),d0				; going round the player comes first
+	cmp.l	#HIT_Z*256,d0
+	bge	.not_passing
+	cmp.l	#SEEN_FROM*256,d0
+	bgt	.next_pair
+.not_passing:
+	move.w	rv_x(a0),d0
+	sub.w	rv_x(a1),d0
+	moveq	#GIVE_WAY,d1
+	tst.w	d0
+	bpl	.to_right
+	neg.w	d0
+	neg.w	d1
+.to_right:
+	cmp.w	#TOO_NEAR*16,d0
+	bge	.next_pair
+	move.w	d1,rv_push(a0)
+	move.w	#RIVALS-1,rv_bumped(a0)
+	move.w	rv_speed(a1),d0
+	sub.w	#128,d0
+	cmp.w	rv_speed(a0),d0
+	bge	.next_pair
+	move.w	d0,rv_speed(a0)
+.next_pair:
+	lea	RIVAL(a0),a0
+	addq.w	#1,d6
+	cmp.w	#RIVALS,d6
+	blt	.other
+	moveq	#0,d6
+.other:
+	addq.w	#1,d5
+	cmp.w	#RIVALS,d5
+	blt	.pair
 	rts
+give_way_to:	dc.w	0
 
 ; has the player touched one? Changes d0-d3/d7/a0/a2
 rivals_touch:
@@ -266,13 +394,13 @@ rivals_touch:
 	move.w	rv_ahead(a2),d2			; d2 = was it in front?
 	moveq	#0,d0
 	cmp.w	#HIT_Z,d3
-	ble.s	.level
+	ble	.level
 	moveq	#1,d0
 .level:
 	move.w	d0,rv_ahead(a2)
 	bne	.next
 	cmp.w	#HIT_Z-BIKE_LENGTH,d3
-	bge.s	.beside
+	bge	.beside
 	tst.w	d2				; right past it in one step?
 	beq	.next
 .beside:
@@ -284,7 +412,7 @@ rivals_touch:
 	asr.w	#4,d1
 	sub.w	camera_x,d1			; d1 = how far to the right it is
 	move.w	d1,d0
-	bpl.s	.right
+	bpl	.right
 	neg.w	d0
 .right:
 	cmp.w	#BIKE_WIDTH,d0
@@ -293,7 +421,7 @@ rivals_touch:
 	move.w	#48,rv_push(a2)			; it goes one way, and the player the other
 	move.w	#-3*256,bump_push
 	tst.w	d1
-	bpl.s	.pushed
+	bpl	.pushed
 	neg.w	rv_push(a2)
 	neg.w	bump_push
 .pushed:
@@ -302,20 +430,20 @@ rivals_touch:
 	move.w	rv_speed(a2),d1
 	lsr.w	#8,d1
 	tst.w	d2
-	beq.s	.wobble
+	beq	.wobble
 	sub.w	d1,d0				; from behind: how hard?
 	cmp.w	#HARD_HIT,d0
-	blt.s	.nudge
+	blt	.nudge
 	bsr	crash_start
-	bra.s	.next
+	bra	.next
 .nudge:
 	add.w	#2*256,rv_speed(a2)
 	subq.w	#2,d1
-	bpl.s	.set_speed
+	bpl	.set_speed
 	moveq	#0,d1
 .set_speed:
 	cmp.w	speed,d1
-	bge.s	.wobble
+	bge	.wobble
 	move.w	d1,speed
 .wobble:
 	move.w	#BUMP_TIME,bump_time
@@ -329,14 +457,21 @@ RIVAL_AT	macro
 	dc.l	(\1)*256
 	dc.w	(\2)*LANE*16,(\2)*LANE*16,(\2)*LANE*16,(\3)*256,(\4)*256,60,0,0,1
 	endm
+GRID	macro
+	RIVAL_AT	FAR_AHEAD,-1,20,33	; these join in later stages
+	RIVAL_AT	FAR_AHEAD,1,20,31
+	RIVAL_AT	FAR_AHEAD,0,20,34
+	RIVAL_AT	FAR_AHEAD,-1,20,32
+	RIVAL_AT	1100,1,20,35
+	RIVAL_AT	850,0,20,34
+	RIVAL_AT	620,-1,20,32
+	RIVAL_AT	420,1,20,30
+	endm
 rivals_start:
-	RIVAL_AT	420,1,16,23
-	RIVAL_AT	700,-1,16,25
-	RIVAL_AT	1000,0,16,27
+	GRID
 rivals:
-	RIVAL_AT	420,1,16,23
-	RIVAL_AT	700,-1,16,25
-	RIVAL_AT	1000,0,16,27
+	GRID
+rival_numbers:	dc.w	4,5,6,7,8			; how many in each stage
 seed:		dc.w	1985
 bump_time:	dc.w	0				; the player's wobble after a touch: how much longer,
 bump_push:	dc.w	0				; and sideways, in 1/256 per fiftieth

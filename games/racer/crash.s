@@ -15,13 +15,13 @@ CRASH_LOW	equ	1
 CRASH_MID	equ	2
 CRASH_HIGH	equ	3
 RECOVER		equ	4
-MID_SPEED	equ	13				; the least speed for each. On grass the bike soon slows to less
-HIGH_SPEED	equ	23
+MID_SPEED	equ	18				; the least speed for each. On grass the bike soon slows to less
+HIGH_SPEED	equ	31
 
 HIT_Z		equ	165				; how far away the front of the bike is
 BIKE_BEND	equ	9				; the road's bend moves things at that distance by bend / 512
 RIDER_LINE	equ	SCREEN_H-10			; the ground under the bike
-KERB_X		equ	150				; back to here after a crash
+KERB_X		equ	125				; back to here after a crash
 GRAVITY		equ	4				; heights and speeds are in 1/16 of a pixel
 WRECK_SLIDES	equ	32
 FLASH_TIME	equ	50

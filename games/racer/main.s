@@ -3,23 +3,24 @@
 ; Joystick in port 2: left and right lean, which steers when moving, up and down change speed: the brake light shows. Fire: start.
 
 SCENERY		equ	13
-RIVALS		equ	3
+RIVALS		equ	8				; the most at once: see rivals.s
 FLAGS		equ	2
 OBJECTS		equ	SCENERY+FLAGS+RIVALS
 NO_IMAGE_COUNT	equ	1
 SPACES		equ	16				; places for scenery along the road, not all used
-MAX_SPEED	equ	32			; distance per 1/50 second
+MAX_SPEED	equ	44			; distance per 1/50 second
 STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
-MAX_X		equ	270				; onto the grass, as far as the nearest scenery
-ROAD_EDGE	equ	190				; the outside of the kerb: ROAD_HALF + KERB in engine/tools/make_floor.py
-GRASS_SPEED	equ	12				; on the grass the bike slows down to this, whatever the rider does,
+MAX_X		equ	245				; onto the grass, as far as the nearest scenery
+ROAD_EDGE	equ	165				; the outside of the kerb: ROAD_HALF + KERB in engine/tools/make_floor.py
+PULL_SPEED	equ	30				; from here on the bike gains speed only half as fast
+GRASS_SPEED	equ	16				; on the grass the bike slows down to this, whatever the rider does,
 GRASS_SLOWS	equ	3				; by 1 every so many fiftieths
 LEANS		equ	4				; player.png has this many frames leaning each way
 DRAG		equ	10				; how fast the sharpest bend at full speed pushes the bike outwards. More than STEER: brake!
 MAX_BEND	equ	4800				; see track.s
-LEAN_RATE	equ	6				; how fast the rider leans over, in 1/256 of a frame of animation, times the speed
-FULL_LEAN	equ	16				; the least speed for leaning right over
-START_SPEED	equ	16
+LEAN_RATE	equ	5				; how fast the rider leans over, in 1/256 of a frame of animation, times the speed
+FULL_LEAN	equ	20				; the least speed for leaning right over
+START_SPEED	equ	20
 
 	include	"engine.s"
 
@@ -101,7 +102,14 @@ game_update:
 	tst.w	d1
 	ble.s	.speed_done			; but the brake works
 .on_road:
-	sub.w	d1,d3				; up is faster
+	tst.w	d1				; up is faster
+	bpl.s	.change_speed
+	cmp.w	#PULL_SPEED,d3
+	blt.s	.change_speed
+	not.b	pulling				; every other time
+	beq.s	.speed_done
+.change_speed:
+	sub.w	d1,d3
 	bpl.s	.not_stopped
 	moveq	#0,d3
 .not_stopped:
@@ -158,9 +166,10 @@ game_update:
 	move.w	d3,d0				; and the bend pushes outwards, by its sharpness and the square of the speed
 	mulu	d3,d0
 	muls	bend,d0
-	asr.l	#8,d0
+	asr.l	#8,d0				; (so that it fits a word)
+	asr.l	#1,d0
 	muls	#DRAG*256,d0
-	divs	#MAX_SPEED*MAX_SPEED*MAX_BEND/256,d0
+	divs	#MAX_SPEED*MAX_SPEED*MAX_BEND/512,d0
 	ext.l	d0
 	sub.l	d0,d2
 .no_drag:
@@ -229,6 +238,7 @@ start_race:
 	bsr	crash_reset
 	clr.w	lean
 	clr.w	grass_time
+	sf	pulling
 	clr.w	camera_x
 	clr.l	across
 	clr.w	camera_z
@@ -243,6 +253,8 @@ speed:	dc.w	START_SPEED
 lean:	dc.w	0
 grass_time:	dc.w	0
 slowing:	dc.w	0
+pulling:	dc.b	0
+	even
 across:	dc.l	0				; camera_x, in 1/256
 rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll
 
@@ -295,7 +307,7 @@ show_hud:
 	moveq	#7,d1
 	bsr	hud_print
 	move.w	speed,d2
-	mulu	#6,d2
+	mulu	#7,d2
 	moveq	#1,d0
 	moveq	#9,d1
 	moveq	#3,d3

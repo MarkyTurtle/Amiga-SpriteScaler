@@ -21,7 +21,9 @@ BLTBMOD		equ	$062
 BLTAMOD		equ	$064
 BLTDMOD		equ	$066
 COP1LCH		equ	$080
-COPJMP1		equ	$088
+COP2LCH		equ	$084
+COPJMP1		equ	$088			; never from the CPU while the blitter works: on the original chips that can send a blit astray
+COPJMP2		equ	$08a
 DIWSTRT		equ	$08e
 DIWSTOP		equ	$090
 DDFSTRT		equ	$092

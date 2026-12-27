@@ -112,14 +112,21 @@ clip_bottom:	dc.w	SCREEN_H		; nothing is drawn from this line down
 ; in:	a4 = the buffer's clear list, a6 = CUSTOM. Changes d0
 start_clear:
 	WAITBLIT
+	move.w	#$4000,INTENA(a6)		; no interrupts: the vertical blank's would take the last image's blit for one of these, and
+						; start one as well
 	move.l	#$01000000,BLTCON0(a6)		; D only, all zero
 	move.l	a4,clear_at
 	st	clearing
 	move.w	#$0040,INTREQ(a6)
 	move.w	#$8040,INTENA(a6)
+	bsr.s	clear_step
+	move.w	#$c000,INTENA(a6)
+	rts
 ; start the next blit, or finish. Called by the interrupt. Changes d0/a0/a6
 clear_step:
 	lea	CUSTOM,a6
+	WAITBLIT				; the interrupt is requested a moment before the last word is written, and the vertical
+						; blank's may be looking just then
 	move.l	clear_at(pc),a0
 	move.l	(a0)+,BLTDPTH(a6)
 	move.w	(a0)+,BLTDMOD(a6)

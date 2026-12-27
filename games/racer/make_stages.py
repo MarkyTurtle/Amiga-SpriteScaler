@@ -15,7 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import make_backdrop, make_floor as mf, make_ladder as ml
 from make_scenery import PALETTES
 
-TRACK, SET_TRACKS, FIRST_TRACK = 5632, 16, 80
+TRACK, SET_TRACKS, FIRST_TRACK = 5632, 15, 80
+RESIZE = {'rock': 0.67, 'tree': 0.93, 'obsidian': 0.93, 'deadtree': 0.93}       # to make it all fit
 SKY_COLOURS = 112                                # more than there can ever be lines of sky from FLOOR_FIRST
 FADE = 4
 
@@ -24,7 +25,10 @@ IMAGES = {'tree': (11, None), 'tower': (22, None), 'rock': (28, None), 'cactus':
           'pine': (13, None), 'icerock': (30, None), 'cabin': (31, None), 'snowman': (13, None), 'block': (32, None), 'lamp': (9, 12), 'neon': (22, None),
           'deadtree': (12, None), 'obsidian': (25, None), 'lavarock': (30, None), 'vent': (17, None)}
 
-# scenery: what comes along, one after another and then again from the first: (image, x). The road ends at 190
+# scenery: what comes along, one after another and then again from the first: (image, x). The road ends at
+# ROAD_EDGE; x is for one that ends at 190, and all of it is moved in to suit
+ROAD_EDGE = mf.ROAD_HALF + mf.KERB
+def beside(x): return x - (190 - ROAD_EDGE) * (1 if x > 0 else -1)
 STAGES = [
     dict(palette='meadow', backdrop='alps', haze=0xbcb, sky=mf.SKY, top=(0x036, 0x047, 0x158), grass=mf.GRASS, kerb=(0xc22, 0xeee), tarmac=0x666,
          scenery=[('rock', -250), ('tree', 300), ('tree', -420), ('tower', 250), ('tree', -260), ('rock', 260), ('tower', -240), ('tree', 520), ('rock', -600), ('tree', 250), ('rock', -330), ('tree', -250), ('rock', 380)]),
@@ -57,7 +61,7 @@ def steps(old, new):
 
 def image(name):
     path = os.path.join(HERE, 'assets/stages/%s.png' % name); path = path if os.path.exists(path) else os.path.join(HERE, '../../assets/%s.png' % name)
-    master, _ = ml.load(path); master = ml.scale(master, 64, round(master.shape[0] * 64 / master.shape[1])) if name == 'rock' else master
+    master, _ = ml.load(path); k = RESIZE.get(name, 1); master = ml.scale(master, *(round(n * k) for n in master.shape[::-1]))
     across = np.flatnonzero(master.any(0)); hot = IMAGES[name][1]                    # without its empty edges
     return master[:, across[0]:across[-1] + 1], (master.shape[1] // 2 if hot is None else hot) - across[0]
 
@@ -69,7 +73,7 @@ def main(build):
         picture, new = looks[n]; old = looks[n - 1][1]
         early = b''.join(c.astype('>u2').tobytes() for c in steps(old, new)) + b''.join(mf.pack(row, 2) for row in picture)
         used = list(dict.fromkeys(i for i, _ in stage['scenery']))
-        pattern = b''.join(struct.pack('>3hH', x, IMAGES[i][0], used.index(i), 0) for i, x in stage['scenery']) + struct.pack('>3hH', 0, 0, -1, 0)
+        pattern = b''.join(struct.pack('>3hH', beside(x), IMAGES[i][0], used.index(i), 0) for i, x in stage['scenery']) + struct.pack('>3hH', 0, 0, -1, 0)
         at_entries = at_rest + len(pattern); gfx = b''; entries = b''; at_gfx = at_entries + len(used) * ml.STEPS * ml.ENTRY_SIZE; parts = []
         for i in used:
             master, stands = image(i); assert master.shape[1] <= 304; before = len(gfx)

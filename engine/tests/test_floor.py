@@ -68,7 +68,7 @@ def main(binary, backdrop):
     # the lists are kept from one view to the next, as in a game
     art = np.array([[mf.road_row(i, o) for o in (0, 1)] for i in range(mf.ROWS)])
     # the picture itself, against numbers written here: grass, kerb, tarmac, lane line, tarmac... at the scale of 1
-    edges = [0, 322, 342, 451, 458, 565, 572, 681, 701, 1024]
+    edges = [0, 348, 368, 461, 468, 556, 563, 656, 676, 1024]
     for odd, values in ((0, (0, 1, 2, 3, 2, 3, 2, 1, 0)), (1, (0, 3, 2, 2, 2, 2, 2, 3, 0))):
         for a, b, v in zip(edges, edges[1:], values):
             assert (art[89, odd, a + 2:b - 2] == v).all(), 'the road is not the right shape'

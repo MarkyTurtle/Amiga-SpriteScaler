@@ -1,20 +1,26 @@
-; display.s - the copper list, double buffering and the vertical blank interrupt
+; display.s - the copper list, the screen buffers and the vertical blank interrupt
+;
+; There are three buffers, each with its copper list: one on the screen, one being drawn, and one that is ready and waits for its
+; turn. So a frame that takes a little too long does not matter if those before it were quick. They are used in turn. Each is shown
+; for one fiftieth of a second, or longer if the next is not ready: vblanks_late counts those.
+
+SWITCH_LINE	equ	$1c
 
 ; in: a6 = CUSTOM
 display_on:
-	lea	buffer_a,a0
-	lea	front_buffer,a1
-	moveq	#6-1,d0
-.buffers:
-	move.l	(a0)+,(a1)+
-	dbra	d0,.buffers
+	movem.l	buffer_a,d0-d5			; the first is shown, the second will be drawn first
+	move.l	d2,front_copper
+	movem.l	d3-d5,back_buffer
 	move.l	#screen_a,d2
 	lea	copper_a,a1
 	bsr	build_copper
 	move.l	#screen_b,d2
 	lea	copper_b,a1
 	bsr	build_copper
-	bsr	update_floor			; both lists need a floor before they are shown
+	move.l	#screen_c,d2
+	lea	copper_c,a1
+	bsr	build_copper
+	bsr	update_floor			; the lists need a floor before they are shown
 	move.l	front_copper,a1
 	bsr	update_floor_list
 	bsr	update_player
@@ -45,7 +51,9 @@ display_on:
 	move.w	#SCREEN_MOD,BPL1MOD(a6)
 
 	move.l	#vblank_irq,$6c.w
-	move.l	front_copper,COP1LCH(a6)
+	bsr	build_first_copper
+	move.l	front_copper,COP2LCH(a6)
+	move.l	#copper_first,COP1LCH(a6)
 	move.w	d0,COPJMP1(a6)
 	move.w	#$7fff,DMACON(a6)
 	move.w	#$87e0,DMACON(a6)		; bitplanes, sprites, copper, blitter; the blitter goes before the CPU
@@ -65,42 +73,67 @@ update_floor_list:
 	move.l	(sp)+,a1
 	bra	set_floor_pointers
 
-; the floor's, sky's or backdrop's tables have new colours, or are others: both copper lists need all of them again. Changes a0
+; the floor's, sky's or backdrop's tables have new colours, or are others: all the copper lists need all of them again. Changes a0
 colours_changed:
 	lea	copper_a+(copper_head_end-copper_head),a0
 	bsr.s	.all
 	lea	copper_b+(copper_head_end-copper_head),a0
+	bsr.s	.all
+	lea	copper_c+(copper_head_end-copper_head),a0
 .all:
 	move.w	#FLOOR_LINES,COLOURS_WRONG(a0)
 	clr.w	SKY_LINES(a0)
 	clr.w	BACKDROP_AT(a0)
 	rts
 
-; the three colours at the top of the sky. a0 = them. Changes d0/a0-a2
+; the three colours at the top of the sky. a0 = them. Changes d0/a0-a3
 set_top_colours:
 	lea	copper_a+(ch_top-copper_head+6),a1
 	lea	copper_b+(ch_top-copper_head+6),a2
+	lea	copper_c+(ch_top-copper_head+6),a3
 	moveq	#3-1,d0
 .band:
 	move.w	(a0),(a1)
-	move.w	(a0)+,(a2)
+	move.w	(a0),(a2)
+	move.w	(a0)+,(a3)
+	addq.l	#8,a3
 	addq.l	#8,a1
 	addq.l	#8,a2
 	dbra	d0,.band
 	rts
 
-; show the back buffer from the next vertical blank. The blitter must have finished
+; the back buffer is ready to be shown when its turn comes. The blitter must have finished
 show_back_buffer:
-	st	swap_wanted
+	addq.w	#1,buffers_ready
 	rts
 
-; wait until the buffers have changed places
-wait_for_swap:
-	tst.b	swap_wanted
-	bne.s	wait_for_swap
+; get the next back buffer: wait until one is free, if there are two that have not been shown yet. Changes d0-d2/a0
+next_buffer:
+	cmp.w	#2,buffers_ready
+	bge.s	next_buffer
+	move.w	back_number,d0
+	bsr.s	after_buffer
+	move.w	d0,back_number
+	movem.l	(a0),d0-d2
+	movem.l	d0-d2,back_buffer
 	rts
 
-; level 3: the vertical blank, and the blitter while it is clearing. Every copper list waits for line $1c before it does anything, so there is time to change to the other one
+; d0.w = the number, * 12, of the buffer after d0. out: a0 = its entry
+after_buffer:
+	add.w	#12,d0
+	cmp.w	#3*12,d0
+	blt.s	.same_round
+	moveq	#0,d0
+.same_round:
+	lea	buffer_a(pc,d0.w),a0
+	rts
+buffer_a:	dc.l	screen_a,clear_list_a,copper_a
+buffer_b:	dc.l	screen_b,clear_list_b,copper_b
+buffer_c:	dc.l	screen_c,clear_list_c,copper_c
+
+; level 3: the vertical blank, and the blitter while it is clearing. The copper starts every frame with copper_first, which
+; waits for SWITCH_LINE and then goes to the list in COP2LC. So there is time to choose one, and the CPU never has to restart the copper. Doing that
+; while the blitter is working can send its blit to a wrong address
 vblank_irq:
 	movem.l	d0-d5/a0/a6,-(sp)
 	btst	#6,CUSTOM+INTREQR+1		; a blit has finished,
@@ -115,29 +148,30 @@ vblank_irq:
 	move.w	#$0020,CUSTOM+INTREQ
 	move.w	#$0020,CUSTOM+INTREQ		; twice, for a fast processor
 	addq.w	#1,vblank_count
-	tst.b	swap_wanted
-	beq.s	.done
-	movem.l	front_buffer,d0-d5
-	exg	d0,d3
-	exg	d1,d4
-	exg	d2,d5
-	movem.l	d0-d5,front_buffer
-	move.l	d2,CUSTOM+COP1LCH
-	move.w	d0,CUSTOM+COPJMP1
-	sf	swap_wanted
+	tst.w	buffers_ready
+	beq.s	.late
+	move.l	CUSTOM+VPOSR,d0			; a big blit can hold the CPU up for longer than that: next time, then
+	and.l	#$1ff00,d0
+	cmp.l	#(SWITCH_LINE-1)<<8,d0
+	bcc.s	.late
+	subq.w	#1,buffers_ready
+	move.w	front_number,d0
+	bsr	after_buffer
+	move.w	d0,front_number
+	move.l	8(a0),CUSTOM+COP2LCH
+	bra.s	.done
+.late:
+	addq.w	#1,vblanks_late
 .done:
 	movem.l	(sp)+,d0-d5/a0/a6
 	rte
 
-; these six must stay together and in this order
-front_buffer:	dc.l	0
-front_clear:	dc.l	0
-front_copper:	dc.l	0
-back_buffer:	dc.l	0
+front_copper:	dc.l	0				; only while starting
+back_buffer:	dc.l	0				; these three must stay together and in this order
 back_clear:	dc.l	0
 back_copper:	dc.l	0
-buffer_a:	dc.l	screen_a,clear_list_a,copper_a
-buffer_b:	dc.l	screen_b,clear_list_b,copper_b
+front_number:	dc.w	0				; in the table above, * 12
+back_number:	dc.w	12
+buffers_ready:	dc.w	0				; drawn, but not shown yet
+vblanks_late:	dc.w	0				; when there was nothing new to show
 vblank_count:	dc.w	0
-swap_wanted:	dc.b	0
-	even

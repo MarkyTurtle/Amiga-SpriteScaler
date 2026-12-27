@@ -1,4 +1,4 @@
-; copper.s - building the two copper lists, one for each screen buffer
+; copper.s - building the copper lists: a short one that always comes first, and one for each screen buffer
 ;
 ; Top:        3 planes, the front playfield only.
 ; Below that: from FLOOR_FIRST, dual playfield. Planes 1, 3, 5 are the front (objects); planes 2 and 4 are the floor.
@@ -15,6 +15,24 @@ POINTER	macro
 	swap	d0
 	move.w	d0,\1+2(a1)
 	endm
+
+; the HUD's sprites into the list that always comes first. Changes d0-d2/a0
+build_first_copper:
+	move.l	#hud_sprites,d2
+	lea	copper_first_sprites,a0
+	moveq	#8-1,d1
+.sprite:
+	move.l	d2,d0
+	move.w	d0,6(a0)
+	swap	d0
+	move.w	d0,2(a0)
+	addq.l	#8,a0
+	cmp.w	#8-HUD_SPRITES,d1		; the last two share an empty one
+	blt.s	.empty
+	add.l	#SPRITE_SIZE,d2
+.empty:
+	dbra	d1,.sprite
+	rts
 
 ; in: d2 = screen buffer, a1 = where to build. Changes d0-d2/a0/a2
 build_copper:
@@ -39,21 +57,6 @@ build_copper:
 	move.l	d2,d0
 	add.l	#SCREEN_ROW*FLOOR_FIRST,d0
 	POINTER	ch_front3-copper_head
-
-	move.l	#hud_sprites,d2
-	lea	ch_sprites-copper_head(a1),a0
-	moveq	#8-1,d1
-.sprite:
-	move.l	d2,d0
-	move.w	d0,6(a0)
-	swap	d0
-	move.w	d0,2(a0)
-	addq.l	#8,a0
-	cmp.w	#8-HUD_SPRITES,d1		; the last two share an empty one
-	blt.s	.empty
-	add.l	#SPRITE_SIZE,d2
-.empty:
-	dbra	d1,.sprite
 
 	move.w	#(((FLOOR_TOP-1)&255)<<8)|$df,d1
 	move.w	#FLOOR_LINES-1,d0
@@ -98,16 +101,6 @@ BAND	macro
 	endm
 
 copper_head:
-	dc.w	BPLCON0,$0200			; no planes until the pointers are loaded
-	dc.w	COLOR00,$0000
-ch_sprites:
-	rept	8
-	dc.w	SPR0PTH+REPTN*4,0,SPR0PTH+REPTN*4+2,0
-	endr
-	dc.w	COLOR00+34,$fff,COLOR00+36,$000,COLOR00+38,$fff	; the HUD's colours, as in hud_colours
-	dc.w	COLOR00+42,$fff,COLOR00+44,$000,COLOR00+46,$fff
-	dc.w	COLOR00+50,$fff,COLOR00+52,$000,COLOR00+54,$fff
-	dc.w	$1c01,$fffe			; the interrupt has switched lists by now
 ch_sky1:	PTR	BPL1PTH
 ch_sky2:	PTR	BPL2PTH
 ch_sky3:	PTR	BPL3PTH
