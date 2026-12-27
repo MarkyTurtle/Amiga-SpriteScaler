@@ -29,7 +29,7 @@ def update(v, ticks=1):
     mem.w16(speed, v); call(4, D4=v * ticks, D5=ticks); out = []
     for i in range(count):
         z, x, s = where(i); ob = struct.unpack('>hhhL', bytes(mem.r_block(objects + i * osize, 10))); left = ob[2] - v * ticks
-        assert abs(x) <= edge and behind <= z <= ahead + 1 and 10 < s < 44, 'a rival is off the road'
+        assert abs(x) <= edge and behind <= z <= ahead + 1 and 0 <= s < 44, 'a rival is off the road'
         assert gone <= left < far, 'at a distance that cannot be drawn'
         if gone <= z < far: assert left == int(z // 1) and (ob[3] - ladder) in [k * frame for k in range(5)], 'shown in the wrong place'
         else: assert ob[3] == 0, 'shown when out of sight'

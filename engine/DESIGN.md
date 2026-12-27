@@ -61,6 +61,9 @@ Compared with one 4-plane screen, objects lose half their colours but cost a qua
 display takes about the same time, because the floor's planes are only fetched below line 41, the top of the backdrop
 at its highest. Above that the screen is an ordinary 3-plane one.
 
+A game may put a road's horizon and camera somewhere else, with `HORIZON` and `ROAD_HEIGHT` in its `game.cfg`. The racer's are lower
+than the usual ones, for a view from behind the bike. A lower horizon also makes the road's bitmap shorter, and its sums quicker.
+
 There are three screen buffers, each with its copper list: one is shown, one is being drawn, and one is ready and waits for its turn. A
 frame that takes a little too long is then made up for by the quick ones before it. Every frame starts with a fourth, short list,
 which waits for line $1C and then goes to the one the vertical blank's interrupt has chosen, through `COP2LC`. The CPU never restarts the
@@ -187,7 +190,7 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 506K | 17K |
+| Racer | 499K | 24K |
 | Shooter | 448K | 75K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
@@ -200,7 +203,12 @@ Loading takes about 20 seconds for the racer, and longer for the shooter: the by
 
 ## Loading during the game (`disk.s`)
 
-The racer has five stages, each with up to 90K of colours, horizon and scenery, and memory for one. The next is loaded over the last around the
+A set holds more than it seems to. Something beside the road goes through its largest sizes in a few frames, so there two or three steps share
+one image, which halves the memory. That makes room for two lots of scenery in each stage, which change over half way without
+loading anything, and for second pictures of what moves: windmill sails, casino lamps, cheering people. The first set also has the start banner and
+lights, and the last the finish banner, podium, cup and fireworks (`games/racer/ceremony.s`), and frames for the player's sprites.
+
+The racer has six stages and a finish, each with up to 84K of colours, horizon and scenery, and memory for one. The next is loaded over the last around the
 checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
 without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
 draw. It takes about five seconds. The bike never waits: until everything has arrived there is just nothing beside the road.

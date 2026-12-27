@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """play_race.py disk.adf racer.hunks main.lst [races]: ride whole races on an emulated 68000, with models of the blitter, the vertical blank, the
-disk and the joystick.
+disk, the sound channels and the joystick.
 
 Every blit must stay inside a screen that is not being shown, and none may start while another is running. There must be no
 exception, nor may anything be written over the program. The interrupts come at random moments. The rider keeps to the road as well as
-he can, which does not save him from the rivals."""
+he can, which does not save him from the rivals. In every second race he is given more time, so that he gets to the end, and the cup."""
 import os, random, re, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '../../engine/tests'), os.path.join(HERE, '../../engine/tools')]
 import machine68k as mk
@@ -17,7 +17,7 @@ adf, hunks = (open(p, 'rb').read() for p in sys.argv[1:3]); races = int(sys.argv
 address = struct.unpack_from('>L', adf, 0x408)[0]; image, places, bss, size = link(hunks, address)
 kinds = [h[0] for h in read_hunks(hunks)]; order = [i for i, k in enumerate(kinds) if k != BSS] + [i for i, k in enumerate(kinds) if k == BSS]
 start = {i: places[n][1] for n, i in enumerate(order)}
-label = {name: start[int(h, 16)] + int(at, 16) for h, at, name in re.findall(r'^([0-9A-F]{2}):([0-9A-F]{8})[^\n:]*:[^\n:]*?\s(\w+):', open(sys.argv[3]).read(), re.M)}
+label = {name: start[int(h, 16)] + int(at, 16) for h, at, name in re.findall(r'^([0-9A-F]{2}):([0-9A-F]{8})[^\n:]*: (\w+):', open(sys.argv[3]).read(), re.M)}
 def at(pc): name = max((a, n) for n, a in label.items() if a <= pc); return '%s+$%x' % (name[1], pc - name[0])
 
 m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem, R = m.cpu, m.mem, mk.Register
@@ -27,7 +27,7 @@ for v in range(2, 64): mem.w32(v * 4, 0x300)
 class Chips(Drive):
     """The custom chips, as far as the game uses them."""
     def __init__(self):
-        super().__init__(mem, adf, 0, 5); self.regs = {}; self.requests = self.enabled = 0; self.now = self.busy = 0; self.joy = 0; self.fire = False; self.shown = None; self.blits = 0; self.running = False
+        super().__init__(mem, adf, 0, 5); self.regs = {}; self.requests = self.enabled = 0; self.now = self.busy = 0; self.joy = 0; self.fire = False; self.shown = None; self.blits = 0; self.running = False; self.sound = [{6: 0, 8: 0} for _ in range(4)]; self.heard = set()
     def finish(self):
         if self.running and self.now >= self.busy: self.running = False; self.requests |= 0x40
     def r16(self, a):
@@ -39,6 +39,7 @@ class Chips(Drive):
     def w16(self, a, v):
         r = a & 0x1fe; self.regs[r] = v; self.finish()
         assert not (self.running and 0x40 <= r < 0x76 and r != 0x58), 'register $%x of the blitter written while it was running' % r
+        if 0xa0 <= r < 0xe0 and r & 15 in (6, 8): self.sound[(r >> 4) - 10][r & 15] = v; self.heard.add((get('phase') if 'phase' in label else 0, (r >> 4) - 10, self.sound[(r >> 4) - 10][6])) if self.sound[(r >> 4) - 10][8] else None
         if r in (0x9a, 0x9c):
             name = 'enabled' if r == 0x9a else 'requests'; old = getattr(self, name); setattr(self, name, old | v & 0x7fff if v & 0x8000 else old & ~v)
         assert not (self.running and r in (0x88, 0x8a)), 'the copper restarted while the blitter was running'
@@ -59,7 +60,7 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; stages = []; ended = []
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; stages = []; ended = []; seen = set()
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(address)
 try:
     while len(ended) < races:
@@ -67,14 +68,20 @@ try:
         if chips.now >= blank:
             blank += FRAME; frames += 1; chips.requests |= 0x20; chips.tick(); phase = get('phase'); x = get('camera_x')
             assert frames < 50 * 400 * races, 'it never ends'
-            fast = abs(get('bend')) > 3500 and get('speed') > 40; chips.fire = phase == 0 and frames % 50 < 25 and frames > 400
-            chips.joy = (0x0200 if x > 8 else 0x0002 if x < -8 else 0); up = 0 if fast else 1; chips.joy |= (0x0100 if up ^ (chips.joy >> 9 & 1) else 0) | (0x0001 if chips.joy & 2 else 0)
-            if phase == 1 and get('stage') not in stages: stages.append(get('stage'))
-            if phase == 0 and over: ended.append(('finished' if over == 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0
-            if phase > 1: over = phase
+            fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
+            aim = get('bend') * 0.23 * get('speed') / 44 - 8 * x - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
+            chips.joy = bits(left, up) << 8 | bits(right, down)
+            if os.environ.get('SHOW') and frames % 50 == 0: print(frames // 50, phase, 'stage', get('stage') + 1, 'time', get('time_left') // 50, 'speed', get('speed'), 'x', x, 'crash', get('crash'), 'bend', get('bend'))
+            if len(ended) % 2 and phase == 2 and get('time_left') < 500: mem.w16(label['time_left'], 3000)          # every second race goes on to the end
+            if phase == 2 and get('stage') not in stages: stages.append(get('stage'))
+            if phase == 0 and over: ended.append(('finished' if over > 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0
+            if phase > 2: over = phase; seen.add(phase)
             if frames % 100 == 0: assert bytes(mem.r_block(gfx, gfx_end - gfx)) == image[gfx - address:gfx_end - address], 'the images have been written over'
         if chips.enabled & 0x4000 and chips.enabled & chips.requests & 0x60 and cpu.r_sr() >> 8 & 7 < 3:      # an interrupt of level 3
             sr, pc, sp = cpu.r_sr(), cpu.r_pc(), cpu.r_sp() - 6; mem.w32(sp + 2, pc); mem.w16(sp, sr); cpu.w_sp(sp); cpu.w_sr(sr & 0x00ff | 0x2300); cpu.w_pc(mem.r32(0x6c))
 except (AssertionError, Exception) as e:
     print('after %.1f seconds, stage %d, at %s' % (frames / 50, get('stage') + 1, at(cpu.r_pc())), {n: get(n) for n in ('camera_x', 'speed', 'bend', 'hill', 'phase', 'crash')}); raise
+if races > 1:
+    assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
+    notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
 print('race: %s; %d seconds, stages %s, %d blits' % (', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))

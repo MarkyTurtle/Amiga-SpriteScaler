@@ -111,7 +111,7 @@ last_hill:	dc.w	0
 turned:		dc.l	0				; the sum of the bend up to the start of the section
 
 ; one section. \1 = length, at least EASE and less than 32768
-; \2 = bend: -4800 (left) to 4800 (right)
+; \2 = bend: -6400 (left) to 6400 (right). From 4800 on nobody gets round at full speed: slow down, or end up on the grass
 ; \3 = hill: -208 (climbing) to 592 (over a brow)
 ROAD	macro
 	iflt	(\1)-EASE
@@ -129,7 +129,7 @@ ROAD_LENGTH	set	0
 
 ; the road from start to finish. Each stage starts and ends straight and flat, for at least as long as nothing stands beside it
 track:
-; meadows: easy bends, low hills
+; meadows: easy bends, low hills, and one S to learn on
 	ROAD	5120,0,0
 	ROAD	6400,1200,0
 	ROAD	5120,0,100
@@ -137,16 +137,22 @@ track:
 	ROAD	5120,0,-60
 	ROAD	6400,2000,0
 	ROAD	5120,0,200
+	ROAD	4096,6000,0
+	ROAD	4096,-6000,0
+	ROAD	5120,0,0
 	ROAD	6400,-2000,-60
 	ROAD	5120,800,0
 	ROAD	7168,0,0
 	STAGE_END	STAGE_1
-; desert: long, fast sweepers over dunes
+; desert: long, fast sweepers over dunes, and a double bend after the longest straight
 	ROAD	5120,0,0
 	ROAD	7680,2400,0
 	ROAD	5120,0,300
 	ROAD	6400,-2800,-100
-	ROAD	5120,0,0
+	ROAD	7168,0,0
+	ROAD	4608,-6300,0
+	ROAD	3584,6000,0
+	ROAD	3840,0,0
 	ROAD	6400,3000,200
 	ROAD	3840,-1600,0
 	ROAD	6400,-2400,-120
@@ -165,10 +171,29 @@ track:
 	ROAD	5120,0,592
 	ROAD	5120,3200,400
 	ROAD	3840,0,-200
+	ROAD	3072,0,560				; a hairpin just over the top
+	ROAD	5120,6400,300
+	ROAD	3840,-2000,0
 	ROAD	5120,-3600,0
 	ROAD	5120,1600,300
 	ROAD	5120,0,0
 	STAGE_END	STAGE_3
+; twilight: winding, up and down, with an S that turns three times
+	ROAD	5120,0,0
+	ROAD	5120,3200,-120
+	ROAD	3840,-3600,200
+	ROAD	3840,0,500
+	ROAD	3584,-6200,0
+	ROAD	3584,6400,0
+	ROAD	3584,-6200,0
+	ROAD	3840,0,-160
+	ROAD	5120,4000,250
+	ROAD	3840,-2800,0
+	ROAD	5120,0,592
+	ROAD	5120,-4200,350
+	ROAD	3840,2400,-150
+	ROAD	5120,0,0
+	STAGE_END	STAGE_4
 ; city: flat, with sharp corners one after another
 	ROAD	5120,0,0
 	ROAD	3840,4000,0
@@ -182,44 +207,56 @@ track:
 	ROAD	2560,3600,0
 	ROAD	2560,-3600,0
 	ROAD	3840,0,300
+	ROAD	3072,-6400,0				; a chicane
+	ROAD	3072,6400,0
+	ROAD	3072,0,0
 	ROAD	5120,4200,0
 	ROAD	2560,0,0
 	ROAD	3840,-4000,0
 	ROAD	5120,0,0
-	STAGE_END	STAGE_4
-; volcano: most bends are hidden behind a brow
+	STAGE_END	STAGE_5
+; beach: dunes to jump over, most bends hidden behind them, and the sharpest of all
 	ROAD	5120,0,0
 	ROAD	3840,0,592
 	ROAD	5120,4400,592
 	ROAD	2560,0,-200
 	ROAD	3840,-4400,-208
 	ROAD	3840,0,592
-	ROAD	5120,-4800,592
-	ROAD	2560,2400,-200
+	ROAD	5120,-6400,500
+	ROAD	3840,6400,0
+	ROAD	3840,0,-200
+	ROAD	5120,2800,0
 	ROAD	3840,0,592
 	ROAD	5120,4800,500
 	ROAD	2560,-3600,-200
 	ROAD	3840,0,592
-	ROAD	3840,-4600,592
-	ROAD	3840,4600,592
-	ROAD	2560,0,-208
-	ROAD	5120,-4800,592
+	ROAD	3584,-6400,400
+	ROAD	3584,6400,300
+	ROAD	3584,-6400,0
+	ROAD	3840,0,-208
 	ROAD	5120,0,0
-	STAGE_END	STAGE_5
+	STAGE_END	STAGE_6
+; and the run to the finish. The people are there as soon as they are loaded
+	ROAD	5120,0,0
+	ROAD	5120,1400,0
+	ROAD	5120,-1400,0
+	ROAD	7680,0,0
+	STAGE_END	STAGE_7
 ; beyond the finish
 track_tail:
 	ROAD	16384,0,0
 	dc.w	0
 
-; for each stage its length, and the time it adds, in fiftieths
+; for each stage its length, and the time it adds, in fiftieths: for going at \2 on average
+STAGE_TIME	macro
+	dc.l	\1
+	dc.w	(\1)/(\2)
+	endm
 stage_table:
-	dc.l	STAGE_1
-	dc.w	40*50
-	dc.l	STAGE_2
-	dc.w	36*50
-	dc.l	STAGE_3
-	dc.w	37*50
-	dc.l	STAGE_4
-	dc.w	36*50
-	dc.l	STAGE_5
-	dc.w	41*50
+	STAGE_TIME	STAGE_1,29
+	STAGE_TIME	STAGE_2,32
+	STAGE_TIME	STAGE_3,32
+	STAGE_TIME	STAGE_4,32
+	STAGE_TIME	STAGE_5,32
+	STAGE_TIME	STAGE_6,32
+	STAGE_TIME	STAGE_7,32

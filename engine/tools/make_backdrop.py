@@ -109,7 +109,54 @@ def volcanoes(w, h, haze):
         img[(np.abs(x - c) < 6) & (up > top - 3) & (up < top + 1) & (img == 0)] = 3
     return img, shades(h, haze, (0x311, 0x522, 0xfa3), (0x211, 0x422, 0xfa3), 0, 0.35)
 
-BACKDROPS = {'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
+def sea(w, h, haze):
+    """The seaside: heaped clouds, an island or two, sails, and light on the water."""
+    rng = np.random.default_rng(1992); img = clouds(rng, np.zeros((h, w), int), 18, 7); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 14
+    for c, half, top in ((90, 44, 13), (128, 26, 8), (350, 58, 10), (318, 20, 15)):
+        d = np.abs((x - c + w / 2) % w - w / 2); high = line + top * np.clip(1 - (d / half) ** 2, 0, 1) ** 0.8 + 0.9 * np.sin(x * 0.9) * (d < half); land = (up < high) & (up > line) & (d < half); img[land] = np.where((x - c + 1.5 * (up - line) + 3 * np.sin(up + x * 0.4)) % 9 < 4.5, 1, 2)[land]
+    img[up < line] = 2; img[(up < line) & ((np.sin(x * 2 * np.pi * 23 / w + up * 2.1) + np.sin(x * 2 * np.pi * 41 / w - up * 1.3)) > 1.25)] = 3
+    for c, tall in ((200, 11), (226, 8), (455, 10), (490, 7), (20, 8)):
+        sail = (up > line - 1) & (up < line + tall) & (x >= c) & (x - c < (line + tall - up) * 0.62) | (up > line) & (up < line + tall - 2) & (x < c - 1) & (c - 1 - x < (line + tall - 2 - up) * 0.4); img[sail] = 3
+        img[(up < line) & (up > line - 2.5) & (np.abs(x - c - 1) < 5)] = 1
+    out = []
+    for i in range(h):
+        if i < 20: out.append([rgb(c) for c in (0xace, 0xcdf, 0xfff)])
+        elif i < h - line: out.append([rgb(c) for c in (0x374, 0x596, 0xfff)])
+        else: t = (i - h + line) / line; out.append([rgb(0x027) , rgb(0x07b) * (1 - t) + rgb(0x3bc) * t, rgb(0xaef)])
+    return img, out
+
+def sunset(w, h, haze):
+    """The same sea at dusk, with the sun half under."""
+    img, _ = sea(w, h, haze); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 14
+    for c in (256,):
+        img[(np.hypot(x - c, up - line) < 13) & (up > line)] = 3; shine = (up < line) & (np.abs(x - c) < 5 + (line - up) * 1.1) & ((y + (x // 7) % 2) % 2 == 0); img[(up < line) & (np.abs(x - c) < 40)] = 2; img[shine] = 3
+    out = []
+    for i in range(h):
+        if i < 20: out.append([rgb(c) for c in (0x524, 0x735, 0xc64)])
+        elif i < h - line: t = (i - 20) / (h - line - 20); out.append([rgb(0x213), rgb(0x324), rgb(0xfc4) * (1 - t) + rgb(0xf84) * t])
+        else: out.append([rgb(0x113), rgb(0x325), rgb(0xe84)])
+    return img, out
+
+def dusk(w, h, haze):
+    """Twilight: a great moon behind bare hills, bats, and strips of cloud."""
+    rng = np.random.default_rng(1994); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5
+    for c in (150,):
+        moon = np.hypot(x - c, up - 32) < 14; img[moon] = 3
+        for a, b, r in ((-5, 4, 3.2), (4, -2, 2.4), (-1, -7, 2.0), (6, 7, 1.6)): img[np.hypot(x - c - a, up - 32 - b) < r] = 2
+    for i in range(5): c, v = (i + rng.uniform(0.2, 0.8)) * w / 5, rng.uniform(26, 42); d = np.abs((x - c + w / 2) % w - w / 2); img[(np.abs(up - v - 0.8 * np.sin(x * 0.2)) < 1.6 * (1 - d / 34)) & (d < 34)] = 2
+    far = 9 + 4 * wave(rng, w, [(3, 0.7), (7, 0.4)]); near = 5 + 2.5 * wave(rng, w, [(4, 0.7), (9, 0.5)]); img[up < far] = 2
+    for i in range(26):
+        c = int(rng.uniform(0, w)); tall = rng.uniform(5, 12)                       # leafless trees along the near hills
+        for q in range(int(tall)):
+            img[int(h - 1 - near[c] - q), c] = 1
+            if q > tall * 0.4:
+                for s in (-1, 1): img[int(h - 1 - near[c] - q), (c + s * int((q - tall * 0.4) * 0.8 + (i % 3 == 0))) % w] = 1
+    img[up < near] = 1
+    for c, v in ((60, 38), (74, 33), (185, 41), (205, 36), (330, 35), (420, 40)):
+        for d in range(-4, 5): img[int(h - v + (abs(abs(d) - 2) * 0.8)), (c + d) % w] = 1
+    return img, [[rgb(c) for c in (0x203, 0x536, 0xfe9)]] * h
+
+BACKDROPS = {'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
 
 if __name__ == '__main__':
     from PIL import Image

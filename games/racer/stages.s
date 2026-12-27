@@ -1,4 +1,4 @@
-; stages.s - a race from one place to another through five stages, against the clock
+; stages.s - a race from one place to another through six stages, against the clock, and a seventh to the finish
 ;
 ; What a stage looks like - colours, horizon, scenery - is a set, made by make_stages.py. Only one is in memory, in set_area. Towards the end of a
 ; stage nothing new appears beside the road. When the last of it has gone past, the next set is loaded over it, in the background
@@ -6,14 +6,23 @@
 ; across the line, and the picture on the horizon is changed while it is the same colour as the sky. The scenery starts again when all of it is there. If the disk
 ; is slow there is an empty road for longer, and nothing else happens.
 ;
+; In the middle of a stage the scenery changes too: a set has two patterns. That takes no loading.
+;
 ; phase:	PHASE_TITLE	the camera goes along the first stage by itself, back to its start before the end of it
+;		PHASE_START	on the grid, waiting for the lights: ceremony.s
 ;		PHASE_RACE	until the time runs out or the last line is crossed
-;		PHASE_LATE, PHASE_FINISHED	the bike slows down and stops, then the title again
+;		PHASE_LATE	the bike slows down and stops, then the title again
+;		PHASE_FINISHED	it goes on to the podium by itself: ceremony.s
+;		PHASE_CEREMONY	the cup, then the title again
 
 PHASE_TITLE	equ	0
-PHASE_RACE	equ	1
-PHASE_LATE	equ	2
-PHASE_FINISHED	equ	3
+PHASE_START	equ	1
+PHASE_RACE	equ	2
+PHASE_LATE	equ	3
+PHASE_FINISHED	equ	4
+PHASE_CEREMONY	equ	5
+FINAL_STAGE	equ	STAGES-1
+MOVE_TIME	equ	9				; fiftieths between the two pictures of what moves
 
 QUIET		equ	4200				; no scenery for this long before a checkpoint,
 LEAD		equ	600				; and none of the next stage's until this far beyond it
@@ -37,11 +46,12 @@ stages_reset:
 	clr.w	message_time
 	clr.w	end_time
 	clr.l	overlays+2*OVERLAY+ov_entry
-	move.l	stage_table,checkpoint
+	move.l	stage_table,d0
+	move.l	d0,checkpoint
+	lsr.l	#1,d0
+	move.l	d0,half_way
 	move.w	stage_table+4,time_left
 	bsr	reset_objects
-	move.l	#set_area,pattern_at
-	add.l	#set_pattern,pattern_at			; (the first item follows from the pointer there, once it is loaded)
 	bsr	pattern_start
 ; fill the road, if the scenery is there
 	lea	objects,a0
@@ -50,6 +60,7 @@ stages_reset:
 .object:
 	clr.l	ob_ladder(a0)
 	move.w	#-1,(a1)
+	clr.w	moves-hit_half(a1)
 	tst.w	set_loaded
 	bne	.empty
 	bsr	new_scenery
@@ -76,6 +87,13 @@ stages_update:
 	bsr	track_restart
 	bra	.go_on
 .race:
+	cmp.w	#PHASE_START,d0
+	bne	.off
+	bsr	start_update
+	bra	.go_on
+.off:
+	cmp.w	#PHASE_FINISHED,d0
+	bge	.finish
 	cmp.w	#PHASE_RACE,d0
 	bne	.ending
 	moveq	#0,d0
@@ -97,10 +115,14 @@ stages_update:
 	cmp.w	#STAGES-1,d0
 	bne	.next_stage
 	move.w	#PHASE_FINISHED,phase
-	move.l	#$7fffffff,checkpoint
 	moveq	#MSG_FINISH,d0
 	bsr	show_message
 	bra	.go_on
+.finish:
+	bsr	finish_update
+	tst.w	d0
+	beq	.go_on
+	bra	.to_title
 .next_stage:
 	addq.w	#1,d0
 	move.w	d0,stage
@@ -109,6 +131,10 @@ stages_update:
 	add.w	d0,a0
 	move.l	(a0)+,d0
 	add.l	d0,checkpoint
+	lsr.l	#1,d0
+	neg.l	d0
+	add.l	checkpoint,d0
+	move.l	d0,half_way
 	move.w	(a0),d0
 	add.w	d0,time_left
 	moveq	#MSG_CHECKPOINT,d0
@@ -122,6 +148,7 @@ stages_update:
 	add.w	d5,end_time
 	cmp.w	#END_TIME,end_time
 	blt	.go_on
+.to_title:
 	movem.w	(sp)+,d4-d5
 	moveq	#0,d4
 	movem.w	d4-d5,-(sp)
@@ -135,6 +162,7 @@ stages_update:
 	clr.w	camera_x
 	clr.l	across
 	bsr	crash_reset
+	bsr	ceremony_reset
 	bsr	track_reset
 	moveq	#PHASE_TITLE,d0
 	bsr	stages_reset
@@ -144,7 +172,9 @@ stages_update:
 	movem.w	(sp),d4-d5
 	bsr	place_scenery
 	movem.w	(sp),d4-d5
-	bsr	place_flags
+	bsr	move_scenery
+	movem.w	(sp),d4-d5
+	bsr	place_line
 
 	tst.w	message_time
 	beq	.no_message
@@ -197,6 +227,7 @@ load_sets:
 	moveq	#SCENERY-1,d0
 .hide:
 	clr.l	ob_ladder(a0)
+	clr.w	moves-hit_half(a1)
 	move.w	#-1,(a1)+
 	lea	OBJECT(a0),a0
 	dbra	d0,.hide
@@ -362,28 +393,35 @@ change_colours:
 
 ; --- beside the road
 
-; to the start of the pattern. Changes a2
+; to the start of the first half's pattern. Changes a2
 pattern_start:
+	sf	second_half
+; to the start of the pattern for this half. Changes a2
+pattern_again:
 	lea	set_area,a2
 	tst.w	set_loaded
 	bmi	.none
+	tst.b	second_half
+	beq	.first
+	add.l	set_pattern2(a2),a2
+	bra	.none
+.first:
 	add.l	set_pattern(a2),a2
 .none:
 	move.l	a2,pattern_at
 	rts
 
-; the next of the pattern becomes an object. in: a0 = OBJECT, a1 = its place in hit_half. Changes d0-d1/a2
+; the next of the pattern becomes an object. in: a0 = OBJECT, a1 = its place in hit_half. Changes d0/a2
 new_scenery:
 	move.l	pattern_at,a2
 	tst.w	4(a2)
 	bpl	.there
-	lea	set_area,a2
-	add.l	set_pattern(a2),a2
+	bsr	pattern_again
 .there:
 	move.w	(a2)+,ob_x(a0)
 	move.w	(a2)+,(a1)
 	move.w	(a2)+,d0
-	addq.l	#2,a2
+	move.w	(a2)+,moves-hit_half(a1)
 	move.l	a2,pattern_at
 	mulu	#STEPS*LADDER_ENTRY,d0
 	add.l	set_area+set_ladders,d0
@@ -401,9 +439,19 @@ place_scenery:
 	add.l	#Z_FAR,d0
 	cmp.w	stage,d1
 	bne	.next_stage
+	tst.b	second_half
+	bne	.same_half
+	cmp.l	half_way,d0
+	blt	.same_half
+	st	second_half
+	bsr	pattern_again
+.same_half:
+	cmp.w	#FINAL_STAGE,d1
+	beq	.some				; nothing to load any more
 	add.l	#QUIET,d0
 	cmp.l	checkpoint,d0
 	bge	.known
+.some:
 	moveq	#1,d3
 	bra	.known
 .next_stage:
@@ -427,48 +475,44 @@ place_scenery:
 .nothing:
 	clr.l	ob_ladder(a0)
 	move.w	#-1,(a1)
+	clr.w	moves-hit_half(a1)
 .next:
 	addq.l	#2,a1
 	lea	OBJECT(a0),a0
 	dbra	d2,.object
 	rts
 
-; the two flags at the checkpoint. in: d4.w as above. Changes d0-d1/a0
-place_flags:
-	lea	objects+OBJECT*SCENERY,a0
-	moveq	#0,d1
-	tst.w	phase
-	beq	.hidden
-	move.l	checkpoint,d0
-	sub.l	travelled,d0
-	cmp.l	#Z_GONE,d0
-	blt	.hidden
-	cmp.l	#Z_FAR,d0
-	bge	.hidden
-	move.l	#flag_ladder,d1
-	bra	.place
-.hidden:
-	move.w	#Z_FAR-1,d0
-.place:
-	add.w	d4,d0
-	move.w	#-FLAG_X,ob_x(a0)
-	move.w	d0,ob_z(a0)
-	move.l	d1,ob_ladder(a0)
+; windmills, lamps and people: from one picture to the other and back. in: d5.w = fiftieths. Changes d0-d1/a0-a1
+move_scenery:
+	sub.w	d5,move_wait
+	bgt	.done
+	move.w	#MOVE_TIME,move_wait
+	lea	objects,a0
+	lea	moves(pc),a1
+	moveq	#SCENERY-1,d1
+.object:
+	move.w	(a1),d0
+	beq	.still
+	neg.w	(a1)
+	ext.l	d0
+	add.l	d0,ob_ladder(a0)
+.still:
+	addq.l	#2,a1
 	lea	OBJECT(a0),a0
-	move.w	#FLAG_X,ob_x(a0)
-	move.w	d0,ob_z(a0)
-	move.l	d1,ob_ladder(a0)
+	dbra	d1,.object
+.done:
 	rts
 
 phase:		dc.w	PHASE_TITLE
 stage:		dc.w	0				; 0 to STAGES-1
 travelled:	dc.l	0				; from the start of the race
-checkpoint:	dc.l	STAGE_1				; where the stage ends
+checkpoint:	dc.l	STAGE_1				; where the stage ends,
+half_way:	dc.l	STAGE_1/2			; and its middle
 time_left:	dc.w	0				; in fiftieths
 race_time:	dc.l	0
 message_time:	dc.w	0
 end_time:	dc.w	0
-result:		dc.w	0				; how the last race ended: PHASE_LATE, PHASE_FINISHED, or 0
+result:		dc.w	0				; how the last race ended: PHASE_LATE, PHASE_CEREMONY, or 0
 result_stage:	dc.w	0
 result_time:	dc.l	0
 set_loaded:	dc.w	-1
@@ -481,8 +525,11 @@ fade_wait:	dc.w	0
 picture_left:	dc.w	0
 colours_here:	dc.b	0
 colours_ours:	dc.b	0
+second_half:	dc.b	0
 	even
-hit_half:	dcb.w	SCENERY,-1			; half the width of what can be hit of each object
+hit_half:	dcb.w	SCENERY,-1			; half the width of what can be hit of each object,
+moves:		dcb.w	SCENERY,0			; and how far from its picture the other one is, if it has two
+move_wait:	dc.w	0
 
 	section	sets,bss
 colours_kept:	ds.b	FADE_STEPS*SCREEN_COLOURS

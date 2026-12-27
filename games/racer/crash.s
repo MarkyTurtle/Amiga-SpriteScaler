@@ -4,7 +4,7 @@
 ;	CRASH_MID	the bike goes down and slides away on its side. The rider slides after it, and gets up
 ;	CRASH_HIGH	the rider goes over the top, head over heels, and rolls on. The bike goes end over end
 ;
-; Afterwards the bike is back at the side of the road, flashing for a moment, and standing still.
+; Afterwards the bike goes back to the middle of the road, flashing for a moment, and standing still.
 ;
 ; What is seen when is in the scripts at the end. Movement is worked out for each fiftieth of a second, so a crash is the same at any
 ; frame rate. The rider is in the hardware sprites and stays in the middle of the screen; the bike, dust and shadow are overlays.
@@ -21,7 +21,8 @@ HIGH_SPEED	equ	31
 HIT_Z		equ	165				; how far away the front of the bike is
 BIKE_BEND	equ	9				; the road's bend moves things at that distance by bend / 512
 RIDER_LINE	equ	SCREEN_H-10			; the ground under the bike
-KERB_X		equ	107				; back to here after a crash
+MIDDLE		equ	0				; back to here after a crash,
+RETURNS		equ	4				; this fast
 GRAVITY		equ	4				; heights and speeds are in 1/16 of a pixel
 WRECK_SLIDES	equ	32
 FLASH_TIME	equ	50
@@ -159,7 +160,7 @@ crash_update:
 	move.w	d0,d1
 	muls	#WRECK_SLIDES,d1
 	add.w	d1,wreck_x
-	bsr	.to_kerb
+	bsr	.to_middle
 .no_slide:
 
 ; up and down. Both bounce, with less than half the speed each time
@@ -185,10 +186,8 @@ crash_update:
 ; the bike is there again, standing still. It flashes, and goes to the road if it is not there yet
 .recover:
 	move.w	crash_side(pc),d0
-	move.w	d0,d1
-	add.w	d0,d0
-	add.w	d1,d0
-	bsr	.to_kerb
+	asl.w	#2,d0				; (RETURNS)
+	bsr	.to_middle
 	bne.s	.ticked
 	cmp.w	#FLASH_TIME,crash_time
 	blt.s	.ticked
@@ -258,22 +257,22 @@ crash_update:
 	move.w	#UPRIGHT,player_image
 	rts
 
-; move by d0 towards the road, until KERB_X. d0 has the sign of the side. out: Z set when there. Changes d0-d1
-.to_kerb:
+; move by d0 towards the road, until MIDDLE. d0 has the sign of the side. out: Z set when there. Changes d0-d1
+.to_middle:
 	move.w	camera_x,d1
 	sub.w	d0,d1
 	tst.w	d0
 	bmi.s	.from_left
-	cmp.w	#KERB_X,d1
+	cmp.w	#MIDDLE,d1
 	bge.s	.not_there
-	move.w	#KERB_X,d1
+	move.w	#MIDDLE,d1
 	cmp.w	camera_x,d1
 	ble.s	.there
 	bra.s	.stay
 .from_left:
-	cmp.w	#-KERB_X,d1
+	cmp.w	#-MIDDLE,d1
 	ble.s	.not_there
-	move.w	#-KERB_X,d1
+	move.w	#-MIDDLE,d1
 	cmp.w	camera_x,d1
 	bge.s	.there
 .stay:

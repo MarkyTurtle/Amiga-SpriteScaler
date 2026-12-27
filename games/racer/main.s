@@ -1,10 +1,10 @@
-; racer - a driving game in the style of Pole Position and Hang-On. A race through five stages against the clock, with other bikes to pass
+; racer - a driving game in the style of Pole Position and Hang-On. A race through six stages against the clock, with other bikes to pass
 ;
 ; Joystick in port 2: left and right lean, which steers when moving, up and down change speed: the brake light shows. Fire: start.
 
 SCENERY		equ	13
 RIVALS		equ	8				; the most at once: see rivals.s
-FLAGS		equ	2
+FLAGS		equ	7				; what stands at the start, the checkpoints and the finish: LINE_OBJECTS in ceremony.s
 OBJECTS		equ	SCENERY+FLAGS+RIVALS
 NO_IMAGE_COUNT	equ	1
 SPACES		equ	16				; places for scenery along the road, not all used
@@ -17,10 +17,10 @@ GRASS_SPEED	equ	16				; on the grass the bike slows down to this, whatever the r
 GRASS_SLOWS	equ	3				; by 1 every so many fiftieths
 LEANS		equ	4				; player.png has this many frames leaning each way
 DRAG		equ	10				; how fast the sharpest bend at full speed pushes the bike outwards. More than STEER: brake!
-MAX_BEND	equ	4800				; see track.s
+MAX_BEND	equ	4800				; what DRAG is for. Some bends are sharper: see track.s
 LEAN_RATE	equ	5				; how fast the rider leans over, in 1/256 of a frame of animation, times the speed
 FULL_LEAN	equ	20				; the least speed for leaning right over
-START_SPEED	equ	20
+START_SPEED	equ	20				; of the camera, before there is a race
 
 	include	"engine.s"
 
@@ -32,13 +32,23 @@ game_update:
 	move.w	d0,ticks
 	bsr	show_hud
 	bsr	read_joystick
-	tst.w	phase
-	bne.s	.in_race
-	moveq	#0,d0				; the title: nobody is driving
+	move.b	fire_held,d3			; only when it has just been pressed
+	move.b	d2,fire_held
+	not.b	d3
+	and.b	d3,d2
+	move.b	d2,fire
+	cmp.w	#PHASE_RACE,phase
+	bge.s	.in_race
+	moveq	#0,d0				; the title: nobody is driving. Nor before the lights are green
 	moveq	#0,d1
 .in_race:
 	cmp.w	#PHASE_LATE,phase		; the race is over: slow down gently
-	blt.s	.driving
+	blt	.driving
+	beq.s	.too_late
+	bsr	finish_steer			; to the podium
+	moveq	#0,d2
+	bra.s	.driving
+.too_late:
 	moveq	#0,d1
 	addq.w	#1,slowing
 	cmp.w	#3,slowing
@@ -225,11 +235,21 @@ game_update:
 	move.w	ticks,d5
 	bsr	stages_update
 	move.w	ticks,d5
+	cmp.w	#PHASE_START,phase		; they wait for the lights, too
+	bne.s	.they_go
+	moveq	#0,d5
+.they_go:
 	bsr	rivals_update
+	cmp.w	#PHASE_FINISHED,phase
+	bge.s	.no_touch
 	tst.b	playing
 	beq.s	.no_touch
 	bsr	rivals_touch
 .no_touch:
+	move.w	ticks,d5
+	movem.w	d4,-(sp)
+	bsr	sound_update
+	movem.w	(sp)+,d4
 	move.w	d4,distance
 	add.w	d4,camera_z
 	move.w	d4,d0
@@ -239,14 +259,16 @@ game_update:
 start_race:
 	bsr	crash_reset
 	bsr	smoke_reset
+	bsr	sound_reset
+	bsr	ceremony_reset
 	clr.w	lean
 	clr.w	grass_time
 	sf	pulling
 	clr.w	camera_x
 	clr.l	across
 	clr.w	camera_z
-	move.w	#START_SPEED,speed
-	moveq	#PHASE_RACE,d0
+	clr.w	speed
+	moveq	#PHASE_START,d0
 	bsr	stages_reset
 	bsr	rivals_reset
 	bra	track_reset
@@ -257,6 +279,8 @@ lean:	dc.w	0
 grass_time:	dc.w	0
 slowing:	dc.w	0
 pulling:	dc.b	0
+fire:		dc.b	0				; has fire been pressed since the last update?
+fire_held:	dc.b	0
 	even
 across:	dc.l	0				; camera_x, in 1/256
 rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll
@@ -267,6 +291,8 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 	include	"rivals.s"
 	include	"stages.i"
 	include	"stages.s"
+	include	"ceremony.s"
+	include	"sound.s"
 
 ; the time, the speed, and the title until fire is pressed
 ; one part each time, as working out the digits takes a while
@@ -329,7 +355,7 @@ show_hud:
 	move.w	result,d0			; how the last race ended
 	beq.s	.playing
 	cmp.w	#PHASE_FINISHED,d0
-	beq.s	.finished
+	bge.s	.finished
 	lea	text_reached(pc),a0
 	moveq	#7,d0
 	moveq	#0,d1

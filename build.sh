@@ -16,14 +16,19 @@ python3 $TOOLS/make_floor.py build/test alps road checker >/dev/null
 vasmm68k_mot -quiet -Fbin -Ibuild/test -Iengine/src -o build/test/harness.bin engine/tests/harness.s
 python3 engine/tests/test_draw.py build/test/harness.bin $TEST_IMAGES
 python3 engine/tests/test_floor.py build/test/harness.bin alps
+export HORIZON=116 ROAD_HEIGHT=80               # and seen from lower down
+python3 $TOOLS/make_floor.py build/test alps road checker >/dev/null
+vasmm68k_mot -quiet -Fbin -DHORIZON=$HORIZON -DROAD_HEIGHT=$ROAD_HEIGHT -Ibuild/test -Iengine/src -o build/test/harness.bin engine/tests/harness.s
+python3 engine/tests/test_floor.py build/test/harness.bin alps
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/test/disk.bin engine/tests/test_disk.s
 python3 engine/tests/test_disk.py build/test/disk.bin
 
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/boot.bin engine/src/boot.s
 
 for game in ${*:-$(ls games)}; do
-    TITLE= IMAGES= FLOOR= BACKDROP=
+    TITLE= IMAGES= FLOOR= BACKDROP= HORIZON= ROAD_HEIGHT=
     . "games/$game/game.cfg"
+    export HORIZON ROAD_HEIGHT; defines="${HORIZON:+-DHORIZON=$HORIZON} ${ROAD_HEIGHT:+-DROAD_HEIGHT=$ROAD_HEIGHT}"
     echo "== $game"
     out=build/$game; mkdir -p "$out"
     paths=
@@ -39,10 +44,10 @@ for game in ${*:-$(ls games)}; do
     for test in games/$game/test_*.py; do       # a game's own tests: test_x.py is given test_x.s, assembled
         [ -f "$test" ] || continue
         t=$(basename "$test" .py)
-        vasmm68k_mot -quiet -Fbin -Igames/$game -Iengine/src -o "$out/$t.bin" "games/$game/$t.s"
+        vasmm68k_mot -quiet -Fbin $defines -Igames/$game -Iengine/src -o "$out/$t.bin" "games/$game/$t.s"
         python3 "$test" "$out/$t.bin"
     done
-    vasmm68k_mot -quiet -Fhunkexe -kick1hunks -nosym -I"$out" -I"games/$game" -Iengine/src -L "$out/main.lst" -o "$out/$game.hunks" "games/$game/main.s"
+    vasmm68k_mot -quiet -Fhunkexe -kick1hunks $defines -nosym -I"$out" -I"games/$game" -Iengine/src -L "$out/main.lst" -o "$out/$game.hunks" "games/$game/main.s"
     python3 $TOOLS/link.py "$out/$game.hunks" 0x400 "$out/$game.bin" > "$out/memory.txt"
     sed '$d' "$out/memory.txt"
     python3 $TOOLS/build_disk.py build/boot.bin "$out/$game.bin" $(tail -1 "$out/memory.txt") "$out/$TITLE.adf" $sets

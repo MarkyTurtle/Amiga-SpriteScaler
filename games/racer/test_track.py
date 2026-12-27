@@ -14,7 +14,7 @@ sections = []; at = track
 while mem.r16(at): sections.append((mem.r16(at), mem.r16s(at + 2), mem.r16s(at + 4))); at += 6
 lap = sum(s[0] for s in sections[:-1])                              # the last one is what comes after the finish
 assert sections[-1][1:] == (0, 0), 'the last section must be straight and flat'
-assert all(ease <= n < 32768 and abs(b) <= 4800 and -208 <= h <= 592 for n, b, h in sections)
+assert all(ease <= n < 32768 and abs(b) <= 6400 and -208 <= h <= 592 for n, b, h in sections)
 
 def call(offset, d0=0):
     cpu.w_sr(0x2700); cpu.w_sp(STACK); mem.w32(STACK, END); cpu.w_pc(CODE + offset); cpu.w_reg(R.D0, 0xabcd0000 | d0)

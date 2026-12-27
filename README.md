@@ -9,11 +9,11 @@ every size of every image is made in advance, and each frame only picks sizes an
 | In the style of Pole Position and Hang-On | In the style of Space Harrier |
 | Disk: `disk/Racer.adf` | Disk: `disk/Shooter.adf` |
 
-The racer's five stages, and a checkpoint:
+The racer's start, its six stages and the finish:
 
 ![Stages](docs/stages.png)
 
-Joystick in port 2. Racer: left and right lean, up is faster, down brakes; reach each checkpoint before the time runs out, and leave the disk in. Shooter: fly left, right, up
+Joystick in port 2. Racer: wait for the green lights, then left and right lean, up is faster, down brakes. Brake for the sharpest bends; reach each checkpoint before the time runs out, and leave the disk in. Shooter: fly left, right, up
 and down. Fire starts. The
 games take the whole machine: reset to leave. Both are early: there is nothing to shoot yet.
 

@@ -78,9 +78,9 @@ def bike(lean, rider=True, foot=False):
     return [part.turned(turn(z=LEAN_ANGLE * lean, y=14 * lean)) for part in f]
 
 
-def ragdoll(arms, legs, stoop=0, nod=0):
+def ragdoll(arms, legs, stoop=0, nod=0, bare=False):
     """The rider on his own, standing at first, with his hips at 0,46,0. arms, legs: left then right, each (forward, outward, bend): degrees
-    that the upper part swings, and that the elbow or knee is bent. stoop: how far the back is bent forward."""
+    that the upper part swings, and that the elbow or knee is bent. stoop: how far the back is bent forward. bare: without his helmet."""
     f = []; hips = np.array([0, 46.0, 0]); back = turn(x=stoop, about=hips); chest = hips + [0, 13.5, 0]
     skin = lambda shape, seed, turns=(): f.append(Part(creased(shape, 0.28, 0.7, seed), SUIT, 0.22, 12, 0, turns))
     add = lambda shape, paint, shine, turns=(): f.append(Part(shape, paint, shine, 18, 0, turns))
@@ -89,7 +89,12 @@ def ragdoll(arms, legs, stoop=0, nod=0):
     def shell(p):
         q = p - head; c = np.tile(colour(TRIM), (len(p), 1)); c[np.abs(q[:, 0]) < 1.3] = colour(FAIRING); c[(np.abs(np.abs(q[:, 0]) - 2.6) < 0.6) & (q[:, 1] > -2)] = colour(SUIT)
         c[(q[:, 2] > 2.6) & (np.abs(q[:, 1] + 0.3) < 2.3)] = colour('18202c'); c[q[:, 1] < -3.6] = colour(DARK); return c
-    add(blend(1.5, ball(head, (5.1, 5.7, 5.9)), ball(head + [0, -3.0, 0.5], (4.4, 3.2, 4.8))), shell, 0.6, (look,))
+    if bare:
+        def face(p):
+            q = p - head; c = np.tile(colour('e8b088'), (len(p), 1)); c[(q[:, 1] > 4.4) | (q[:, 2] < 0.5) & (q[:, 1] > -2.6)] = colour('6a4020')
+            c[(q[:, 2] > 3) & (np.abs(np.abs(q[:, 0]) - 2.4) < 0.9) & (np.abs(q[:, 1] - 1.2) < 1.1)] = colour('201810'); c[(q[:, 2] > 3) & (np.abs(q[:, 0]) < 2.2) & (np.abs(q[:, 1] + 3.0) < 0.9)] = colour('ffffff'); return c
+        f.append(Part(blend(1.5, ball(head + [0, 1, 0], (6.0, 6.8, 5.6)), ball(head + [0, -2.4, 1.0], (4.6, 4.0, 4.6))), face, 0.1, 12, 0.35, (look,)))      # rather large, to be seen
+    else: add(blend(1.5, ball(head, (5.1, 5.7, 5.9)), ball(head + [0, -3.0, 0.5], (4.4, 3.2, 4.8))), shell, 0.6, (look,))
     def along(s, forward, out):
         a, b = np.radians([forward, out]); return np.array([s * np.sin(b), -np.cos(b) * np.cos(a), np.cos(b) * np.sin(a)])
     for s, (fore, out, bent) in zip((-1, 1), arms):

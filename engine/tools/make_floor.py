@@ -24,13 +24,14 @@ import numpy as np
 import make_backdrop
 
 # as in engine/src/engine.i
-HORIZON, MAX_HORIZON, CAMERA_HEIGHT, Z_NEAR, FLOOR_FIRST, CLIMB_TOP = 100, 130, 130, 256, 41, 70
+HORIZON, ROAD_HEIGHT = (int(os.environ.get(name) or usual) for name, usual in (('HORIZON', 100), ('ROAD_HEIGHT', 90)))       # from game.cfg, if it has them
+MAX_HORIZON, CAMERA_HEIGHT, Z_NEAR, FLOOR_FIRST, CLIMB_TOP = 130, 130, 256, 41, HORIZON - 30
 BACKDROP_LINES, BACKDROP_WRAP = 48, 512
-LINES, ROWS = 256 - FLOOR_FIRST, 160
+LINES, ROWS = 256 - FLOOR_FIRST, 260 - HORIZON; assert (ROWS - 36) % 4 == 0
 HILL_MIN, HILL_MAX, HILL_STEP = -208, 592, 16
 MAP_ABOVE = MAX_HORIZON - FLOOR_FIRST               # a map starts this many lines above the horizon
 MAP = MAP_ABOVE + 256 - HORIZON
-LOWEST_HORIZON, LOWEST_CHECKER, ROAD_HEIGHT = 90, 128, 90
+LOWEST_HORIZON, LOWEST_CHECKER = 90, 128
 CHECKER_ROWS = -(-(256 - LOWEST_HORIZON) * CAMERA_HEIGHT // LOWEST_CHECKER) + 1
 FARTHEST_ROW = 4                                    # rows further away than this are lost in the haze
 ROW_W = 1024
@@ -124,6 +125,8 @@ def hill_map(hill):
     return out
 
 def sky(line):
+    """SKY is for a horizon at line 100."""
+    line = FLOOR_FIRST + (line - FLOOR_FIRST) * (100 - FLOOR_FIRST) / (HORIZON - FLOOR_FIRST)
     x, c = zip(*SKY); c = np.array([rgb(v) for v in c])
     return word([np.interp(line, x, c[:, k]) for k in range(3)])
 

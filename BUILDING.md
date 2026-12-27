@@ -29,7 +29,7 @@ every build. GitHub builds the disks on every push, as a download.
 | rivals | The other bikes: always on the road and at a distance that can be drawn, round a slow player, the right result from every kind of touch, and the same race every time |
 | disk | Loading while a game runs: 72 loads from four drives, some with bad reads or a late drive. Everything arrives, and nothing else is touched |
 | boot | Each disk is booted on an emulated 68000 with a model of the floppy drive, from DF0 and DF2: the game arrives complete at its address, its empty memory is clear, and it is told the right drive and memory |
-| race | Two whole races are ridden from the racer's disk, on an emulated 68000 with models of the blitter, the vertical blank, the drive and the joystick. Every blit stays inside a screen that is not being shown, the blitter is never disturbed while it works, and nothing goes wrong on the way |
+| race | Two whole races are ridden from the racer's disk, on an emulated 68000 with models of the blitter, the vertical blank, the drive and the joystick. Every blit stays inside a screen that is not being shown, the blitter is never disturbed while it works, and nothing goes wrong on the way. The second race goes on to the finish and the cup, with the fanfare |
 
 ## Adding an image
 
@@ -50,7 +50,7 @@ is shown when is in the game's `main.s`.
 ## Changing the racer's stages
 
 `games/racer/make_stages.py` has the colours, horizon and scenery of each stage, and `track.s` its road and its time. The pictures are
-drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 90K; the build says how much each one uses.
+drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 84K; the build says how much each one uses, and draws everything a little smaller if it is too much. What is only seen at the start and finish is drawn by `make_ceremony.py`.
 
 ## Starting a game
 

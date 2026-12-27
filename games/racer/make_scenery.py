@@ -15,8 +15,11 @@ PALETTES = {
     'meadow':  ['000', '111', '444', '777', 'aaa', '153', '4a3', 'd53'],
     'desert':  ['000', '211', '643', 'a75', 'dcb', '254', '5a5', 'd52'],
     'snow':    ['000', '113', '457', '8ac', 'eff', '143', '375', 'd43'],
+    'twilight': ['000', '102', '324', '657', 'cad', '253', 'fc4', 'f72'],
     'city':    ['000', '112', '335', '669', 'bbd', '148', 'fd5', 'e35'],
-    'volcano': ['000', '100', '422', '855', 'ba9', '911', 'fb3', 'e42'],
+    'volcano': ['000', '100', '422', '855', 'ba9', '911', 'fb3', 'e42'],         # (not in the game at the moment)
+    'beach':   ['000', '211', '743', 'b96', 'fed', '273', 'fd3', 'e43'],
+    'finale':  ['000', '112', '437', '96a', 'fdc', '283', 'fc3', 'e43'],
 }
 FINE = int(os.environ.get('FINE', 4))
 
@@ -105,6 +108,143 @@ def vent():
     f = [Part(rough(lambda p: np.maximum(cone((0, -4, 0), (0, 22, 0), 17, 6)(p), p[:, 1] - 19), 1.2, 4), '5a3c3c', 0.05)]
     for x, y, r, k in ((0, 23, 6.5, 7), (-3, 31, 4.6, 7), (3, 37, 3.6, 7), (0, 25, 4.2, 6), (-1, 32, 2.6, 6), (1, 43, 1.8, 7)): f.append(Part(ball((x, y, -3 if k == 6 else 0), (r, r * 1.35, r)), 'ff8030', glow=1, tag=k))
     return f
+def lettered(text, size, x0, y0):
+    """A test for points on the letters of a text, size to a dot, with its lower left corner at x0, y0."""
+    bits = np.hstack([np.pad(np.array(list(FONT[c]), int).reshape(7, 5), ((0, 0), (0, 1))) for c in text])[:, :-1]
+    def f(p):
+        i, j = np.floor((p[:, 0] - x0) / size).astype(int), 6 - np.floor((p[:, 1] - y0) / size).astype(int); ok = (i >= 0) & (i < bits.shape[1]) & (j >= 0) & (j < 7)
+        return ok & (bits[np.clip(j, 0, 6), np.clip(i, 0, bits.shape[1] - 1)] > 0)
+    return f, bits.shape[1] * size
+def bulbs(p, cx, cy, w, h, t, step=5.0, r=1.5):
+    """Lamps round the edge of a sign, of two kinds in turn; t: 0 or 1, for one or the other to be lit."""
+    x, y = p[:, 0] - cx, p[:, 1] - cy; across = np.abs(np.abs(y) - h) < r; up = np.abs(np.abs(x) - w) < r; n = np.where(across, x, y) / step
+    lamp = (across & (np.abs(x) < w + r) | up & (np.abs(y) < h + r)) & (np.abs(n - np.round(n)) * step < r)
+    return lamp, (np.round(n).astype(int) + t) % 2 == 0
+def casino(t):
+    """A casino front: a stepped tower, its name in lights, and lamps that run round the sign."""
+    name, wide = lettered('CASINO', 1.35, -23.6, 50.6)
+    def face(p):
+        front = p[:, 2] < -15; lamp, lit = bulbs(p, 0, 55.4, 27.0, 9.0, t); sign = (np.abs(p[:, 0]) < 28.5) & (np.abs(p[:, 1] - 55.4) < 10.5)
+        c = np.where(sign, 1, 0); c = np.where(name(p), 6, c); c = np.where(lamp, np.where(lit, 6, 7), c)
+        door = (np.abs(p[:, 0]) < 9) & (p[:, 1] < 20); c = np.where(door, np.where(np.abs(p[:, 0]) < 1, 1, 6), c)
+        strip = (np.abs(p[:, 0]) > 13) & (np.abs(p[:, 0]) < 25) & (p[:, 1] > 5) & (p[:, 1] < 41); k = np.floor(p[:, 1] / 4.5).astype(int)
+        return np.where(front, np.where(strip & (p[:, 1] % 4.5 > 2), np.where((k + t) % 3 == 0, 7, np.where((k + t) % 3 == 1, 6, 5)), c), 0)
+    def crown(p): k = np.floor((p[:, 0] + 40) / 4).astype(int); return np.where((p[:, 2] < -9) & (p[:, 1] > 69) & (p[:, 1] < 84), np.where((k + t) % 2 == 0, 7, 5), 0)
+    star = lambda p: length((p - [0, 96, 0]) / [1, 1, 0.5]) - (6.5 + 4.0 * np.cos(5 * np.arctan2(p[:, 0], p[:, 1] - 96)))
+    return [Part(box((0, 33, 0), (28.5, 34, 15.5), 0.5), '54548a', 0.1, tag=face), Part(box((0, 55.4, -15.6), (28.5, 10.6, 1.2), 0.5), '202040', tag=face), Part(box((0, 76, 2), (18, 11, 12), 0.5), '6a6aa0', 0.1, tag=crown),
+            Part(rod((0, 84, 0), (0, 92, 0), 1.4), '8888b0'), Part(lambda p: star(p) * 0.45, 'ffe060', glow=1, tag=6 if t else 7)]
+def slots(t):
+    """A sign on two legs: three sevens, with running lamps, and an arrow that points at the road."""
+    seven, wide = lettered('777', 1.9, -16.2, 37); 
+    def face(p):
+        lamp, lit = bulbs(p, 0, 43.5, 20.5, 11.5, t, 5.1); c = np.where(seven(p), 7, np.where((np.abs(p[:, 0]) < 18) & (np.abs(p[:, 1] - 43.5) < 8.6), 4, 1)); return np.where(p[:, 2] < -1.4, np.where(lamp, np.where(lit, 6, 5), c), 0)
+    def head(p): return np.where(p[:, 2] < -1.0, np.where(np.floor(p[:, 1] / 3 + t) % 2 == 0, 6, 7), 0)
+    return [Part(box((0, 43.5, 0), (22.3, 13.4, 2), 0.8), '202040', tag=face), Part(lambda p: np.maximum(np.abs(p[:, 0]) * 0.8 + np.abs(p[:, 1] - 62) * 0.6 - 7, np.abs(p[:, 2]) - 1.6), 'ff8040', tag=head),
+            Part(rod((-12, -3, 1), (-12, 31, 1), 1.7), '7878a0', 0.3), Part(rod((12, -3, 1), (12, 31, 1), 1.7), '7878a0', 0.3)]
+def dice():
+    def die(c, s, back):
+        c = np.array(c, float); faces = {0: [(0, 0), (-.5, -.5), (.5, .5), (-.5, .5), (.5, -.5)], 1: [(-.45, -.45), (.45, .45), (0, 0)], 2: [(-.45, .45), (.45, -.45)]}
+        def pips(p):
+            q = (back(p) - c) / s; k = np.abs(q).argmax(-1); out = np.zeros(len(p), bool)
+            for axis, spots in ((2, faces[0]), (0, faces[1]), (1, faces[2])):
+                u, v = [q[:, i] for i in range(3) if i != axis]
+                for a, b in spots: out |= (k == axis) & (np.hypot(u - a, v - b) < 0.2)
+            return np.where(out, 4, np.where(np.abs(q).max(-1) + np.sort(np.abs(q))[:, 1] > 1.86, 2, 7))
+        return Part(lambda p: box(c, (s, s, s), 2.5)(back(p)), 'e83858', 0.3, tag=pips)
+    return [die((-10, 12, 0), 12, turn(y=32, about=(-10, 12, 0))), die((14, 10, -8), 10, turn(y=-28, about=(14, 10, -8))), die((-2, 32, -1), 9, turn(y=8, about=(-2, 32, -1)))]
+def palm():
+    top = np.array([5.0, 66, 0]); f = [Part(blend(3, rod((-6, -4, 0), (-4, 22, 0), 4.6, 3.6), rod((-4, 22, 0), (0, 46, 0), 3.6, 3.0), rod((0, 46, 0), top, 3.0, 2.6)), lambda p: np.where((np.sin(p[:, 1] * 1.25) > 0.2)[:, None], colour('b88a60'), colour('7a5238')), 0.05)]
+    for a, long, up in ((0, 27, 9), (48, 25, 14), (100, 19, 17), (150, 24, 14), (182, 26, 8), (228, 23, 6), (300, 24, 5), (270, 17, 15)):
+        d = np.array([np.cos(np.radians(a)), 0, np.sin(np.radians(a))]); mid = top + d * long * 0.5 + [0, up * 0.75, 0]; end = top + d * long + [0, up * 0.3 - 13, 0]
+        leaf = blend(2, rod(top, mid, 2.0, 3.0), rod(mid, end, 3.0, 0.5)); f.append(Part((lambda leaf, d: lambda p: leaf(p) + 1.1 * np.abs(np.sin((p - top) @ d * 0.9 - p[:, 1] * 0.5)) - 0.3)(leaf, d), '4fae48', 0.05))
+    f += [Part(ball(top + [x, -3.5, -3], 2.7), '7a5238', 0.2) for x in (-3.6, 2.6)]; return f
+def parasol():
+    def stripes(p): return np.where(np.floor((np.arctan2(p[:, 0], -p[:, 2] + 9) / np.pi + 1) * 7) % 2 == 0, 7, 4)
+    canopy = lambda p: np.maximum(ball((0, 27, 0), (25, 20, 25))(p), 31 - p[:, 1])
+    return [Part(rod((0, -4, 0), (0, 47, 0), 1.3), 'f0f0e8', 0.3), Part(canopy, 'ffffff', tag=stripes), Part(ball((0, 48, 0), 1.9), 'ffe040', tag=6),
+            Part(blend(1, box((13, 6, -5), (11, 1.4, 5), 0.8), rod((22, 7, -5), (27, 15, -5), 2.0)), 'ffd840', tag=6), Part(rod((5, 0, -8), (5, 6, -8), 0.9), '805038'), Part(rod((21, 0, -8), (21, 6, -8), 0.9), '805038'), Part(ball((-14, 5.6, -8), 5.6), 'ffffff', 0.4, tag=lambda p: np.where(np.floor((np.arctan2(p[:, 1] - 5.6, p[:, 0] + 14) / np.pi + 1) * 3) % 2 == 0, 6, 4))]
+def hut():
+    boards = lambda p: np.where(p[:, 2] < -11, np.where(np.floor((p[:, 0] + 40) / 4.4) % 2 == 0, 7, 4), 0)
+    roof = lambda p: np.maximum(np.abs(p[:, 0]) * 0.7 + (p[:, 1] - 63) * 0.72, np.maximum(np.abs(p[:, 2]) - 15, 36 - p[:, 1])); inner = lambda p: roof(p + np.array([0, 4.0, 0]))
+    return [Part(box((0, 19, 0), (18, 22, 12), 0.5), 'c08060', tag=boards), Part(lambda p: np.maximum(roof(p), -inner(p)), '6a4a38', 0.1), Part(lambda p: np.maximum(inner(p), np.abs(p[:, 2]) - 12), 'ffffff', tag=boards),
+            Part(box((0, 14, -12.6), (7, 15, 0.8), 0.4), 'ffd840', tag=lambda p: np.where((np.abs(p[:, 0]) < 0.8) | (np.abs(p[:, 0]) > 6.2), 2, 6)), Part(box((0, -1, -13), (13, 1.8, 4), 0.6), 'b89870')]
+def surfboards():
+    f = [Part(rod((-19, 17, 3), (19, 17, 3), 1.6), '805038'), Part(rod((-17, -4, 3), (-17, 20, 3), 1.7), '805038'), Part(rod((17, -4, 3), (17, 20, 3), 1.7), '805038')]
+    for x, tall, z, a, b in ((-11, 27, 5, 6, 7), (1, 30, -4, 7, 4), (12, 25, 6, 4, 5)):
+        about = (x, 0, 0); f.append(Part(ball((x, tall - 3, -1), (6.0, tall, 1.8)), 'ffffff', turns=(turn(z=z, about=about),), tag=(lambda x, a, b, tall: lambda p: np.where((np.abs(p[:, 0] - x) < 1.3) | (np.abs(p[:, 1] - tall * 1.25) < 3.2), b, a))(x, a, b, tall)))
+    return f
+def sandcastle():
+    s = 'd8b078'; f = [Part(rough(box((0, 5, 0), (19, 8, 12), 2), 0.7, 4), s, 0.05)]
+    for x, h, r, z in ((-16, 17, 6.5, -7), (16, 17, 6.5, -7), (0, 25, 8, 2)):
+        f.append(Part((lambda x, h, r, z: lambda p: np.minimum(np.maximum(rough(rod((x, -4, z), (x, h, z), r, r * 0.8), 0.6, 4, x)(p), p[:, 1] - h), np.maximum(np.hypot(p[:, 0] - x, p[:, 2] - z) - r * 0.95, np.maximum(np.abs(p[:, 1] - h) - 2.2, 2.4 * np.sin(np.arctan2(p[:, 2] - z, p[:, 0] - x) * 6)))) * 0.8)(x, h, r, z), s, 0.05))
+    f += [Part(box((0, 3.6, -12), (3.6, 5.4, 1.2), 0.8), '483020'), Part(rod((0, 25, 2), (0, 37, 2), 0.8), '805038'), Part(box((5, 34, 2), (4.6, 2.8, 0.5), 0.2), 'f04030', tag=7)]; return f
+def windmill(t):
+    """A white mill with red sails; t turns them."""
+    f = [Part(rod((0, -4, 0), (0, 52, 0), 17, 10.5), 'd8d8d0', 0.1), Part(lambda p: np.maximum(rod((0, 50, 0), (0, 72, 0), 12.5, 1.5)(p), 50 - p[:, 1]), 'd05a38', 0.2, tag=lambda p: np.where(np.floor(p[:, 1] / 3) % 2 == 0, 7, 0)), Part(box((0, 8, -14.5), (5, 11, 3), 0.8), '704030'), Part(ball((0, 36, -11), (3.4, 4, 3)), '303038')]
+    for k in range(4):
+        a = np.radians(90 * k + (18 if t else 63)); d = np.array([np.cos(a), np.sin(a), 0]); n = np.array([-np.sin(a), np.cos(a), 0]); hub = np.array([0, 56.0, -17])
+        def sail(p, d=d, n=n): q = p - hub; u, v = q @ d, q @ n; return np.maximum(np.maximum(np.abs(u - 20) - 13.5, np.abs(v - 3.2) - 4.4), np.abs(q[:, 2]) - 0.8)
+        f += [Part(rod(hub, hub + 34 * d, 1.2), '504030'), Part(sail, 'ffffff', tag=lambda p, d=d: np.where(np.floor(((p - hub) @ d) / 4.5) % 2 == 0, 7, 4))]
+    return f + [Part(ball((0, 56, -18), 2.6), '504030')]
+def sheep():
+    f = []
+    for x, z, s in ((-15, 4, 1), (13, -5, -1)):
+        f += [Part(rough(blend(3, ball((x - 5, 14, z), (9, 8, 8)), ball((x + 5, 14, z), (9, 8, 8))), 1.0, 2.0, x), 'f4f4ec', 0.05, glow=0.25), Part(blend(1, ball((x + s * 14, 17, z - 2), (4.4, 5.2, 4)), ball((x + s * 11.5, 21, z), (2.2, 1.4, 1.4))), '282830'), Part(ball((x + s * 15, 18, z - 5.6), 0.9), 'ffffff', glow=1)]
+        f += [Part(rod((x + a, 7, z - 3), (x + a, -2, z - 3), 1.5), '282830') for a in (-8, -3, 4, 8)]
+    return f
+def ufo(t):
+    """A flying saucer that did not stop in time, its lamps still running."""
+    tip = turn(z=17, about=(0, 14, 0)); lamp = lambda p: np.where((np.abs(p[:, 1] - 15.5) < 2.0) & (np.abs(np.sin(np.arctan2(p[:, 0], -p[:, 2]) * 5)) > 0.62), np.where((np.floor(np.arctan2(p[:, 0], -p[:, 2]) * 5 / np.pi + 0.5) + t) % 2 == 0, 7, 6), 0)
+    return [Part(ball((0, 15, 0), (30, 7.5, 24)), 'c8c0b8', 0.6, 20, turns=(tip,), tag=lamp), Part(ball((0, 22, 0), (13, 12, 12)), '80c0b0', 0.8, 24, turns=(tip,), tag=lambda p: np.where((p[:, 0] < -3) & (p[:, 1] > 27) & (p[:, 0] > -8), 4, 5 if False else 0)), Part(ball((3, 24, -8), (4, 5.5, 4)), '60c060', tag=lambda p: np.where((np.abs(np.abs(p[:, 0] - 3) - 1.8) < 1.0) & (np.abs(p[:, 1] - 25) < 1.6), 1, 6), turns=(tip,)),
+            Part(rough(ball((8, 0, -8), (26, 6, 12)), 1.5, 5), 'c89868')]
+def penguins():
+    f = []
+    for x, z, k, a in ((-15, 2, 1.0, 20), (3, -6, 1.12, -10), (18, 3, 0.72, -30)):
+        b = turn(y=a, about=(x, 0, z)); add = lambda s, c, tag=0: f.append(Part(s, c, 0.2, turns=(b,), tag=tag))
+        add(blend(3, ball((x, 13 * k, z), (8.6 * k, 13 * k, 7.6 * k)), ball((x, 27 * k, z), (6 * k, 6.4 * k, 6 * k))), '20243c', lambda p, x=x, z=z, k=k: np.where((p[:, 2] < z - 1.5) & (np.hypot((p[:, 0] - x) / (6.0 * k), (p[:, 1] - 13 * k) / (10.5 * k)) < 1), 4, np.where((np.hypot(np.abs(p[:, 0] - x) - 2.3 * k, p[:, 1] - 28 * k) < 1.7 * k) & (p[:, 2] < z), 4, 1)))
+        add(rod((x, 25 * k, z - 5 * k), (x, 24 * k, z - 10 * k), 2.0 * k, 0.6), 'f06030', 7)
+        for s in (-1, 1): add(ball((x + s * 9 * k, 14 * k, z), (2 * k, 8 * k, 4 * k)), '20243c', 1); add(ball((x + s * 3.6 * k, 0.6, z - 5 * k), (3 * k, 1.4, 4 * k)), 'f06030', 7)
+    return f
+def igloo():
+    blocks = lambda p: np.where((p[:, 1] % 6.4 < 0.9) | (np.abs((np.arctan2(p[:, 0], -p[:, 2]) * 28 / 9 + (np.floor(p[:, 1] / 6.4) % 2) * 1.5) % 3) < 0.28), 3, 0)
+    return [Part(lambda p: np.maximum(ball((0, 0, 4), (28, 29, 22))(p), -p[:, 1] - 3), 'f4faff', 0.15, tag=blocks), Part(lambda p: np.maximum(rod((0, 4, -8), (0, 4, -22), 12)(p), -p[:, 1] - 3), 'f4faff', 0.15), Part(ball((0, 3, -32), (8, 10.5, 4)), '182038', tag=1)]
+def pumpkin():
+    f = []
+    for x, z, k in ((-12, 0, 1.0), (13, -5, 0.78)):
+        c = np.array([x, 11 * k, z])
+        def body(p, c=c, k=k): q = p - c; return ball((0, 0, 0), (15 * k, 11.5 * k, 13 * k))(q) + 1.0 * k * np.abs(np.sin(np.arctan2(q[:, 0], q[:, 2]) * 5))
+        def grin(p, c=c, k=k):
+            u, v = np.abs(p[:, 0] - c[0]) / k, (p[:, 1] - c[1]) / k; eye = (v > 0.6) & (v < 6.4) & (np.abs(u - 5.2) < (6.4 - v) * 0.62); mouth = (u < 9.6) & (np.abs(v + 4.6 - 0.035 * u * u) < 1.9) & ~((np.abs(u - 3) < 1) & (v > -4.6))
+            return np.where((p[:, 2] < c[2]) & (eye | mouth), 6, np.where(np.abs(np.sin(np.arctan2(p[:, 0] - c[0], p[:, 2] - c[2]) * 5)) < 0.2, 2, 7))
+        f += [Part(body, 'f07820', 0.2, tag=grin), Part(rod((x, 21 * k, z), (x + 3 * k, 27 * k, z), 2.2 * k, 1.5 * k), '406030', tag=5)]
+    return f
+def haunted(t):
+    """A crooked old house. The lights go on and off."""
+    def windows(p):
+        out = np.zeros(len(p), int)
+        for n, (x, y, w, h) in enumerate(((-13, 20, 4, 6), (12, 20, 4, 6), (-10, 47, 3.6, 5.6), (11, 45, 3.6, 5.6), (0, 78, 3, 4.4))):
+            q = (np.abs(p[:, 0] - x) < w) & (np.abs(p[:, 1] - y) < h) & (p[:, 2] < -8); bar = (np.abs(p[:, 0] - x) < 0.7) | (np.abs(p[:, 1] - y) < 0.7); out[q] = np.where(bar[q], 1, 6 if (n + t) % 2 == 0 or n == 4 else 2)
+        out[(np.abs(p[:, 0]) < 5) & (p[:, 1] < 16) & (p[:, 2] < -12)] = 1; return out
+    lean = turn(z=4, about=(0, 0, 0)); wood = lambda p: np.where((p[:, 1] % 5 < 0.9)[:, None], colour('302040'), colour('6a5474')); back = turn(z=-7, about=(0, 62, 0))
+    roof = lambda y, w, h: lambda p: np.maximum(np.abs(p[:, 0]) * h / w + (p[:, 1] - y - h), np.maximum(np.abs(p[:, 2]) - 17, y - p[:, 1])) * 0.6
+    return [Part(box((0, 16, 0), (23, 20, 13), 0.5), wood, 0.05, tag=windows, turns=(lean,)), Part(box((0, 45, 0), (18, 13, 12), 0.5), wood, 0.05, tag=windows, turns=(lean,)), Part(roof(34, 28, 9), '4a3458', turns=(lean,)), Part(roof(57, 23, 16), '4a3458', turns=(lean,)),
+            Part(box((0, 76, 0), (7, 13, 9), 0.5), wood, 0.05, tag=windows, turns=(back,)), Part(roof(88, 11, 17), '4a3458', turns=(back,)), Part(box((14, 71, 4), (3, 9, 3), 0.4), '5a4454', turns=(lean,))]
+def ghost():
+    sheet_ = lambda p: rough(lambda q: np.maximum(rod((0, 6, 0), (0, 40, 0), 15, 11)(q), 8 + 3.5 * np.sin(q[:, 0] * 0.75) - q[:, 1]), 0.5, 5)(p) * 0.8
+    face = lambda p: np.where((p[:, 2] < 0) & ((np.hypot((np.abs(p[:, 0]) - 4) / 2.0, (p[:, 1] - 41) / 3.2) < 1) | (np.hypot(p[:, 0] / 2.6, (p[:, 1] - 32) / 3.8) < 1)), 1, 0)
+    return [Part(sheet_, 'f0ecff', 0.1, glow=0.35, tag=face)] + [Part(blend(3, rod((s * 9, 32, -2), (s * 17, 37, -8), 4.2, 3.0), ball((s * 18, 39, -9), 3.4)), 'f0ecff', 0.1, glow=0.35) for s in (-1, 1)]
+def tombs():
+    f = []
+    for x, z, h, a in ((-16, 0, 24, -9), (12, -5, 19, 7)):
+        lean = turn(z=a, about=(x, 0, z)); cross = lambda p, x=x, h=h: np.where((p[:, 2] < z) & ((np.abs(p[:, 0] - x) < 1.1) & (np.abs(p[:, 1] - h * 0.72) < 5.5) | (np.abs(p[:, 0] - x) < 4) & (np.abs(p[:, 1] - h * 0.8) < 1.1)), 1, 0)
+        f.append(Part(lambda p, x=x, z=z, h=h: np.maximum(np.minimum(box((x, h / 2 - 3, z), (9, h / 2 + 3, 3.4), 1)(p), np.maximum(np.hypot(p[:, 0] - x, p[:, 1] - h) - 9, np.abs(p[:, 2] - z) - 3.4)), -99), 'b0a0c0', 0.1, turns=(lean,), tag=cross))
+    return f + [Part(rough(ball((-2, -2, -4), (30, 6, 9)), 1.0, 3), '3c7a48')]
+def icecream():
+    """A kiosk under a giant cone."""
+    waffle = lambda p: np.where((np.floor((p[:, 0] + p[:, 1]) / 4) + np.floor((p[:, 0] - p[:, 1]) / 4)) % 2 == 0, 3, 2)
+    awning = lambda p: np.where(np.floor((p[:, 0] + 40) / 5) % 2 == 0, 7, 4)
+    return [Part(box((0, 14, 2), (21, 17, 11), 0.6), 'f4e8d8', tag=lambda p: np.where((p[:, 2] < -8) & (np.abs(p[:, 0]) < 14) & (p[:, 1] > 13) & (p[:, 1] < 26), 1, np.where((p[:, 2] < -8) & (p[:, 1] < 10), 6, 0))), Part(lambda p: np.maximum(box((0, 30, -6), (23, 4.4, 9), 0.5)(p), (p[:, 1] - 33) - (p[:, 2] + 6) * 0.4), 'ffffff', tag=awning), Part(ball((3, 19, -7), 3.6), 'f0c8a0', tag=4),
+            Part(rod((0, 36, 2), (0, 62, 2), 1.5, 11), 'c89048', tag=waffle), Part(ball((-6, 71, 1), 9.5), 'ff6058', tag=7), Part(ball((7, 71, 0), 9.5), 'ffe0a0', tag=6), Part(ball((0, 82, 1), 9.8), 'fff4e8', 0.2, glow=0.2), Part(ball((0, 92.5, 0), 3.0), 'f04030', tag=7)]
 def flag():
     """The chequered flag at each side of a checkpoint."""
     cloth = lambda p: np.where((np.floor((p[:, 0] + 8) / 5) + np.floor((p[:, 1] - 50) / 5)) % 2 == 0, 1, 4)
@@ -117,13 +257,18 @@ SCENERY = {
     'pine': ('snow', pine, 64, 96, 0.98), 'icerock': ('snow', lambda: boulder(8, '7890b0', 'f4faff'), 64, 40, 0.98), 'cabin': ('snow', cabin, 64, 62, 0.98), 'snowman': ('snow', snowman, 32, 48, 0.94),
     'block': ('city', block, 64, 112, 0.98), 'lamp': ('city', lamp, 48, 84, 0.98), 'neon': ('city', neon, 48, 60, 0.98),
     'deadtree': ('volcano', dead_tree, 64, 78, 0.98), 'obsidian': ('volcano', lambda: spire(True), 64, 92, 0.98), 'lavarock': ('volcano', lava, 64, 40, 0.98), 'vent': ('volcano', vent, 48, 50, 0.98),
+    'casino': ('city', lambda: casino(0), 64, 112, 0.98), 'casino2': ('city', lambda: casino(1), 64, 112, 0.98), 'slots': ('city', lambda: slots(0), 48, 74, 0.98), 'slots2': ('city', lambda: slots(1), 48, 74, 0.98), 'dice': ('city', dice, 64, 48, 0.98),
+    'windmill': ('meadow', lambda: windmill(0), 80, 96, 0.98), 'windmill2': ('meadow', lambda: windmill(1), 80, 96, 0.98), 'sheep': ('meadow', sheep, 80, 32, 0.98), 'ufo': ('desert', lambda: ufo(0), 80, 50, 0.98), 'ufo2': ('desert', lambda: ufo(1), 80, 50, 0.98),
+    'penguins': ('snow', penguins, 64, 48, 0.98), 'igloo': ('snow', igloo, 64, 42, 0.98), 'pumpkin': ('twilight', pumpkin, 64, 36, 0.98), 'haunted': ('twilight', lambda: haunted(0), 80, 114, 0.98), 'haunted2': ('twilight', lambda: haunted(1), 80, 114, 0.98),
+    'ghost': ('twilight', ghost, 48, 60, 0.98), 'tombs': ('twilight', tombs, 64, 42, 0.98), 'baretree': ('twilight', dead_tree, 64, 78, 0.98), 'icecream': ('beach', icecream, 64, 104, 0.98),
+    'palm': ('beach', palm, 80, 100, 0.98), 'parasol': ('beach', parasol, 64, 56, 0.98), 'hut': ('beach', hut, 48, 70, 0.98), 'boards': ('beach', surfboards, 48, 64, 0.98), 'castle': ('beach', sandcastle, 64, 46, 0.98),
     'flag': ('meadow', flag, 32, 78, 0.98),
 }
 
-FONT = dict(zip('CHEKPOINTMVRFS! ', '''01110100011000010000100001000101110 10001100011000111111100011000110001 11111100001000011110100001000011111 10001100101010011000101001001010001
+FONT = dict(zip('CHEKPOINTMVRFS! A7', '''01110100011000010000100001000101110 10001100011000111111100011000110001 11111100001000011110100001000011111 10001100101010011000101001001010001
 11110100011000111110100001000010000 01110100011000110001100011000101110 01110001000010000100001000010001110 10001110011010110011100011000110001 11111001000010000100001000010000100
 10001110111010110101100011000110001 10001100011000110001010100101000100 11110100011000111110101001001010001 11111100001000011110100001000010000 01111100001000001110000010000111110
-00100001000010000100001000000000100 00000000000000000000000000000000000'''.split()))
+00100001000010000100001000000000100 00000000000000000000000000000000000 01110100011000111111100011000110001 11111000010001000100010000100001000'''.split()))
 def words(text, w=128):
     """A message: letters twice the size of the HUD's, light above and in the accent colour below, with an outline."""
     img = np.zeros((18, w), int); x0 = (w - len(text) * 12 + 2) // 2
@@ -138,7 +283,7 @@ def draw(name):
     stage, make, w, h, scale = SCENERY[name]
     figure = make(); rgb, solid, tag = render(figure, w, h, w // 2, h - 3, scale=scale, pitch=6, fine=FINE)
     pal = np.array([colour(c) for c in PALETTES[stage]]); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1); d[..., 0] = 9
-    if stage in ('city', 'volcano'): d[..., 5:] += 0.5                       # bright: only for what is tagged
+    if stage in ('city', 'volcano', 'twilight'): d[..., 5:] += 0.5                       # bright: only for what is tagged
     r, g, b = np.moveaxis(rgb, -1, 0); d[..., 5:7] += np.where((g > r * 1.12) & (g > b * 1.12), 0, 0.5)[..., None]; d[..., 7] += np.where(r > g * 1.6, 0, 0.5)
     img = np.where(solid, np.where(tag > 0, tag, d.argmin(-1)), 0)
     s = np.pad(img > 0, 1); inside = s[2:, 1:-1] & s[:-2, 1:-1] & s[1:-1, 2:] & s[1:-1, :-2]        # an outline

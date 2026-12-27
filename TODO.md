@@ -4,9 +4,9 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 150 updates in a race of 7,000, most of
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 300 updates in a race of 12,000, most of
    them in the last stages, with seven or eight rivals
-2. [ ] **Racer: balance**: the times, bends and rivals of the five stages, by playing them
+2. [ ] **Racer: balance**: the times, bends and rivals of the seven stages, by playing them
 
 ## Engine
 
@@ -33,7 +33,8 @@ Kept up to date as the project goes on.
 - [ ] High-score table: 5 rows of 12 characters fit the middle panel (`1 MAG 001234`); saving it to disk
 - [x] Backdrop: mountains and clouds, turning with the bends and moving with the player
 - [ ] Clouds that drift on their own
-- [ ] Sound effects and music
+- [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
+- [ ] More sound effects, engines first, and music
 - [ ] Experiment: near-to-far drawing with a one-plane screen mask, measured against culling
 
 ## Racer
@@ -53,8 +54,13 @@ Kept up to date as the project goes on.
 - [x] The grass slows it down, and is bumpy
 - [x] The track is data: sections with a length, a bend and a hill, that depend only on distance
 - [x] The car moves in steps of a fiftieth, so it handles the same at any frame rate, and every race starts the same
-- [x] A race through five stages, each with its own look, scenery and road, against the clock, with checkpoints
-- [ ] A start line and a countdown. Best times. Position in the race
+- [x] A race through six stages and a finish, each with its own look, scenery and road, against the clock, with checkpoints
+- [x] A start with a banner and traffic lights
+- [x] A finish with crowds, a podium, a cup, fireworks and a fanfare
+- [x] Different scenery in each half of a stage
+- [x] A bend or an S in every stage that nobody gets round at full speed
+- [x] Back to the middle of the road after a crash
+- [ ] Best times. Position in the race
 - [ ] Warning signs before sharp bends, on the right side of the road
 - [ ] Recorded races: store the joystick for each fiftieth, and play it back
 

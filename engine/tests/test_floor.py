@@ -71,11 +71,11 @@ def main(binary, backdrop):
     edges = [0, 368, 388, 468, 475, 549, 556, 636, 656, 1024]
     for odd, values in ((0, (0, 1, 2, 3, 2, 3, 2, 1, 0)), (1, (0, 3, 2, 2, 2, 2, 2, 3, 0))):
         for a, b, v in zip(edges, edges[1:], values):
-            assert (art[89, odd, a + 2:b - 2] == v).all(), 'the road is not the right shape'
+            assert (art[mf.ROAD_HEIGHT - 1, odd, a + 2:b - 2] == v).all(), 'the road is not the right shape'
     assert not art[..., :mf.BESIDE].any() and not art[..., -mf.BESIDE:].any(), 'the road is too wide to go on beside the picture'
     new_list(LIST); views = 0
-    cases = [(0, 0, 0, 0, 0), (320, 0, 4800, 592, 511), (-320, 65535, -4800, -208, -1)]
-    cases += [tuple(int(rng.integers(a, b + 1)) for a, b in ((-320, 320), (0, 65535), (-4800, 4800), (-230, 610), (-32768, 32767))) for _ in range(120)]
+    cases = [(0, 0, 0, 0, 0), (320, 0, 6400, 592, 511), (-320, 65535, -6400, -208, -1)]
+    cases += [tuple(int(rng.integers(a, b + 1)) for a, b in ((-320, 320), (0, 65535), (-6400, 6400), (-230, 610), (-32768, 32767))) for _ in range(120)]
     # and a drive where the hill changes little by little, or not at all
     cases += [(0, 40 * i, 0, abs(i % 200 - 100) * 8 // (1 + i // 200) - 200, i) for i in range(400)]
     for x, cz, bend, hill, pan in cases:

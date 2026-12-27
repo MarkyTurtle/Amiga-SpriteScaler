@@ -16,6 +16,7 @@ player_image:	dc.w	-1			; frame number, or -1 for the middle panel
 player_x:	dc.w	SCREEN_W/2		; where its anchor goes
 player_y:	dc.w	SCREEN_H		; the line below its last. At least PLAYER_TOP + PLAYER_LINES
 player_colours:	dc.l	player_palette		; colours 17 to 31. Another palette can be used at any time
+player_frames:	dc.l	player_gfx		; and other frames, of the same size, in chip memory. Their anchors are those of the first ones
 
 ; set up the back copper list. Changes d0-d6/a0-a3
 update_player:
@@ -47,7 +48,7 @@ update_player_list:
 .player:
 	move.w	d0,d1
 	mulu	#PLAYER_FRAME,d1
-	add.l	#player_gfx,d1			; d1 = its data
+	add.l	player_frames(pc),d1		; d1 = its data
 	add.w	d0,d0
 	lea	player_anchors,a0
 	move.w	player_x(pc),d2

@@ -22,6 +22,8 @@ BEND_DEEP	equ	2400				; and right over from this
 STAGE_GAIN	equ	160				; how much faster they are in each stage, in 1/256,
 TOP_RIVAL	equ	42				; but no faster than this. The player's MAX_SPEED is 44
 RIVAL_GAINS	equ	64				; how fast they speed up and slow down, in 1/256 per fiftieth
+LAUNCH_GAINS	equ	340				; but off the start line, up to LAUNCHED,
+LAUNCHED	equ	24				; faster than the player can
 RIVAL_STEERS	equ	28				; sideways, in 1/16 per fiftieth
 SEEN_FROM	equ	-900				; from this far behind they look out for the player,
 CLEARANCE	equ	44				; and pass at this distance,
@@ -76,14 +78,21 @@ random:
 
 ; in: d4.w = distance the player has gone this time, d5.w = in how many fiftieths. Changes d0-d3/d5-d7/a0-a3
 rivals_update:
+	move.w	stage,d0
+	add.w	d0,d0
+	lea	rival_numbers(pc),a0
+	move.w	(a0,d0.w),rivals_now
+	cmp.w	#PHASE_FINISHED,phase		; after the race they go on, and do not come back
+	blt	.racing_still
+	clr.w	rivals_now
+.racing_still:
 	lea	rivals(pc),a2
 	lea	objects+OBJECT*(SCENERY+FLAGS),a3
 	moveq	#RIVALS-1,d7
 .rival:
-	move.w	stage,d0
-	add.w	d0,d0
-	lea	rival_numbers(pc),a0
-	cmp.w	(a0,d0.w),d7			; not in the race yet?
+	cmp.w	rivals_now(pc),d7		; not in the race yet, or no longer, and out of sight?
+	blt	.racing
+	cmp.l	#FAR_AHEAD*256,(a2)
 	blt	.racing
 	move.l	#FAR_AHEAD*256,(a2)
 	move.w	#1,rv_ahead(a2)
@@ -116,6 +125,10 @@ rivals_update:
 	beq	.speed_done
 	bgt	.slower
 	add.w	#RIVAL_GAINS,d0
+	cmp.w	#LAUNCHED*256,d0
+	bge	.launched
+	add.w	#LAUNCH_GAINS-RIVAL_GAINS,d0
+.launched:
 	cmp.w	d1,d0
 	ble	.set_speed
 	move.w	d1,d0
@@ -238,6 +251,9 @@ rivals_update:
 .behind:
 	cmp.w	d0,d3
 	bgt	.not_lost
+	move.w	#FAR_AHEAD,d3
+	cmp.w	rivals_now(pc),d7
+	bge	.set_distance
 	bsr	random				; the next one
 	and.w	#1023,d0
 	add.w	#2300,d0
@@ -265,6 +281,8 @@ rivals_update:
 	move.w	#FAR_AHEAD,d3
 	cmp.w	#SLOW_PLAYER,speed		; if the player is slow, others come past from behind
 	bgt	.set_distance
+	cmp.w	rivals_now(pc),d7
+	bge	.set_distance
 	bsr	random
 	and.w	#511,d0
 	move.w	#LEFT_BEHIND+100,d3
@@ -459,26 +477,27 @@ rivals_touch:
 	dbra	d7,.rival
 	rts
 
-; distance, lane, speed at the start, pace
+; distance, lane, pace, where it stands on the grid, and how long until it goes to its lane
 RIVAL_AT	macro
 	dc.l	(\1)*256
-	dc.w	(\2)*LANE*16,(\2)*LANE*16,(\2)*LANE*16,(\3)*256,(\4)*256,60,0,0,1,(\4)*256
+	dc.w	(\4)*16,(\4)*16,(\2)*LANE*16,0,(\3)*256,\5,0,0,1,(\3)*256
 	endm
 GRID	macro
-	RIVAL_AT	FAR_AHEAD,-1,20,41	; these join in later stages, the last first
-	RIVAL_AT	FAR_AHEAD,1,20,32
-	RIVAL_AT	FAR_AHEAD,0,20,40
-	RIVAL_AT	FAR_AHEAD,-1,20,35
-	RIVAL_AT	1100,1,20,38
-	RIVAL_AT	850,0,20,34
-	RIVAL_AT	620,-1,20,30
-	RIVAL_AT	420,1,20,27
+	RIVAL_AT	FAR_AHEAD,-1,41,-LANE,20	; these join in later stages, the last first
+	RIVAL_AT	FAR_AHEAD,1,32,LANE,20
+	RIVAL_AT	FAR_AHEAD,0,40,0,20
+	RIVAL_AT	FAR_AHEAD,-1,35,-LANE,20
+	RIVAL_AT	306,1,38,36,20			; the first row
+	RIVAL_AT	290,0,34,-36,250
+	RIVAL_AT	228,-1,30,-78,20			; and the second, with the player in the middle of it
+	RIVAL_AT	212,1,27,78,20
 	endm
 rivals_start:
 	GRID
 rivals:
 	GRID
-rival_numbers:	dc.w	4,5,6,7,8			; how many in each stage
+rival_numbers:	dc.w	4,5,6,6,7,8,4			; how many in each stage
+rivals_now:	dc.w	0
 seed:		dc.w	1985
 bump_time:	dc.w	0				; the player's wobble after a touch: how much longer,
 bump_push:	dc.w	0				; and sideways, in 1/256 per fiftieth
