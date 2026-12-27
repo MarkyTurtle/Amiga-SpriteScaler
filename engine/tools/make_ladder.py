@@ -2,6 +2,8 @@
 """make_ladder.py builddir image.png...: prescale every master and write the tables the 68000 code draws from.
 
 image.png:W is a sheet of frames W wide: things that are only drawn at full size, as overlays (engine/src/objects.s).
+image.png:W+N is a sheet of frames W wide too, each in every size and N sizes larger: the master is for a distance of 2^(-N/8) * Z_NEAR,
+so that the object goes on growing when it is that close.
 
 For each image:
   <name>.gfx   for each size, the interleaved 3-plane image and then its mask (one mask row per plane row,
@@ -9,6 +11,8 @@ For each image:
 In tables.i (tables_gfx.i includes the pictures, for chip memory):
   <name>_ladder      one LADDER_ENTRY (see engine/src/engine.i) for each size, largest first
   <name>_frames      the same for each frame of a sheet, cut down to what is in it
+  <name>_ladder      for W+N: the first frame at Z_NEAR; the larger sizes are before it, and the other frames each <name>_FRAME bytes on
+  close_table        for each depth step nearer than Z_NEAR: how many bytes back the right size is, if there is one
   depth_table        for each depth step: byte offset of the ladder entry to use, and the perspective multiplier
   palette            the 8 colours; colours 8 to 15 belong to the floor
 Each size is STEPS_PER_OCTAVE-th of a halving smaller than the last. Every image has the same number of sizes.
@@ -73,9 +77,9 @@ def load(path):
     assert a.max() < 8, path + ': uses colours above 7'
     return a, im.getpalette()[:24]
 
-def ladder(master):
+def ladder(master, steps=STEPS):
     H, W = master.shape
-    for i in range(STEPS):
+    for i in range(steps):
         k = 2 ** (-i / STEPS_PER_OCTAVE)
         yield scale(master, max(1, round(W*k)), max(1, round(H*k)))
 
@@ -91,7 +95,7 @@ def main(build, *paths):
            'Z_SHIFT\t\tequ\t%d' % Z_SHIFT, '']
     palette = None; total = 0; gfx = []
     for path in paths:
-        path, _, wide = path.partition(':')
+        path, _, wide = path.partition(':'); wide, _, near = wide.partition('+'); near = int(near or 0)
         name = os.path.splitext(os.path.basename(path))[0]
         master, pal = load(path)
         gfx.append('%s_gfx:\tincbin\t"%s.gfx"' % (name, name))
@@ -99,20 +103,25 @@ def main(build, *paths):
         palette = pal
         assert master.shape[0] <= 255 and (wide or master.shape[1] <= 304), name + ': too big for one blit'
         data = b''; rows = []
-        for img, hotx, hoty in frames(master, int(wide)) if wide else ((i, i.shape[1] // 2, i.shape[0]) for i in ladder(master)):
+        if near: images = [(i, round(x * i.shape[1] / f.shape[1]), round(y * i.shape[0] / f.shape[0])) for f, x, y in frames(master, int(wide)) for i in ladder(f, STEPS + near)]
+        elif wide: images = frames(master, int(wide))
+        else: images = [(i, i.shape[1] // 2, i.shape[0]) for i in ladder(master)]
+        for img, hotx, hoty in images:
             h, w = img.shape
             planes, mask = convert(img)
             at = len(data); data += planes + mask; words = (w + 15) // 16
-            rows.append('\tdc.l\t%s_gfx+%d,%s_gfx+%d\n\tdc.w\t%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,0,0' % (
-                (name, at, name, at + len(planes), words, h, hotx, hoty, words*2*PLANES, w) + solid_rect(img != 0)))
+            rows.append('\tdc.l\t%s_gfx+%d,%s_gfx+%d\n\tdc.w\t%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,0' % (
+                (name, at, name, at + len(planes), words, h, hotx, hoty, words*2*PLANES, w) + solid_rect(img != 0) + (near * ENTRY_SIZE,)))
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)
-        out += [name + ('_frames:' if wide else '_ladder:')] + rows + ['']
+        if near: out += ['%s_FRAME\tequ\t%d' % (name.upper(), (STEPS + near) * ENTRY_SIZE)] + rows[:near] + [name + '_ladder:'] + rows[near:] + ['']
+        else: out += [name + ('_frames:' if wide else '_ladder:')] + rows + ['']
         total += len(data)
         print('%-6s %3dx%-3d %2d %s %6d bytes' % (name, master.shape[1], master.shape[0], len(rows), 'frames' if wide else 'sizes', len(data)))
     out += ['; ladder entry offset, 16384*Z_NEAR/z', 'depth_table:']
     for z in range(Z_GONE, Z_FAR, 1 << Z_SHIFT):
         step = min(STEPS - 1, max(0, round(STEPS_PER_OCTAVE * np.log2(z / Z_NEAR))))
         out.append('\tdc.w\t%d,%d' % (step * ENTRY_SIZE, min(32767, round(16384 * Z_NEAR / z))))
+    out += ['', 'close_table:', '\tdc.w\t' + ','.join(str(round(STEPS_PER_OCTAVE * np.log2(Z_NEAR / z)) * ENTRY_SIZE) for z in range(Z_GONE, Z_NEAR, 1 << Z_SHIFT))]
     rgb = [(palette[i]//17 << 8) | (palette[i+1]//17 << 4) | palette[i+2]//17 for i in range(0, 24, 3)]
     out += ['', 'palette:', '\tdc.w\t' + ','.join('$%03x' % c for c in rgb), '']
     open(os.path.join(build, 'tables.i'), 'w').write('\n'.join(out))

@@ -3,7 +3,8 @@
 
 assets/player.png, for the hardware sprites: nine steps of lean from left to right, then the frames of a crash (CRASH, below).
 assets/wreck.png, for the blitter, in the colours of the scenery: the motorcycle on its own, as it spins on its side and then
-as it goes end over end, eight frames of each; and assets/puff.png: a cloud of dust in four frames, and a shadow."""
+as it goes end over end, eight frames of each; assets/puff.png: a cloud of dust in four frames, and a shadow; and assets/rival.png: another bike and rider, leaning
+left, upright and leaning right."""
 import json, os, sys
 from multiprocessing import Pool
 import numpy as np
@@ -119,6 +120,10 @@ SCENERY = ['000', '111', '444', '777', 'aaa', '153', '4a3', 'd53']       # the p
 FINE = int(os.environ.get('FINE', 4))
 def draw(job):
     kind, k = job
+    if kind == 'rival':                         # the same machine and leathers in other colours
+        global SUIT, FAIRING; ours = SUIT, FAIRING; SUIT, FAIRING = 'e8603a', '4fae38'
+        try: return render(bike(k * 0.6), 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
+        finally: SUIT, FAIRING = ours
     if kind == 'lean': return render(bike(k / STEPS), 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
     figure = CRASH[k]() if kind == 'crash' else WRECK[k]()
     if k in ('KNOCK', 'KNOCKED', 'FOOT'): return render(figure, 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
@@ -137,11 +142,12 @@ def puffs():
     out.append(np.where(((x - 16) / 14) ** 2 + ((y - 20.5) / 3) ** 2 < 1, 1, 0)); return out
 
 if __name__ == '__main__':
-    jobs = [('lean', k) for k in range(-STEPS, STEPS + 1)] + [('crash', k) for k in CRASH] + [('wreck', k) for k in range(16)]
+    jobs = [('lean', k) for k in range(-STEPS, STEPS + 1)] + [('crash', k) for k in CRASH] + [('wreck', k) for k in range(16)] + [('rival', k) for k in (-1, 0, 1)]
     with Pool() as pool: drawn = pool.map(draw, jobs, 1)
-    pictures, anchors, wreck, wrong = [], [], [], 0
+    pictures, anchors, wreck, rivals, wrong = [], [], [], [], 0
     for (kind, k), (rgb, solid, tag) in zip(jobs, drawn):
         across, down = np.flatnonzero(solid.any(0)), np.flatnonzero(solid.any(1)); wide, high = across[-1] - across[0] + 1, down[-1] - down[0] + 1
+        if kind == 'rival': rivals.append((rgb[:, 16:112], solid[:, 16:112])); assert across[0] >= 16 and across[-1] < 112; continue
         if kind == 'wreck':
             wreck.append((rgb[down[0]:down[-1] + 1], solid[down[0]:down[-1] + 1])); print(kind, k, wide, high)
             if wide > 64: wrong += 1; print('  too wide')
@@ -162,4 +168,10 @@ if __name__ == '__main__':
         red = rgb.max(-1) - rgb.min(-1) > 0.22; d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1); d[..., 4] += np.where(red, -0.12, 0.3)
         img = np.zeros((64, 64), int); picture = np.where(solid, np.array(use)[d.argmin(-1)], 0); x = np.flatnonzero(solid.any(0)); left = min(max(0, (x[0] + x[-1] + 1) // 2 - 32), 64)
         img[64 - len(picture):] = picture[:, left:left + 64]; cells.append(img)
+    pal = np.array([colour(c) for c in SCENERY]); cells_r = []
+    for rgb, solid in rivals:
+        r, g, b = np.moveaxis(rgb, -1, 0); green = (g > r * 1.25) & (g > b * 1.25); red = (r > g * 1.35) & (r > 0.4); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1)
+        d[..., 0] = 9; d[..., 5:7] += np.where(green, -0.15, 0.5)[..., None]; d[..., 7] += np.where(red, -0.2, 0.4)
+        cells_r.append(np.where(solid, d.argmin(-1), 0))
+    sheet(os.path.join(HERE, 'assets/rival.png'), cells_r, SCENERY + ['000'] * 8)
     sheet(os.path.join(HERE, 'assets/wreck.png'), cells, SCENERY + ['000'] * 8); sheet(os.path.join(HERE, 'assets/puff.png'), puffs(), SCENERY + ['000'] * 8)

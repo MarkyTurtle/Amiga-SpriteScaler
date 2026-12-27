@@ -6,7 +6,7 @@ Kept up to date as the project goes on.
 
 1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is there; the
    racer still misses about 10 updates in a 15-second drive, down from 92. Drawing the largest objects is what takes it over
-2. [ ] **Racer: rivals**, with their own speeds, and collisions with them: `crash.s` is ready for that
+2. [ ] **Racer: a race**: a start line, laps, times and positions
 
 ## Engine
 
@@ -41,7 +41,8 @@ Kept up to date as the project goes on.
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera
 - [x] Crashes into the scenery, in three degrees by speed: a knock, a slide, and over the top
-- [ ] Rivals, and collisions with them
+- [x] Rivals: three on the road at a time, in lanes, slowing and leaning for bends, passing a slow player. A touch is a wobble, a hard hit a crash
+- [ ] Rivals in more colours; race positions; rivals that fall off too
 - [x] The wheel turns
 - [x] Leaning and steering depend on the speed, and the bike stands upright when it stops
 - [ ] The bike pitches over hills

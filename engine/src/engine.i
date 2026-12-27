@@ -43,7 +43,8 @@ le_solid_x	rs.w	1	; largest fully opaque rectangle inside the image, for src/cul
 le_solid_y	rs.w	1
 le_solid_w	rs.w	1
 le_solid_h	rs.w	1
-		rs.w	2
+le_closer	rs.w	1	; bytes of entries before this image's size 0: larger ones, for nearer than Z_NEAR
+		rs.w	1
 LADDER_ENTRY	rs.b	0
 
 HUD_SPRITES	equ	6			; hardware sprites that are free: see hud.s and player.s
@@ -54,7 +55,7 @@ SPRITE_COLOURS	equ	15
 ob_x		rs.w	1	; world position, 0 = straight ahead
 ob_y		rs.w	1	; height of its base above the ground
 ob_z		rs.w	1	; distance, Z_GONE to Z_FAR-1
-ob_ladder	rs.l	1	; its image
+ob_ladder	rs.l	1	; its image, or 0 to leave it out
 OBJECT		rs.b	0
 
 ; an image drawn over the scene, at a place on the screen

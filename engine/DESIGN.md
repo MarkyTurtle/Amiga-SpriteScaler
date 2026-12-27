@@ -156,6 +156,10 @@ In a crash (`games/racer/crash.s`) the rider parts from the bike. He has the spr
 dust and his shadow: images at one size only, drawn with the blitter over the scene (`overlays` in `engine.s`). Overlays have the
 scenery's seven colours, one of which is a red for the bike.
 
+The racer's rivals (`games/racer/rivals.s`) are ordinary objects, drawn with the blitter. They come level with the player, much nearer
+than the scenery is ever looked at, so they have five sizes beyond the usual largest (`le_closer`). An object with no image is left
+out, which is how a rival behind the player or too far ahead is hidden.
+
 The other way to use them would be side by side: 96 pixels wide, but 3 colours, which the copper could change on each line. That
 would suit something wide, such as a car. For a figure 48 is enough, and 15 colours anywhere are better than 3 a line.
 
@@ -177,7 +181,7 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 389K | 134K |
+| Racer | 435K | 88K |
 | Shooter | 408K | 115K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)

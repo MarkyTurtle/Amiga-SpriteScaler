@@ -14,9 +14,12 @@
 	include	"engine.i"
 	include	"floor_copper.i"
 
-; one object. \1 = x, \2 = height, \3 = depth order (0 to OBJECTS-1), \4 = image
+; one object. \1 = x, \2 = height, \3 = depth order (0 to SPACES-1), \4 = image
+	ifnd	SPACES
+SPACES	equ	OBJECTS
+	endc
 OBJECT_AT	macro
-	dc.w	\1,\2,Z_GONE+(Z_FAR-Z_GONE)*(\3)/OBJECTS
+	dc.w	\1,\2,Z_GONE+(Z_FAR-Z_GONE)*(\3)/SPACES
 	dc.l	\4_ladder
 	endm
 

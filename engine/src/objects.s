@@ -80,13 +80,27 @@ draw_objects:
 .object:
 	move.w	d0,-(sp)
 	move.l	(a5)+,a1
+	move.l	ob_ladder(a1),d1
+	beq	.hidden
+	move.l	d1,a0
 	move.w	ob_z(a1),d2
 	sub.w	#Z_GONE,d2
 	lsr.w	#Z_SHIFT,d2
 	add.w	d2,d2
+	cmp.w	#(Z_NEAR-Z_GONE)>>(Z_SHIFT-1),d2
+	bge.s	.not_close
+	move.w	le_closer(a0),d1		; nearer than Z_NEAR: some images have larger sizes for that
+	beq.s	.not_close
+	lea	close_table,a2
+	move.w	(a2,d2.w),d3
+	cmp.w	d1,d3
+	ble.s	.closer
+	move.w	d1,d3
+.closer:
+	sub.w	d3,a0
+.not_close:
 	add.w	d2,d2
 	lea	depth_table,a2
-	move.l	ob_ladder(a1),a0
 	add.w	(a2,d2.w),a0			; a0 = ladder entry for this distance
 	move.w	2(a2,d2.w),d2			; d2 = 16384 * Z_NEAR / z
 

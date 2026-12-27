@@ -1,8 +1,11 @@
-; racer - a driving game in the style of Pole Position and Hang-On. So far: a bending, hilly road to steer along
+; racer - a driving game in the style of Pole Position and Hang-On. So far: a bending, hilly road, other bikes to pass, and crashes
 ;
 ; Joystick in port 2: left and right lean, which steers when moving, up and down change speed: the brake light shows. Fire: start.
 
-OBJECTS		equ	16
+SCENERY		equ	13
+RIVALS		equ	3
+OBJECTS		equ	SCENERY+RIVALS
+SPACES		equ	16				; places for scenery along the road, not all used
 MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
 MAX_X		equ	270				; onto the grass, as far as the nearest scenery
@@ -23,6 +26,7 @@ START_SPEED	equ	16
 game_update:
 	move.w	#ROAD_HEIGHT,camera_height
 	move.w	d0,-(sp)
+	move.w	d0,ticks
 	bsr	show_hud
 	bsr	read_joystick
 	tst.b	d2
@@ -126,6 +130,13 @@ game_update:
 	divs	#LEANS*256*MAX_SPEED/8,d0
 	ext.l	d0
 	add.l	d0,d2
+	tst.w	bump_time			; pushed by a rival
+	beq.s	.no_push
+	subq.w	#1,bump_time
+	move.w	bump_push,d0
+	ext.l	d0
+	add.l	d0,d2
+.no_push:
 	tst.b	playing
 	beq.s	.no_drag
 	move.w	d3,d0				; and the bend pushes outwards, by its sharpness and the square of the speed
@@ -155,6 +166,20 @@ game_update:
 	beq.s	.no_rider
 	add.w	#LEANS*256+128,d7		; the frame in the middle is upright
 	lsr.w	#8,d7
+	move.w	bump_time,d0			; wobbling?
+	beq.s	.no_wobble
+	lsr.w	#1,d0
+	and.w	#6,d0
+	add.w	.wobble(pc,d0.w),d7
+	bpl.s	.not_below
+	moveq	#0,d7
+.not_below:
+	cmp.w	#LEANS*2,d7
+	ble.s	.no_wobble
+	moveq	#LEANS*2,d7
+	bra.s	.no_wobble
+.wobble:	dc.w	0,2,0,-2
+.no_wobble:
 	move.w	d7,player_image
 	move.w	#SCREEN_W/2,player_x
 	move.w	#SCREEN_H-10,player_y
@@ -170,6 +195,12 @@ game_update:
 .no_bump:
 	bsr	crash_check
 .no_rider:
+	move.w	ticks,d5
+	bsr	rivals_update
+	tst.b	playing
+	beq.s	.no_touch
+	bsr	rivals_touch
+.no_touch:
 	move.w	d4,distance
 	add.w	d4,camera_z
 	add.l	d4,score
@@ -187,8 +218,10 @@ start_race:
 	clr.l	score
 	move.w	#START_SPEED,speed
 	bsr	reset_objects
+	bsr	rivals_reset
 	bra	track_reset
 
+ticks:	dc.w	0				; fiftieths since the last update
 speed:	dc.w	START_SPEED
 lean:	dc.w	0
 grass_time:	dc.w	0
@@ -197,6 +230,7 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 
 	include	"track.s"
 	include	"crash.s"
+	include	"rivals.s"
 
 ; the score, the speed, and the title until fire is pressed
 ; one part each time, as working out the digits takes a while
@@ -262,15 +296,17 @@ objects:
 	OBJECT_AT	300,0,1,tree
 	OBJECT_AT	-420,0,2,tree
 	OBJECT_AT	250,0,3,tower
-	OBJECT_AT	700,0,4,rock
 	OBJECT_AT	-260,0,5,tree
-	OBJECT_AT	-800,0,6,tower
 	OBJECT_AT	260,0,7,rock
 	OBJECT_AT	-240,0,8,tower
 	OBJECT_AT	520,0,9,tree
 	OBJECT_AT	-600,0,10,rock
 	OBJECT_AT	250,0,11,tree
 	OBJECT_AT	-330,0,12,rock
-	OBJECT_AT	900,0,13,tower
 	OBJECT_AT	-250,0,14,tree
 	OBJECT_AT	380,0,15,rock
+; rivals.s sets these
+	rept	RIVALS
+	dc.w	0,0,Z_FAR-1
+	dc.l	0
+	endr

@@ -47,7 +47,7 @@ SHADOW		equ	4				; in puff.png
 ; has the bike hit something? If so, start the crash. in: d4.w = distance this time. Changes d0-d3/a0-a1
 crash_check:
 	lea	objects,a0
-	moveq	#OBJECTS-1,d2
+	moveq	#SCENERY-1,d2
 .object:
 	move.w	ob_z(a0),d0			; does it get to the bike in this step?
 	cmp.w	#HIT_Z,d0

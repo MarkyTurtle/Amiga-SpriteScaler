@@ -5,10 +5,10 @@
 	bra.w	crash_reset			; +8
 	dc.l	crash,speed,camera_x,objects,player_image,player_y,overlays		; +12
 	dc.l	rock_ladder,tree_ladder,tower_ladder,wreck_frames,puff_frames		; +40
-	dc.w	LEANS*2+1,HIT_Z,RIDER_LINE,OBJECT,KERB_X,OBJECTS			; +60
+	dc.w	LEANS*2+1,HIT_Z,RIDER_LINE,OBJECT,KERB_X,SCENERY			; +60
 	include	"engine.i"
 LEANS	equ	4
-OBJECTS	equ	16
+SCENERY	equ	16
 	include	"crash.s"
 speed:		dc.w	0
 bend:		dc.w	0
@@ -18,7 +18,7 @@ player_x:	dc.w	0
 player_y:	dc.w	0
 player_colours:	dc.l	0
 player_palette:
-objects:	ds.b	OBJECT*OBJECTS
+objects:	ds.b	OBJECT*SCENERY
 overlays:	ds.b	OVERLAY*OVERLAYS
 rock_ladder:	ds.b	LADDER_ENTRY
 tree_ladder:	ds.b	LADDER_ENTRY
