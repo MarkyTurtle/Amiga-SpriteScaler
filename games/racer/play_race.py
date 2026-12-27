@@ -4,7 +4,8 @@ disk, the sound channels and the joystick.
 
 Every blit must stay inside a screen that is not being shown, and none may start while another is running. There must be no
 exception, nor may anything be written over the program. The interrupts come at random moments. The rider keeps to the road as well as
-he can, which does not save him from the rivals. In every second race he is given more time, so that he gets to the end, and the cup."""
+he can, which does not save him from the rivals. In every second race he is given more time, so that he gets to the end, and the cup;
+but at one checkpoint the time runs out just before the line."""
 import os, random, re, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '../../engine/tests'), os.path.join(HERE, '../../engine/tools')]
 import machine68k as mk
@@ -60,7 +61,7 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; stages = []; ended = []; seen = set()
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; stages = []; ended = []; seen = set(); last = rolled = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(address)
 try:
     while len(ended) < races:
@@ -73,6 +74,13 @@ try:
             chips.joy = bits(left, up) << 8 | bits(right, down)
             if os.environ.get('SHOW') and frames % 50 == 0: print(frames // 50, phase, 'stage', get('stage') + 1, 'time', get('time_left') // 50, 'speed', get('speed'), 'x', x, 'crash', get('crash'), 'bend', get('bend'))
             if len(ended) % 2 and phase == 2 and get('time_left') < 500: mem.w16(label['time_left'], 3000)          # every second race goes on to the end
+            if len(ended) % 2 and phase == 2 and not rolled and get('stage') == 1 and mem.r32(label['checkpoint']) - mem.r32(label['travelled']) < 1500 and get('speed') > 35:
+                mem.w16(label['time_left'], 1); rolled = 1          # too late, just before the line: the bike rolls over it, and the race goes on
+            if rolled == 1 and phase == 3: rolled = 2
+            if rolled == 2 and phase == 2: assert get('stage') == 2 and get('time_left') > 1000, 'no new time'; rolled = 3
+            if os.environ.get('ALONE'):                                 # no rivals: how long does each stage take?
+                for n in range(7): mem.w16(label['rival_numbers'] + 2 * n, 0)
+                if phase == 2 and get('stage') != last: print('stage', get('stage') + 1, 'reached after %.1f s, %d s left' % (mem.r32(label['race_time']) / 50, get('time_left') // 50)); last = get('stage')
             if phase == 2 and get('stage') not in stages: stages.append(get('stage'))
             if phase == 0 and over: ended.append(('finished' if over > 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0
             if phase > 2: over = phase; seen.add(phase)
@@ -82,6 +90,7 @@ try:
 except (AssertionError, Exception) as e:
     print('after %.1f seconds, stage %d, at %s' % (frames / 50, get('stage') + 1, at(cpu.r_pc())), {n: get(n) for n in ('camera_x', 'speed', 'bend', 'hill', 'phase', 'crash')}); raise
 if races > 1:
+    assert rolled == 3, 'rolling over the line too late did not go on'
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
 print('race: %s; %d seconds, stages %s, %d blits' % (', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))

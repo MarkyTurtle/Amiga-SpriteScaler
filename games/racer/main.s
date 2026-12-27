@@ -9,16 +9,14 @@ OBJECTS		equ	SCENERY+FLAGS+RIVALS
 NO_IMAGE_COUNT	equ	1
 SPACES		equ	16				; places for scenery along the road, not all used
 MAX_SPEED	equ	44			; distance per 1/50 second
-STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
+STEER		equ	8			; sideways movement per 1/50 second, at full lean and full speed
 MAX_X		equ	225				; onto the grass, as far as the nearest scenery
 ROAD_EDGE	equ	145				; the outside of the kerb: ROAD_HALF + KERB in engine/tools/make_floor.py
-PULL_SPEED	equ	30				; from here on the bike gains speed only half as fast
 GRASS_SPEED	equ	16				; on the grass the bike slows down to this, whatever the rider does,
 GRASS_SLOWS	equ	3				; by 1 every so many fiftieths
 LEANS		equ	4				; player.png has this many frames leaning each way
-DRAG		equ	10				; how fast the sharpest bend at full speed pushes the bike outwards. More than STEER: brake!
+DRAG		equ	9				; how fast the sharpest bend at full speed pushes the bike outwards. More than STEER: brake!
 MAX_BEND	equ	4800				; what DRAG is for. Some bends are sharper: see track.s
-LEAN_RATE	equ	5				; how fast the rider leans over, in 1/256 of a frame of animation, times the speed
 FULL_LEAN	equ	20				; the least speed for leaning right over
 START_SPEED	equ	20				; of the camera, before there is a race
 
@@ -51,7 +49,7 @@ game_update:
 .too_late:
 	moveq	#0,d1
 	addq.w	#1,slowing
-	cmp.w	#3,slowing
+	cmp.w	#6,slowing
 	blt.s	.driving
 	clr.w	slowing
 	moveq	#1,d1
@@ -113,25 +111,47 @@ game_update:
 	tst.w	d1
 	ble.s	.speed_done			; but the brake works
 .on_road:
-	tst.w	d1				; up is faster
-	bpl.s	.change_speed
-	cmp.w	#PULL_SPEED,d3
-	blt.s	.change_speed
-	not.b	pulling				; every other time
+	tst.b	playing				; (the camera before a race just goes on)
 	beq.s	.speed_done
-.change_speed:
-	sub.w	d1,d3
-	bpl.s	.not_stopped
+	tst.w	d1
+	ble.s	.no_brakes
+	subq.w	#1,d3
+	bpl.s	.speed_done
 	moveq	#0,d3
-.not_stopped:
-	cmp.w	#MAX_SPEED,d3
-	ble.s	.speed_done
-	moveq	#MAX_SPEED,d3
+	bra.s	.speed_done
+.no_brakes:
+	move.w	d3,d0				; in 1/256, so that it can change slowly
+	lsl.w	#8,d0
+	move.b	speed_part,d0
+	move.w	d5,-(sp)
+	moveq	#0,d5
+	tst.w	d1
+	beq.s	.rolling
+	lea	gains(pc),a0
+	move.b	(a0,d3.w),d5		; up: faster, but less and less so
+	add.w	d5,d0
+	cmp.w	#MAX_SPEED*256,d0
+	bls.s	.new_speed
+	move.w	#MAX_SPEED*256,d0
+	bra.s	.new_speed
+.rolling:
+	lea	losses(pc),a0
+	move.b	(a0,d3.w),d5		; neither: it rolls on, slower and slower
+	sub.w	d5,d0
+	bcc.s	.new_speed
+	moveq	#0,d0
+.new_speed:
+	move.w	(sp)+,d5
+	move.b	d0,speed_part
+	lsr.w	#8,d0
+	move.w	d0,d3
+	bra.s	.speed_done
 .speed_done:
 	add.w	d3,d4
 
-	move.w	d3,d0				; lean a little further towards d6: the faster, the quicker
-	mulu	#LEAN_RATE,d0
+	moveq	#0,d0				; lean a little further towards d6
+	lea	lean_rates(pc),a0
+	move.b	(a0,d3.w),d0
 	cmp.w	d6,d7
 	beq.s	.leant
 	blt.s	.lean_right
@@ -263,7 +283,7 @@ start_race:
 	bsr	ceremony_reset
 	clr.w	lean
 	clr.w	grass_time
-	sf	pulling
+	sf	speed_part
 	clr.w	camera_x
 	clr.l	across
 	clr.w	camera_z
@@ -273,12 +293,27 @@ start_race:
 	bsr	rivals_reset
 	bra	track_reset
 
+; for each speed, what the bike gains and what it loses by itself in a fiftieth, in 1/256
+gains:
+	dc.b	77,78,79,81,82,83,84,86,87,88,90,91,92,90,87
+	dc.b	85,82,80,78,75,73,70,68,65,63,60,58,56,53,51
+	dc.b	48,46,43,41,38,36,34,31,29,26,24,21,19,17,14
+losses:
+	dc.b	13,13,14,15,15,16,17,17,18,19,19,20,20,21,22
+	dc.b	22,23,24,24,25,26,26,27,28,28,29,29,30,31,31
+	dc.b	32,33,33,34,35,35,36,36,37,38,38,39,40,40,41
+; and how fast the rider leans over, in 1/256 of a frame of animation: the wheels resist it at high speed
+lean_rates:
+	dc.b	0,5,10,15,20,25,30,35,40,45,50,55,60,65,70
+	dc.b	75,80,85,90,95,100,99,98,98,97,96,95,94,93,92
+	dc.b	92,91,90,89,88,88,87,86,85,84,83,82,82,81,80
+	even
 ticks:	dc.w	0				; fiftieths since the last update
 speed:	dc.w	START_SPEED
 lean:	dc.w	0
 grass_time:	dc.w	0
 slowing:	dc.w	0
-pulling:	dc.b	0
+speed_part:	dc.b	0				; of speed, in 1/256
 fire:		dc.b	0				; has fire been pressed since the last update?
 fire_held:	dc.b	0
 	even

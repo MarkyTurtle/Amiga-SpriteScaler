@@ -11,7 +11,7 @@
 ; phase:	PHASE_TITLE	the camera goes along the first stage by itself, back to its start before the end of it
 ;		PHASE_START	on the grid, waiting for the lights: ceremony.s
 ;		PHASE_RACE	until the time runs out or the last line is crossed
-;		PHASE_LATE	the bike slows down and stops, then the title again
+;		PHASE_LATE	the bike slows down and stops, then the title again; unless it gets over the next line first
 ;		PHASE_FINISHED	it goes on to the podium by itself: ceremony.s
 ;		PHASE_CEREMONY	the cup, then the title again
 
@@ -95,7 +95,7 @@ stages_update:
 	cmp.w	#PHASE_FINISHED,d0
 	bge	.finish
 	cmp.w	#PHASE_RACE,d0
-	bne	.ending
+	bne	.line				; too late, but the bike may still roll over the line, and then the race goes on
 	moveq	#0,d0
 	move.w	d5,d0
 	add.l	d0,race_time
@@ -107,10 +107,13 @@ stages_update:
 	bsr	show_message
 	bra	.go_on
 .in_time:
+.line:
 	move.l	travelled,d0			; across the line?
 	add.l	#HIT_Z,d0
 	cmp.l	checkpoint,d0
-	blt	.go_on
+	blt	.not_there
+	move.w	#PHASE_RACE,phase		; (it may have been too late, but not any more)
+	clr.w	end_time
 	move.w	stage,d0
 	cmp.w	#STAGES-1,d0
 	bne	.next_stage
@@ -140,7 +143,9 @@ stages_update:
 	moveq	#MSG_CHECKPOINT,d0
 	bsr	show_message
 	bra	.go_on
-.ending:
+.not_there:
+	cmp.w	#PHASE_LATE,phase
+	bne	.go_on
 	tst.w	speed				; standing still for a while, then the title
 	bne	.go_on
 	tst.w	crash

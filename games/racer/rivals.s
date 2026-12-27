@@ -18,12 +18,14 @@ WANDER		equ	14				; how far from it they go
 RIVAL_EDGE	equ	113				; they stay on the road
 INSIDE		equ	74				; from the middle of the road to the line they take in a bend,
 BEND_LINE	equ	900				; from this sharp on,
+SHARP		equ	4800
+SHARP_SPEED	equ	27
 BEND_DEEP	equ	2400				; and right over from this
 STAGE_GAIN	equ	160				; how much faster they are in each stage, in 1/256,
 TOP_RIVAL	equ	42				; but no faster than this. The player's MAX_SPEED is 44
 RIVAL_GAINS	equ	64				; how fast they speed up and slow down, in 1/256 per fiftieth
-LAUNCH_GAINS	equ	340				; but off the start line, up to LAUNCHED,
-LAUNCHED	equ	24				; faster than the player can
+LAUNCH_GAINS	equ	112				; but off the start line, up to LAUNCHED,
+LAUNCHED	equ	24				; a little faster than the player can
 RIVAL_STEERS	equ	28				; sideways, in 1/16 per fiftieth
 SEEN_FROM	equ	-900				; from this far behind they look out for the player,
 CLEARANCE	equ	44				; and pass at this distance,
@@ -110,16 +112,23 @@ rivals_update:
 	move.w	rv_speed(a2),d0
 	add.l	d0,(a2)
 
-	move.w	bend,d0				; slower in bends: by almost 6 in the sharpest
+	move.w	bend,d0				; slower in bends: by almost 6 in one that the player can only just take at full speed,
 	bpl	.to_the_right
 	neg.w	d0
 .to_the_right:
+	move.w	d0,d2
 	lsr.w	#2,d0
 	move.w	d0,d1
 	lsr.w	#2,d1
 	add.w	d1,d0
 	move.w	rv_base(a2),d1
 	sub.w	d0,d1
+	cmp.w	#SHARP,d2			; and in those that nobody can, at most this
+	ble	.not_sharp
+	cmp.w	#SHARP_SPEED*256,d1
+	ble	.not_sharp
+	move.w	#SHARP_SPEED*256,d1
+.not_sharp:
 	move.w	rv_speed(a2),d0
 	cmp.w	d1,d0
 	beq	.speed_done

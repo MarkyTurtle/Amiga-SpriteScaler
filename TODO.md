@@ -44,6 +44,8 @@ Kept up to date as the project goes on.
 - [x] Lower camera
 - [x] Grand Prix bikes, a higher top speed and a narrower track
 - [x] Smoke from the back tyre in sharp bends
+- [x] A power curve, rolling on without throttle, and slower leaning at high speed
+- [x] Out of time, but the race goes on if the bike still rolls over the line
 - [x] Crashes into the scenery, in three degrees by speed: a knock, a slide, and over the top
 - [x] Rivals: from four in the first stage to eight in the last, taking the inside line and leaning in bends, giving way to each other, passing a slow player. Each has its own pace, and some are nearly as fast as the player. A touch is a wobble, a hard hit a crash
 - [ ] Rivals in more colours; race positions; rivals that fall off too
