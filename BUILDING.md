@@ -61,10 +61,11 @@ Copy one of the folders in `games/`. `game.cfg` names the disk, the images, the 
 ## Changing the music
 
 `MUSIC` in a game's `game.cfg` names a ProTracker module (four channels, `M.K.`) and the two of its channels to play. The game uses the other two for
-its own sounds. The racer's is `games/racer/assets/music.mod`, which any tracker can open; `games/racer/make_music.py` wrote it.
+its own sounds. The racer's is `games/racer/assets/music.mod`. For now that is empty, one pattern without
+notes or samples: open it in any tracker, write something on channels 1 and 2, save it there and build.
 
 - Speed as you like, with `Fxx` up to `1F`. Tempo must be 125, the usual one: a tick is one fiftieth of a second.
 - Effects 0 to 6, 9, A, B, C, D, F, E1, E2, E9, EA, EB and EC. The build names what it leaves out.
-- It has to fit in chip memory with the pictures: the racer has room for about 12K of patterns and samples together, of which the present tune takes half.
+- It has to fit in chip memory with the pictures: the racer has room for about 12K of patterns and samples together.
 
 The racer's other sounds are made by `games/racer/make_sounds.py`.

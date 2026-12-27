@@ -34,7 +34,8 @@ Kept up to date as the project goes on.
 - [x] Backdrop: mountains and clouds, turning with the bends and moving with the player
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
-- [x] Music: a ProTracker module on two channels
+- [x] A ProTracker module player, on two channels
+- [ ] Music for the racer: `games/racer/assets/music.mod` is empty
 - [x] The racer: engines, tyres, crashes, bumps, grass, checkpoints
 - [ ] Music and sounds for the shooter
 - [ ] Different music for each stage or for the title: needs memory
