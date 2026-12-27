@@ -30,7 +30,7 @@ backdrop_update:
 	move.w	d4,d0
 	mulu	#FLOOR_COPPER,d0
 	lea	(a0,d0.w),a4
-	lea	sky_colours,a3
+	move.l	sky_table,a3
 	add.w	d4,a3
 	add.w	d4,a3
 	subq.w	#1,d1
@@ -107,7 +107,7 @@ backdrop_update:
 .empty_next:
 	dbra	d1,.empty
 
-	lea	backdrop_colours,a4
+	move.l	backdrop_table,a4
 	move.w	d3,d1
 	sub.w	#EMPTY_ROW+FETCH_BYTES,d1
 	move.w	d7,d0
@@ -132,3 +132,6 @@ backdrop_update:
 	rts
 
 sky_before:	dc.w	0
+; colours a game can change: then it must call colours_changed
+sky_table:	dc.l	sky_colours			; for each line from FLOOR_FIRST that can be sky
+backdrop_table:	dc.l	backdrop_colours		; for each line of the backdrop, colours 9, 10 and 11

@@ -67,7 +67,49 @@ def crags(w, h, haze):
     height = 4 + 19 * jagged(rng, w, 13, 0.09) * (0.72 + 0.28 * wave(rng, w, [(2, 0.6), (3, 0.4)]))
     return ridge(rng, img, height, 12, 0.6), shades(h, haze, (0x8ac, 0xabd, 0xdef), (0x659, 0x98c, 0xccf), 21, 0.45)
 
-BACKDROPS = {'alps': alps, 'crags': crags}
+def mesas(w, h, haze):
+    """Desert: flat-topped rock standing in haze, striped, under a few thin clouds."""
+    rng = np.random.default_rng(1986); img = clouds(rng, np.zeros((h, w), int), 15, 3); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5
+    height = 3 + 2 * wave(rng, w, [(3, 0.5), (7, 0.4)])
+    for i in range(7):
+        c, half, top = (i + rng.uniform(0.2, 0.8)) * w / 7, rng.uniform(9, 30), rng.uniform(13, 27); d = np.abs((np.arange(w) - c + w / 2) % w - w / 2)
+        height = np.maximum(height, np.interp(d, [half, half + 3, half + 3 + top * 0.9], [top, top * 0.55, 0]) + (d < half) * np.round(0.8 * np.sin(np.arange(w) * 0.9)))
+    solid = up < height; side = np.roll(height, 5) - height > 3; img[solid] = np.where((np.sin(up * 1.25 + 0.6 * np.sin(x * 0.05)) > 0.45) | side[None], 1, 2)[solid]
+    img[solid & (height - up < 1.6)] = 3
+    return img, shades(h, haze, (0xfc9, 0xfda, 0xfec), (0x954, 0xb75, 0xea7), 17, 0.55)
+
+def peaks(w, h, haze):
+    """Snow: sharp white peaks, close by."""
+    rng = np.random.default_rng(1987); img = np.zeros((h, w), int); height = 9 + 36 * jagged(rng, w, 7, 0.07)
+    return ridge(rng, img, height, 9), shades(h, haze, (0xcde, 0xdef, 0xfff), (0x57a, 0x9bd, 0xfff), 0, 0.5)
+
+def skyline(w, h, haze):
+    """The city at night: two rows of buildings, windows lit in the nearer one."""
+    rng = np.random.default_rng(1989); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5
+    for row, (shade, low, high) in enumerate(((2, 14, 40), (1, 7, 26))):
+        at = 0
+        while at < w:
+            wide = int(min(rng.integers(9, 24), w - at)); wide = w - at if w - at - wide < 9 else wide; top = rng.uniform(low, high)
+            m = (x >= at) & (x < at + wide) & (up < top); img[m] = shade
+            if row == 1:
+                seen = m & ((x - at) % 3 == 1) & (y % 3 == 1) & (up < top - 1.5) & (x < at + wide - 1); img[seen & (np.sin(x * 12.9 + y * 78.2) * 43758.5 % 1 > 0.62)] = 3
+            elif rng.random() < 0.3: img[(x == at + wide // 2) & (up < top + 5)] = shade
+            at += wide
+    return img, [[rgb(c) for c in (0x113, 0x226, 0xfd7)]] * h
+
+def volcanoes(w, h, haze):
+    """One great cone on fire, others behind it, and a pall of smoke."""
+    rng = np.random.default_rng(1990); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5
+    height = 4 + 11 * jagged(rng, w, 11, 0.12)
+    for c, top, half in ((130, 38, 7), (330, 25, 5), (455, 30, 6)):
+        d = np.abs((np.arange(w) - c + w / 2) % w - w / 2); height = np.maximum(height, np.where(d < half, top - 2 + d * 0.3, top * np.exp(-(d - half) / 30)))
+    solid = up < height; lean = np.roll(height, -3) - np.roll(height, 3); img[solid] = np.where(lean * 1.4 + 2 * np.sin(x * 0.5 + up * 0.4) > 0.6, 2, 1)[solid]
+    for c, top in ((130, 38), (330, 25), (455, 30)):
+        for k in (-1, 0, 1): img[solid & (np.abs(x - c - k * (top - up) * 0.55 - 1.5 * np.sin(up * 0.5 + k)) < 0.9) & (up > top * (0.35 + 0.15 * k * k))] = 3
+        img[(np.abs(x - c) < 6) & (up > top - 3) & (up < top + 1) & (img == 0)] = 3
+    return img, shades(h, haze, (0x311, 0x522, 0xfa3), (0x211, 0x422, 0xfa3), 0, 0.35)
+
+BACKDROPS = {'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
 
 if __name__ == '__main__':
     from PIL import Image

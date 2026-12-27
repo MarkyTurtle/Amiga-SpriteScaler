@@ -65,6 +65,30 @@ update_floor_list:
 	move.l	(sp)+,a1
 	bra	set_floor_pointers
 
+; the floor's, sky's or backdrop's tables have new colours, or are others: both copper lists need all of them again. Changes a0
+colours_changed:
+	lea	copper_a+(copper_head_end-copper_head),a0
+	bsr.s	.all
+	lea	copper_b+(copper_head_end-copper_head),a0
+.all:
+	move.w	#FLOOR_LINES,COLOURS_WRONG(a0)
+	clr.w	SKY_LINES(a0)
+	clr.w	BACKDROP_AT(a0)
+	rts
+
+; the three colours at the top of the sky. a0 = them. Changes d0/a0-a2
+set_top_colours:
+	lea	copper_a+(ch_top-copper_head+6),a1
+	lea	copper_b+(ch_top-copper_head+6),a2
+	moveq	#3-1,d0
+.band:
+	move.w	(a0),(a1)
+	move.w	(a0)+,(a2)
+	addq.l	#8,a1
+	addq.l	#8,a2
+	dbra	d0,.band
+	rts
+
 ; show the back buffer from the next vertical blank. The blitter must have finished
 show_back_buffer:
 	st	swap_wanted

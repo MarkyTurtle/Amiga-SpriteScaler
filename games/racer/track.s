@@ -1,7 +1,7 @@
 ; track.s - the shape of the road, as data
 ;
 ; The bend, the hill and the way the car faces depend only on how far along the track the car is: not on its speed, on time, or on the frame rate.
-; So the track is the same every time round, and the road stands still when the car does.
+; So the track is the same every time, and the road stands still when the car does.
 ;
 ; test_track.py runs these two routines on an emulated 68000.
 
@@ -26,6 +26,19 @@ track_reset:
 	clr.l	turned
 	rts
 
+; to the start line, but facing the same way as now. Only from where the road is straight and flat, or it would jump. Changes d0-d1/a0
+track_restart:
+	move.w	pan,d0
+	move.w	d0,-(sp)
+	bsr	track_reset
+	move.w	(sp)+,d0
+	move.w	d0,pan
+	ext.l	d0
+	moveq	#15,d1
+	asl.l	d1,d0
+	move.l	d0,turned
+	rts
+
 ; go further along, and set bend, hill and pan. in: d0.w = distance. Changes d0-d2/a0
 ; pan is the sum of the bend over every step of the way, / 32768: how far the car has turned, for the backdrop
 track_advance:
@@ -48,7 +61,7 @@ track_advance:
 	lea	SECTION(a0),a0
 	tst.w	ts_length(a0)
 	bne.s	.next
-	lea	track,a0				; another lap
+	lea	track_tail,a0				; straight on for ever
 	bra.s	.next
 .here:
 	move.l	a0,at_section
@@ -105,24 +118,108 @@ ROAD	macro
 	fail	"a section of the track is shorter than EASE"
 	endc
 	dc.w	\1,\2,\3
+ROAD_LENGTH	set	ROAD_LENGTH+\1
+	endm
+ROAD_LENGTH	set	0
+; the end of a stage: \1 = name for its length
+STAGE_END	macro
+\1	equ	ROAD_LENGTH
+ROAD_LENGTH	set	0
 	endm
 
-; the last section must be straight and flat, as the start is, or the first lap would differ from the others
+; the road from start to finish. Each stage starts and ends straight and flat, for at least as long as nothing stands beside it
 track:
+; meadows: easy bends, low hills
 	ROAD	4096,0,0
-	ROAD	4096,2400,0
-	ROAD	4096,0,400
-	ROAD	4096,-3200,-160
-	ROAD	4096,-3200,500
-	ROAD	4096,0,-200
-	ROAD	4096,1600,-200
-	ROAD	4096,4800,0
+	ROAD	5120,1200,0
+	ROAD	4096,0,100
+	ROAD	5120,-1600,0
+	ROAD	4096,0,-60
+	ROAD	5120,2000,0
+	ROAD	4096,0,200
+	ROAD	5120,-2000,-60
+	ROAD	4096,800,0
+	ROAD	4096,0,0
+	STAGE_END	STAGE_1
+; desert: long, fast sweepers over dunes
+	ROAD	4096,0,0
+	ROAD	6144,2400,0
 	ROAD	4096,0,300
-	ROAD	4096,0,592
-	ROAD	4096,-4800,-200
-	ROAD	4096,2400,0
-	ROAD	4096,0,-120
-	ROAD	4096,3200,350
-	ROAD	4096,-1600,-200
+	ROAD	5120,-2800,-100
 	ROAD	4096,0,0
+	ROAD	5120,3000,200
+	ROAD	3072,-1600,0
+	ROAD	5120,-2400,-120
+	ROAD	4096,0,350
+	ROAD	4096,2800,0
+	ROAD	4096,0,0
+	STAGE_END	STAGE_2
+; snow: steep hills, and bends that start on them
+	ROAD	4096,0,0
+	ROAD	4096,2400,-200
+	ROAD	4096,0,500
+	ROAD	4096,-3200,300
+	ROAD	3072,0,-200
+	ROAD	4096,3600,-160
+	ROAD	3072,-2400,0
+	ROAD	4096,0,592
+	ROAD	4096,3200,400
+	ROAD	3072,0,-200
+	ROAD	4096,-3600,0
+	ROAD	4096,1600,300
+	ROAD	4096,0,0
+	STAGE_END	STAGE_3
+; city: flat, with sharp corners one after another
+	ROAD	4096,0,0
+	ROAD	3072,4000,0
+	ROAD	2048,0,0
+	ROAD	3072,-4000,0
+	ROAD	2048,0,200
+	ROAD	4096,4400,0
+	ROAD	2048,-3200,0
+	ROAD	3072,0,0
+	ROAD	4096,-4400,0
+	ROAD	2048,3600,0
+	ROAD	2048,-3600,0
+	ROAD	3072,0,300
+	ROAD	4096,4200,0
+	ROAD	2048,0,0
+	ROAD	3072,-4000,0
+	ROAD	4096,0,0
+	STAGE_END	STAGE_4
+; volcano: most bends are hidden behind a brow
+	ROAD	4096,0,0
+	ROAD	3072,0,592
+	ROAD	4096,4400,592
+	ROAD	2048,0,-200
+	ROAD	3072,-4400,-208
+	ROAD	3072,0,592
+	ROAD	4096,-4800,592
+	ROAD	2048,2400,-200
+	ROAD	3072,0,592
+	ROAD	4096,4800,500
+	ROAD	2048,-3600,-200
+	ROAD	3072,0,592
+	ROAD	3072,-4600,592
+	ROAD	3072,4600,592
+	ROAD	2048,0,-208
+	ROAD	4096,-4800,592
+	ROAD	4096,0,0
+	STAGE_END	STAGE_5
+; beyond the finish
+track_tail:
+	ROAD	16384,0,0
 	dc.w	0
+
+; for each stage its length, and the time it adds, in fiftieths
+stage_table:
+	dc.l	STAGE_1
+	dc.w	48*50
+	dc.l	STAGE_2
+	dc.w	42*50
+	dc.l	STAGE_3
+	dc.w	43*50
+	dc.l	STAGE_4
+	dc.w	41*50
+	dc.l	STAGE_5
+	dc.w	46*50

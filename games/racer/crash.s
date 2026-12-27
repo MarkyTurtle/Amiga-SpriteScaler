@@ -47,6 +47,7 @@ SHADOW		equ	4				; in puff.png
 ; has the bike hit something? If so, start the crash. in: d4.w = distance this time. Changes d0-d3/a0-a1
 crash_check:
 	lea	objects,a0
+	lea	hit_half,a1
 	moveq	#SCENERY-1,d2
 .object:
 	move.w	ob_z(a0),d0			; does it get to the bike in this step?
@@ -63,25 +64,13 @@ crash_check:
 	bpl.s	.right
 	neg.w	d1
 .right:
-	moveq	#ROCK_HALF,d0
-	move.l	ob_ladder(a0),d3
-	cmp.l	#rock_ladder,d3
-	beq.s	.size
-	moveq	#TOWER_HALF,d0
-	cmp.l	#tower_ladder,d3
-	beq.s	.size
-	moveq	#TREE_HALF,d0			; only the trunk
-.size:
-	cmp.w	d0,d1
+	cmp.w	(a1),d1				; -1 if there is nothing
 	ble.s	crash_start
 .next:
+	addq.l	#2,a1
 	lea	OBJECT(a0),a0
 	dbra	d2,.object
 	rts
-; half the width of each, and of the bike
-ROCK_HALF	equ	32
-TOWER_HALF	equ	22
-TREE_HALF	equ	11
 
 ; Changes d0/a0
 crash_start:

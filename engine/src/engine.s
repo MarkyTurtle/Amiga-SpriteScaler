@@ -83,6 +83,9 @@ show_statistics:
 	moveq	#2,d0
 	moveq	#4,d1
 	moveq	#2,d3
+	ifd	NO_IMAGE_COUNT
+	bra	hud_number
+	else
 	bsr	hud_number
 	moveq	#0,d2
 	move.w	images_drawn,d2
@@ -90,11 +93,16 @@ show_statistics:
 	moveq	#10,d1
 	moveq	#2,d3
 	bra	hud_number
+	endc
 .not_now:
 	rts
 statistics_turn: dc.b	0
 	even
+	ifd	NO_IMAGE_COUNT
+statistics:	dc.b	'FPS',0
+	else
 statistics:	dc.b	'FPS     N   ',0
+	endc
 	even
 
 ; what the game sets
@@ -118,6 +126,7 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	include	"objects.s"
 	include	"draw.s"
 	include	"input.s"
+	include	"disk.s"
 	include	"hud.s"
 	include	"player.s"
 	include	"cull.s"

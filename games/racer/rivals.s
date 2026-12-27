@@ -13,6 +13,7 @@ LANE		equ	100				; from the middle of one lane to the next
 WANDER		equ	24				; how far from it they go
 RIVAL_EDGE	equ	160				; they stay on the road
 RIVAL_SPEED	equ	21				; the slowest, on a straight. The fastest is almost 8 more
+STAGE_GAIN	equ	128				; in 1/256
 RIVAL_GAINS	equ	64				; how fast they speed up and slow down, in 1/256 per fiftieth
 RIVAL_STEERS	equ	28				; sideways, in 1/16 per fiftieth
 SEEN_FROM	equ	-900				; from this far behind they look out for the player,
@@ -62,7 +63,7 @@ random:
 ; in: d4.w = distance the player has gone this time, d5.w = in how many fiftieths. Changes d0-d3/d6-d7/a0-a3
 rivals_update:
 	lea	rivals(pc),a2
-	lea	objects+OBJECT*SCENERY,a3
+	lea	objects+OBJECT*(SCENERY+FLAGS),a3
 	moveq	#RIVALS-1,d7
 .rival:
 	moveq	#0,d0
@@ -191,6 +192,9 @@ rivals_update:
 	bsr	random
 	and.w	#$7ff,d0
 	add.w	#RIVAL_SPEED*256,d0
+	move.w	stage,d1			; a little faster in each stage
+	mulu	#STAGE_GAIN,d1
+	add.w	d1,d0
 	move.w	d0,rv_base(a2)
 	move.w	d0,rv_speed(a2)
 	move.w	rv_home(a2),rv_x(a2)

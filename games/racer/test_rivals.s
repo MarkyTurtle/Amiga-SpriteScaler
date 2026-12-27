@@ -10,7 +10,8 @@
 Z_GONE		equ	128
 Z_FAR		equ	2048
 HIT_Z		equ	165
-SCENERY		equ	2
+SCENERY		equ	1
+FLAGS		equ	1
 RIVALS		equ	3
 RIVAL_FRAME	equ	960
 	include	"rivals.s"
@@ -18,7 +19,8 @@ crash_start:	move.w	#3,crash
 	rts
 speed:		dc.w	0
 bend:		dc.w	0
+stage:		dc.w	4
 camera_x:	dc.w	0
 crash:		dc.w	0
-objects:	ds.b	OBJECT*(SCENERY+RIVALS)
+objects:	ds.b	OBJECT*(SCENERY+FLAGS+RIVALS)
 rival_ladder:

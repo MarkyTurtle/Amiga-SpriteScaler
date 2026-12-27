@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""build_disk.py boot.bin game.bin address bss length out.adf: a disk that boots straight into the game.
+"""build_disk.py boot.bin game.bin address bss length out.adf [track:file...]: a disk that boots straight into the game.
 
 The layout is described in engine/src/boot.s. The game goes to the address and starts there; the BSS is cleared.
+The other files are what the game loads for itself with engine/src/disk.s, each from the start of a track.
 """
 import struct, sys
 
@@ -17,7 +18,7 @@ def boot_checksum(boot):
     struct.pack_into('>L', boot, 4, ~s & 0xffffffff)
     return bytes(boot)
 
-def main(boot, game, address, bss, length, out):
+def main(boot, game, address, bss, length, out, *others):
     boot = open(boot, 'rb').read(); data = open(game, 'rb').read()
     address, bss, length = int(address), int(bss), int(length)
     assert len(boot) == 1024 and boot[:4] == b'DOS\0'
@@ -34,8 +35,14 @@ def main(boot, game, address, bss, length, out):
     struct.pack_into('>4s2H2L', disk, TABLE, b'SSFT', 1, len(files), address, address + 4)    # + 4: boot_info in startup.s
     for i, f in enumerate(files): struct.pack_into('>4L', disk, TABLE + 16 + 16 * i, *f)
     disk[FIRST:FIRST + len(data)] = data
+    end = used = FIRST + len(data)
+    for track, path in sorted((int(t), p) for t, p in (o.split(':') for o in others)):
+        more = open(path, 'rb').read(); at = track * 5632
+        assert at >= end, path + ' runs into what is before it on the disk'
+        assert at + len(more) <= DISK, path + ': too big for the disk'
+        disk[at:at + len(more)] = more; end = at + len(more); used += len(more)
     open(out, 'wb').write(disk)
     print('memory: $%x-$%x, %d bytes; %d of the first 512K free' % (address, spans[-1][1] - 1, spans[-1][1] - address, 0x80000 - spans[-1][1]))
-    print('disk: %d bytes used, %d free' % (FIRST + len(data), DISK - FIRST - len(data)))
+    print('disk: %d bytes used, %d free' % (used, DISK - used))
 
 if __name__ == '__main__': main(*sys.argv[1:])

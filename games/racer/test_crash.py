@@ -9,7 +9,7 @@ CODE, STACK, END = 0x10000, 0x7f000, 0x500
 
 m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem, R = m.cpu, m.mem, mk.Register
 code = open(sys.argv[1], 'rb').read(); mem.w_block(CODE, code); mem.w16(END, 0x60fe)
-crash, speed, camera_x, objects, image, player_y, overlays, rock, tree, tower, wreck, puff = struct.unpack('>12L', code[12:60])
+crash, speed, camera_x, objects, image, player_y, overlays, halves, _, _, wreck, puff = struct.unpack('>12L', code[12:60])
 leans, hit_z, line, size, kerb, count = struct.unpack('>6H', code[60:72])
 
 def call(offset, **regs):
@@ -20,13 +20,13 @@ def call(offset, **regs):
         if cpu.r_pc() == END: return cpu.r_reg(R.D4) & 0xffff
     raise AssertionError('did not return')
 
-def meet(what, beside, side, fast, x=250):
+def meet(half, beside, side, fast, x=250):
     """Drive past or into something that is `beside` to the right of the bike. Returns the kind of crash."""
     call(8); mem.w16(camera_x, side * x & 0xffff); mem.w16(speed, fast)
-    for i in range(count): mem.w_block(objects + i * size, struct.pack('>hhhL', 2000, 0, 1500, rock))
+    for i in range(count): mem.w_block(objects + i * size, struct.pack('>hhhL', 2000, 0, 1500, 1)); mem.w16(halves + 2 * i, 30)
     z = hit_z + 200; k = random.randrange(count)
     while z > hit_z - 30:
-        mem.w_block(objects + k * size, struct.pack('>hhhL', side * x + beside, 0, z, what)); call(0, D4=fast); z -= fast
+        mem.w_block(objects + k * size, struct.pack('>hhhL', side * x + beside, 0, z, 1)); mem.w16(halves + 2 * k, half); call(0, D4=fast); z -= fast
         if mem.r16(crash): return mem.r16(crash)
     return 0
 
@@ -44,10 +44,10 @@ def follow(steps):
 
 random.seed(1987); cases = 0; longest = {}
 for side in (1, -1):
-    for what, half in ((rock, 32), (tree, 11), (tower, 22)):
+    for half in (32, 11, 22):
         for fast in range(1, 33):
-            for beside in (half + 1, -half - 1): assert meet(what, beside, side, fast) == 0, 'hit something it had missed'
-            kind = meet(what, random.randint(-half, half), side, fast); assert kind == (3 if fast >= 23 else 2 if fast >= 13 else 1), 'the wrong kind of crash'
+            for beside in (half + 1, -half - 1): assert meet(half, beside, side, fast) == 0, 'hit something it had missed'
+            kind = meet(half, random.randint(-half, half), side, fast); assert kind == (3 if fast >= 23 else 2 if fast >= 13 else 1), 'the wrong kind of crash'
             state = bytes(mem.r_block(CODE, len(code))); one = follow([1] * 500)
             last = max(one); end = one[last]; assert end[1] == 0 and abs(end[2]) <= kerb and end[3] == leans // 2 and end[6:] == [0, 0], 'not back on the road'
             assert min(v[4] for v in one.values()) >= 105, 'the rider goes too high for the sprites'

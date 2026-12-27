@@ -6,6 +6,10 @@ every size of every image is made in advance, and each frame only picks sizes an
 | `games/racer` | `games/shooter` |
 |---|---|
 | ![Racer](docs/racer.png) | ![Shooter](docs/shooter.png) |
+
+The racer's five stages, and a checkpoint:
+
+![Stages](docs/stages.png)
 | In the style of Pole Position and Hang-On | In the style of Space Harrier |
 | Disk: `disk/Racer.adf` | Disk: `disk/Shooter.adf` |
 

@@ -131,7 +131,7 @@ horizon moves, so do the strip and its colours. Over the brow of a hill the back
 In the racer it turns with the road: `track.s` adds up the bend over the distance, so the mountains are in the same place each
 time a point on the track is reached. In the shooter it moves a quarter as far as the ground does.
 
-The pictures are drawn by `engine/tools/make_backdrop.py`: `alps` and `crags`. A game's `game.cfg` names the one it uses.
+The pictures are drawn by `engine/tools/make_backdrop.py`: `alps`, `crags` and four more for the racer's stages. A game's `game.cfg` names the one it uses.
 
 ## Hardware sprites: the player and the text
 
@@ -181,7 +181,7 @@ the memory map:
 
 | | Memory | Free in 512K |
 |---|---|---|
-| Racer | 435K | 88K |
+| Racer | 465K | 58K |
 | Shooter | 408K | 115K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
@@ -191,6 +191,17 @@ where the largest piece of any other memory is. Nothing uses that yet: it is for
 hold 31 files, so levels can be separate files.
 
 Loading takes about 20 seconds for the racer, and longer for the shooter: the byteloader waits for the start of each track, so a track takes up to two turns of the disk.
+
+## Loading during the game (`disk.s`)
+
+The racer has five stages, each with up to 90K of colours, horizon and scenery, and memory for one. The next is loaded over the last around the
+checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
+without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
+draw. It takes about five seconds. The bike never waits: until everything has arrived there is just nothing beside the road.
+
+The colours and the horizon come first. The changeover is in four steps that were worked out by `make_stages.py`: the backdrop's colours go
+to those of the sky behind it, the picture is changed while it cannot be seen, and the new one appears. All images use seven colours
+in the same roles (`make_scenery.py`), so the rivals and the wreck suit every stage's palette.
 
 ## Hidden images (next)
 

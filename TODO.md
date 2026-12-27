@@ -6,7 +6,7 @@ Kept up to date as the project goes on.
 
 1. [ ] **Steady 50 frames a second on an A500**, before cars and enemies add to the load. The shooter is there; the
    racer still misses about 10 updates in a 15-second drive, down from 92. Drawing the largest objects is what takes it over
-2. [ ] **Racer: a race**: a start line, laps, times and positions
+2. [ ] **Racer: balance**: the times, bends and rivals of the five stages, by playing them
 
 ## Engine
 
@@ -14,6 +14,7 @@ Kept up to date as the project goes on.
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
 - [x] Own boot block and loader: the whole machine is the game's, and the racer fits a 512K A500
+- [x] Loading in the background while a game runs
 - [ ] A loading picture: the screen is black for 20 seconds or more
 - [ ] Compressed files (ZX0, as in infinitedreams), for quicker loading and more on a disk
 - [ ] Use other memory, where there is some, for tables and the run-time cache
@@ -50,7 +51,9 @@ Kept up to date as the project goes on.
 - [x] The grass slows it down, and is bumpy
 - [x] The track is data: sections with a length, a bend and a hill, that depend only on distance
 - [x] The car moves in steps of a fiftieth, so it handles the same at any frame rate, and every race starts the same
-- [ ] Scenery and a start line as part of the track. Laps, times, qualifying
+- [x] A race through five stages, each with its own look, scenery and road, against the clock, with checkpoints
+- [ ] A start line and a countdown. Best times. Position in the race
+- [ ] Warning signs before sharp bends, on the right side of the road
 - [ ] Recorded races: store the joystick for each fiftieth, and play it back
 
 ## Shooter

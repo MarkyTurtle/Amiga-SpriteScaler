@@ -1,10 +1,12 @@
-; racer - a driving game in the style of Pole Position and Hang-On. So far: a bending, hilly road, other bikes to pass, and crashes
+; racer - a driving game in the style of Pole Position and Hang-On. A race through five stages against the clock, with other bikes to pass
 ;
 ; Joystick in port 2: left and right lean, which steers when moving, up and down change speed: the brake light shows. Fire: start.
 
 SCENERY		equ	13
 RIVALS		equ	3
-OBJECTS		equ	SCENERY+RIVALS
+FLAGS		equ	2
+OBJECTS		equ	SCENERY+FLAGS+RIVALS
+NO_IMAGE_COUNT	equ	1
 SPACES		equ	16				; places for scenery along the road, not all used
 MAX_SPEED	equ	32			; distance per 1/50 second
 STEER		equ	9			; sideways movement per 1/50 second, at full lean and full speed
@@ -29,6 +31,20 @@ game_update:
 	move.w	d0,ticks
 	bsr	show_hud
 	bsr	read_joystick
+	tst.w	phase
+	bne.s	.in_race
+	moveq	#0,d0				; the title: nobody is driving
+	moveq	#0,d1
+.in_race:
+	cmp.w	#PHASE_LATE,phase		; the race is over: slow down gently
+	blt.s	.driving
+	moveq	#0,d1
+	addq.w	#1,slowing
+	cmp.w	#3,slowing
+	blt.s	.driving
+	clr.w	slowing
+	moveq	#1,d1
+.driving:
 	tst.b	d2
 	beq.s	.no_fire
 	tst.b	playing
@@ -196,6 +212,8 @@ game_update:
 	bsr	crash_check
 .no_rider:
 	move.w	ticks,d5
+	bsr	stages_update
+	move.w	ticks,d5
 	bsr	rivals_update
 	tst.b	playing
 	beq.s	.no_touch
@@ -203,7 +221,6 @@ game_update:
 .no_touch:
 	move.w	d4,distance
 	add.w	d4,camera_z
-	add.l	d4,score
 	move.w	d4,d0
 	bra	track_advance
 
@@ -215,9 +232,9 @@ start_race:
 	clr.w	camera_x
 	clr.l	across
 	clr.w	camera_z
-	clr.l	score
 	move.w	#START_SPEED,speed
-	bsr	reset_objects
+	moveq	#PHASE_RACE,d0
+	bsr	stages_reset
 	bsr	rivals_reset
 	bra	track_reset
 
@@ -225,14 +242,17 @@ ticks:	dc.w	0				; fiftieths since the last update
 speed:	dc.w	START_SPEED
 lean:	dc.w	0
 grass_time:	dc.w	0
+slowing:	dc.w	0
 across:	dc.l	0				; camera_x, in 1/256
 rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll
 
 	include	"track.s"
 	include	"crash.s"
 	include	"rivals.s"
+	include	"stages.i"
+	include	"stages.s"
 
-; the score, the speed, and the title until fire is pressed
+; the time, the speed, and the title until fire is pressed
 ; one part each time, as working out the digits takes a while
 show_hud:
 	addq.b	#1,hud_turn
@@ -240,20 +260,34 @@ show_hud:
 	and.b	hud_turn,d0
 	beq	show_statistics
 	subq.b	#1,d0
-	beq.s	.score
+	beq.s	.time
 	subq.b	#1,d0
 	beq.s	.speed
 	bra.s	.title
-.score:
-	lea	text_score(pc),a0
+.time:
+	lea	text_time(pc),a0
 	moveq	#0,d0
 	moveq	#0,d1
 	bsr	hud_print
-	move.l	score,d2
-	lsr.l	#4,d2
+	lea	text_stage(pc),a0
+	moveq	#2,d0
+	moveq	#6,d1
+	bsr	hud_print
+	moveq	#0,d2
+	move.w	stage,d2
+	addq.w	#1,d2
+	moveq	#2,d0
+	moveq	#11,d1
+	moveq	#1,d3
+	bsr	hud_number
+	moveq	#0,d2
+	move.w	time_left,d2
+	add.w	#49,d2
+	divu	#50,d2
+	ext.l	d2
 	moveq	#1,d0
 	moveq	#0,d1
-	moveq	#6,d3
+	moveq	#3,d3
 	bra	hud_number
 .speed:
 	lea	text_speed(pc),a0
@@ -276,37 +310,55 @@ show_hud:
 	moveq	#5,d0
 	moveq	#0,d1
 	bsr	hud_print
+	move.w	result,d0			; how the last race ended
+	beq.s	.playing
+	cmp.w	#PHASE_FINISHED,d0
+	beq.s	.finished
+	lea	text_reached(pc),a0
+	moveq	#7,d0
+	moveq	#0,d1
+	bsr	hud_print
+	moveq	#0,d2
+	move.w	result_stage,d2
+	addq.w	#1,d2
+	moveq	#7,d0
+	moveq	#9,d1
+	moveq	#1,d3
+	bra	hud_number
+.finished:
+	lea	text_finished(pc),a0
+	moveq	#7,d0
+	moveq	#0,d1
+	bsr	hud_print
+	move.l	result_time,d2
+	divu	#50,d2
+	ext.l	d2
+	moveq	#7,d0
+	moveq	#8,d1
+	moveq	#3,d3
+	bra	hud_number
 .playing:
 	rts
 
-text_score:	dc.b	'SCORE',0
+text_time:	dc.b	'TIME',0
+text_stage:	dc.b	'STAGE',0
+text_reached:	dc.b	'   STAGE    ',0
+text_finished:	dc.b	' TIME       ',0
 text_speed:	dc.b	'SPEED',0
 text_title:	dc.b	'   RACER    ',0
 		dc.b	' PRESS FIRE ',0
 playing:	dc.b	0
 hud_turn:	dc.b	0
 	even
-score:	dc.l	0
 
 	section	tables,data
 game_floor:	dc.l	road_floor
-; beside the road, which is 190 wide each side
 objects:
-	OBJECT_AT	-250,0,0,rock
-	OBJECT_AT	300,0,1,tree
-	OBJECT_AT	-420,0,2,tree
-	OBJECT_AT	250,0,3,tower
-	OBJECT_AT	-260,0,5,tree
-	OBJECT_AT	260,0,7,rock
-	OBJECT_AT	-240,0,8,tower
-	OBJECT_AT	520,0,9,tree
-	OBJECT_AT	-600,0,10,rock
-	OBJECT_AT	250,0,11,tree
-	OBJECT_AT	-330,0,12,rock
-	OBJECT_AT	-250,0,14,tree
-	OBJECT_AT	380,0,15,rock
-; rivals.s sets these
-	rept	RIVALS
+	rept	SCENERY				; stages.s puts something there. The places are SPACES apart
+	dc.w	0,0,Z_GONE+(Z_FAR-Z_GONE)*REPTN/SPACES
+	dc.l	0
+	endr
+	rept	FLAGS+RIVALS			; stages.s and rivals.s
 	dc.w	0,0,Z_FAR-1
 	dc.l	0
 	endr

@@ -1,0 +1,492 @@
+; stages.s - a race from one place to another through five stages, against the clock
+;
+; What a stage looks like - colours, horizon, scenery - is a set, made by make_stages.py. Only one is in memory, in set_area. Towards the end of a
+; stage nothing new appears beside the road. When the last of it has gone past, the next set is loaded over it, in the background
+; (engine/src/disk.s), while the bike goes on past the checkpoint. The colours come first. They change over in four steps once the bike is
+; across the line, and the picture on the horizon is changed while it is the same colour as the sky. The scenery starts again when all of it is there. If the disk
+; is slow there is an empty road for longer, and nothing else happens.
+;
+; phase:	PHASE_TITLE	the camera goes along the first stage by itself, back to its start before the end of it
+;		PHASE_RACE	until the time runs out or the last line is crossed
+;		PHASE_LATE, PHASE_FINISHED	the bike slows down and stops, then the title again
+
+PHASE_TITLE	equ	0
+PHASE_RACE	equ	1
+PHASE_LATE	equ	2
+PHASE_FINISHED	equ	3
+
+QUIET		equ	3000				; no scenery for this long before a checkpoint,
+LEAD		equ	600				; and none of the next stage's until this far beyond it
+FADE_TIME	equ	6				; fiftieths for each step of the colours
+PICTURE_LINES	equ	8				; of the horizon, copied at a time
+FLAG_X		equ	214
+MESSAGE_TIME	equ	100
+END_TIME	equ	150
+MESSAGE_Y	equ	92
+MSG_CHECKPOINT	equ	0				; frames of words.png
+MSG_LATE	equ	1
+MSG_FINISH	equ	2
+BACKDROP_BYTES	equ	64				; a line of a plane in a set. On the screen it is there twice
+
+; back to the start. d0.w = phase. Changes d0-d2/a0-a2
+stages_reset:
+	move.w	d0,phase
+	clr.w	stage
+	clr.l	travelled
+	clr.l	race_time
+	clr.w	message_time
+	clr.w	end_time
+	clr.l	overlays+2*OVERLAY+ov_entry
+	move.l	stage_table,checkpoint
+	move.w	stage_table+4,time_left
+	bsr	reset_objects
+	move.l	#set_area,pattern_at
+	add.l	#set_pattern,pattern_at			; (the first item follows from the pointer there, once it is loaded)
+	bsr	pattern_start
+; fill the road, if the scenery is there
+	lea	objects,a0
+	lea	hit_half,a1
+	moveq	#SCENERY-1,d2
+.object:
+	clr.l	ob_ladder(a0)
+	move.w	#-1,(a1)
+	tst.w	set_loaded
+	bne	.empty
+	bsr	new_scenery
+.empty:
+	lea	OBJECT(a0),a0
+	addq.l	#2,a1
+	dbra	d2,.object
+	rts
+
+; everything there is to do each time. in: d4.w = distance the player has gone, d5.w = in how many fiftieths. a6 = CUSTOM
+; Changes everything but d4-d5/a6
+stages_update:
+	movem.w	d4-d5,-(sp)
+	moveq	#0,d0
+	move.w	d4,d0
+	add.l	d0,travelled
+	move.w	phase,d0
+	bne	.race
+	move.l	checkpoint,d0			; the title: round and round
+	sub.l	#QUIET,d0
+	cmp.l	travelled,d0
+	bgt	.go_on
+	clr.l	travelled
+	bsr	track_restart
+	bra	.go_on
+.race:
+	cmp.w	#PHASE_RACE,d0
+	bne	.ending
+	moveq	#0,d0
+	move.w	d5,d0
+	add.l	d0,race_time
+	sub.w	d0,time_left
+	bgt	.in_time
+	clr.w	time_left
+	move.w	#PHASE_LATE,phase
+	moveq	#MSG_LATE,d0
+	bsr	show_message
+	bra	.go_on
+.in_time:
+	move.l	travelled,d0			; across the line?
+	add.l	#HIT_Z,d0
+	cmp.l	checkpoint,d0
+	blt	.go_on
+	move.w	stage,d0
+	cmp.w	#STAGES-1,d0
+	bne	.next_stage
+	move.w	#PHASE_FINISHED,phase
+	move.l	#$7fffffff,checkpoint
+	moveq	#MSG_FINISH,d0
+	bsr	show_message
+	bra	.go_on
+.next_stage:
+	addq.w	#1,d0
+	move.w	d0,stage
+	mulu	#6,d0
+	lea	stage_table,a0
+	add.w	d0,a0
+	move.l	(a0)+,d0
+	add.l	d0,checkpoint
+	move.w	(a0),d0
+	add.w	d0,time_left
+	moveq	#MSG_CHECKPOINT,d0
+	bsr	show_message
+	bra	.go_on
+.ending:
+	tst.w	speed				; standing still for a while, then the title
+	bne	.go_on
+	tst.w	crash
+	bne	.go_on
+	add.w	d5,end_time
+	cmp.w	#END_TIME,end_time
+	blt	.go_on
+	movem.w	(sp)+,d4-d5
+	moveq	#0,d4
+	movem.w	d4-d5,-(sp)
+	move.w	phase,result
+	move.w	stage,result_stage
+	move.l	race_time,result_time
+	sf	playing
+	move.w	#-1,player_image
+	move.w	#START_SPEED,speed
+	clr.w	lean
+	clr.w	camera_x
+	clr.l	across
+	bsr	crash_reset
+	bsr	track_reset
+	moveq	#PHASE_TITLE,d0
+	bsr	stages_reset
+.go_on:
+	bsr	load_sets
+	bsr	change_colours
+	movem.w	(sp),d4-d5
+	bsr	place_scenery
+	movem.w	(sp),d4-d5
+	bsr	place_flags
+
+	tst.w	message_time
+	beq	.no_message
+	movem.w	(sp),d4-d5
+	sub.w	d5,message_time
+	bgt	.no_message
+	clr.w	message_time
+	clr.l	overlays+2*OVERLAY+ov_entry
+.no_message:
+	movem.w	(sp)+,d4-d5
+	rts
+
+; d0.w = which. Changes d0/a0
+show_message:
+	lsl.w	#5,d0				; * LADDER_ENTRY
+	lea	words_frames,a0
+	add.w	d0,a0
+	move.l	a0,overlays+2*OVERLAY+ov_entry
+	move.w	#SCREEN_W/2,overlays+2*OVERLAY+ov_x
+	move.w	#MESSAGE_Y,overlays+2*OVERLAY+ov_y
+	move.w	#MESSAGE_TIME,message_time
+	rts
+
+; --- the disk
+
+; which set should there be, and is it? Changes d0-d7/a0-a3
+load_sets:
+	move.w	stage,d2
+	tst.w	phase
+	beq	.this_one
+	cmp.w	#STAGES-1,d2
+	beq	.this_one
+	move.l	checkpoint,d0
+	sub.l	#QUIET,d0
+	cmp.l	travelled,d0
+	bgt	.this_one
+	addq.w	#1,d2
+.this_one:
+	cmp.w	set_loaded,d2
+	beq	.service
+	cmp.w	set_loading,d2
+	beq	.service
+	tst.w	fade_step			; the old one may still be needed for its picture
+	bne	.service
+	move.w	d2,set_loading
+	move.w	#-1,set_loaded
+	sf	colours_here
+	lea	objects,a0
+	lea	hit_half,a1
+	moveq	#SCENERY-1,d0
+.hide:
+	clr.l	ob_ladder(a0)
+	move.w	#-1,(a1)+
+	lea	OBJECT(a0),a0
+	dbra	d0,.hide
+	move.w	d2,d0
+	mulu	#SET_TRACKS,d0
+	add.w	#SET_FIRST,d0
+	moveq	#SET_TRACKS,d1
+	lea	set_area,a0
+	bsr	disk_load
+.service:
+	bsr	disk_service
+	tst.w	set_loading
+	bmi	.done
+	tst.b	colours_here
+	bne	.rest
+	cmp.w	#SET_EARLY,disk_done
+	blt	.done
+	tst.w	fade_step
+	bne	.done
+	bsr	keep_colours
+	move.w	set_loading,colours_of
+	st	colours_here
+	bra	.done
+.rest:
+	tst.w	disk_state
+	bne	.done
+	lea	set_area,a0			; all there. The images' addresses are from the start of the set
+	move.l	a0,d1
+	move.w	set_entries(a0),d0
+	subq.w	#1,d0
+	add.l	set_ladders(a0),a0
+.address:
+	add.l	d1,le_image(a0)
+	add.l	d1,le_mask(a0)
+	lea	LADDER_ENTRY(a0),a0
+	dbra	d0,.address
+	move.w	set_loading,set_loaded
+	move.w	#-1,set_loading
+	bsr	pattern_start
+.done:
+	rts
+
+; --- the colours
+
+; copy the new set's colours to where they will not be loaded over. The screen may be using the last of the old ones from there.
+; Changes d0/a0-a1
+keep_colours:
+	lea	colours_kept+(FADE_STEPS-1)*SCREEN_COLOURS,a0
+	lea	colours_now,a1
+	move.w	#SCREEN_COLOURS/4-1,d0
+.old:
+	move.l	(a0)+,(a1)+
+	dbra	d0,.old
+	tst.b	colours_ours			; at first the engine's are still in use
+	beq	.copy
+	lea	colours_now,a0
+	bsr	point_at_colours
+.copy:
+	lea	set_area+set_colours,a0
+	lea	colours_kept,a1
+	move.w	#FADE_STEPS*SCREEN_COLOURS/4-1,d0
+.new:
+	move.l	(a0)+,(a1)+
+	dbra	d0,.new
+	rts
+
+; a0 = SCREEN_COLOURS. Changes a0
+point_at_colours:
+	add.w	#sc_sky,a0
+	move.l	a0,sky_table
+	add.w	#sc_backdrop-sc_sky,a0
+	move.l	a0,backdrop_table
+	add.w	#sc_road-sc_backdrop,a0
+	move.l	a0,road_floor+fl_colours
+	st	colours_ours
+	rts
+
+; the whole screen in these colours. a0 = SCREEN_COLOURS. Changes d0/a0-a2
+use_colours:
+	move.l	a0,-(sp)
+	lea	COLOR00+2(a6),a1
+	moveq	#7-1,d0
+.palette:
+	move.w	(a0)+,(a1)+
+	dbra	d0,.palette
+	bsr	set_top_colours
+	move.l	(sp)+,a0
+	bsr	point_at_colours
+	bra	colours_changed
+
+; go on with the change to a new stage's colours. in: d5.w = fiftieths. Changes d0-d7/a0-a2
+change_colours:
+	tst.w	picture_left
+	bne	.picture
+	move.w	fade_step,d0
+	bne	.fading
+	tst.b	colours_here
+	beq	.done
+	move.w	stage,d0
+	cmp.w	colours_of,d0
+	bne	.done
+	move.w	colours_shown,d1
+	cmp.w	d0,d1
+	beq	.done
+	addq.w	#1,d1
+	cmp.w	d0,d1
+	beq	.start
+	lea	colours_kept+(FADE_STEPS-1)*SCREEN_COLOURS,a0	; not the next one, but back to the first: at once
+	bsr	use_colours
+	move.w	stage,colours_shown
+	move.w	#BACKDROP_LINES,picture_left
+	bra	.picture
+.start:
+	clr.w	fade_wait
+	moveq	#1,d0
+	move.w	d0,fade_step
+.fading:
+	sub.w	d5,fade_wait
+	bgt	.done
+	move.w	#FADE_TIME,fade_wait
+	move.w	d0,d1
+	subq.w	#1,d1
+	mulu	#SCREEN_COLOURS,d1
+	lea	colours_kept,a0
+	add.l	d1,a0
+	addq.w	#1,d0
+	cmp.w	#FADE_STEPS,d0
+	ble	.not_last
+	moveq	#0,d0
+	move.w	stage,colours_shown
+.not_last:
+	move.w	d0,fade_step
+	cmp.w	#FADE_STEPS/2+1,d0
+	bne	.same_picture
+	move.w	#BACKDROP_LINES,picture_left	; now it does not show
+.same_picture:
+	bra	use_colours
+
+.picture:
+	move.w	#BACKDROP_LINES,d0
+	sub.w	picture_left,d0
+	mulu	#BACKDROP_BYTES*2,d0
+	lea	set_area+set_picture,a0
+	add.l	d0,a0
+	add.l	d0,d0
+	lea	road_gfx,a1
+	add.l	d0,a1
+	move.w	#PICTURE_LINES*FLOOR_PLANES-1,-(sp)
+.line:
+	movem.l	(a0)+,d0-d7
+	movem.l	d0-d7,(a1)
+	movem.l	d0-d7,64(a1)
+	movem.l	(a0)+,d0-d7
+	movem.l	d0-d7,32(a1)
+	movem.l	d0-d7,96(a1)
+	lea	FLOOR_ROW(a1),a1
+	subq.w	#1,(sp)
+	bpl	.line
+	addq.l	#2,sp
+	subq.w	#PICTURE_LINES,picture_left
+.done:
+	rts
+
+; --- beside the road
+
+; to the start of the pattern. Changes a2
+pattern_start:
+	lea	set_area,a2
+	tst.w	set_loaded
+	bmi	.none
+	add.l	set_pattern(a2),a2
+.none:
+	move.l	a2,pattern_at
+	rts
+
+; the next of the pattern becomes an object. in: a0 = OBJECT, a1 = its place in hit_half. Changes d0-d1/a2
+new_scenery:
+	move.l	pattern_at,a2
+	tst.w	4(a2)
+	bpl	.there
+	lea	set_area,a2
+	add.l	set_pattern(a2),a2
+.there:
+	move.w	(a2)+,ob_x(a0)
+	move.w	(a2)+,(a1)
+	move.w	(a2)+,d0
+	addq.l	#2,a2
+	move.l	a2,pattern_at
+	mulu	#STEPS*LADDER_ENTRY,d0
+	add.l	set_area+set_ladders,d0
+	add.l	#set_area,d0
+	move.l	d0,ob_ladder(a0)
+	rts
+
+; what passes the player comes back at the horizon as something else, or as nothing near a checkpoint. in: d4.w = distance, which
+; move_objects has still to take off. Changes d0-d3/a0-a2
+place_scenery:
+	moveq	#0,d3				; d3 = is there anything to see at the horizon?
+	move.w	set_loaded,d1
+	bmi	.known
+	move.l	travelled,d0
+	add.l	#Z_FAR,d0
+	cmp.w	stage,d1
+	bne	.next_stage
+	add.l	#QUIET,d0
+	cmp.l	checkpoint,d0
+	bge	.known
+	moveq	#1,d3
+	bra	.known
+.next_stage:
+	sub.l	#LEAD,d0
+	cmp.l	checkpoint,d0
+	blt	.known
+	moveq	#1,d3
+.known:
+	lea	objects,a0
+	lea	hit_half,a1
+	moveq	#SCENERY-1,d2
+.object:
+	move.w	ob_z(a0),d0
+	sub.w	d4,d0
+	cmp.w	#Z_GONE,d0
+	bge	.next
+	tst.w	d3
+	beq	.nothing
+	bsr	new_scenery
+	bra	.next
+.nothing:
+	clr.l	ob_ladder(a0)
+	move.w	#-1,(a1)
+.next:
+	addq.l	#2,a1
+	lea	OBJECT(a0),a0
+	dbra	d2,.object
+	rts
+
+; the two flags at the checkpoint. in: d4.w as above. Changes d0-d1/a0
+place_flags:
+	lea	objects+OBJECT*SCENERY,a0
+	moveq	#0,d1
+	tst.w	phase
+	beq	.hidden
+	move.l	checkpoint,d0
+	sub.l	travelled,d0
+	cmp.l	#Z_GONE,d0
+	blt	.hidden
+	cmp.l	#Z_FAR,d0
+	bge	.hidden
+	move.l	#flag_ladder,d1
+	bra	.place
+.hidden:
+	move.w	#Z_FAR-1,d0
+.place:
+	add.w	d4,d0
+	move.w	#-FLAG_X,ob_x(a0)
+	move.w	d0,ob_z(a0)
+	move.l	d1,ob_ladder(a0)
+	lea	OBJECT(a0),a0
+	move.w	#FLAG_X,ob_x(a0)
+	move.w	d0,ob_z(a0)
+	move.l	d1,ob_ladder(a0)
+	rts
+
+phase:		dc.w	PHASE_TITLE
+stage:		dc.w	0				; 0 to STAGES-1
+travelled:	dc.l	0				; from the start of the race
+checkpoint:	dc.l	STAGE_1				; where the stage ends
+time_left:	dc.w	0				; in fiftieths
+race_time:	dc.l	0
+message_time:	dc.w	0
+end_time:	dc.w	0
+result:		dc.w	0				; how the last race ended: PHASE_LATE, PHASE_FINISHED, or 0
+result_stage:	dc.w	0
+result_time:	dc.l	0
+set_loaded:	dc.w	-1
+set_loading:	dc.w	-1
+pattern_at:	dc.l	set_area
+colours_of:	dc.w	-1				; the set that colours_kept is from
+colours_shown:	dc.w	0				; the engine starts with those of the first stage
+fade_step:	dc.w	0				; the next, or 0
+fade_wait:	dc.w	0
+picture_left:	dc.w	0
+colours_here:	dc.b	0
+colours_ours:	dc.b	0
+	even
+hit_half:	dcb.w	SCENERY,-1			; half the width of what can be hit of each object
+
+	section	sets,bss
+colours_kept:	ds.b	FADE_STEPS*SCREEN_COLOURS
+colours_now:	ds.b	SCREEN_COLOURS
+	section	set_area,bss_c
+set_area:	ds.b	SET_SIZE
+	section	program,code

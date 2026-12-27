@@ -24,9 +24,10 @@ every build. GitHub builds the disks on every push, as a download.
 |---|---|
 | drawing | `draw_image` and `start_clear` run on an emulated 68000 with a model of the blitter. 1,080 images, many hanging off the edges, compared pixel by pixel; nothing written outside the screen |
 | floor | `floor_update` runs on an emulated 68000, then the copper list is followed line by line as the display would. 783 views of the road, checkerboard and backdrop at different heights, hills and bends, every pixel and colour compared |
-| track | The racer's track has the same bends and hills however it is driven: 5 drives of 3 laps, in steps of random sizes and with stops |
+| track | The racer's track has the same bends and hills however it is driven: 5 drives from start to finish, in steps of random sizes and with stops |
 | crash | The racer's crashes: into each kind of scenery at every speed, from both sides. The right kind of crash, the same at any frame rate, and always back on the road at the end |
 | rivals | The other bikes: always on the road and at a distance that can be drawn, round a slow player, the right result from every kind of touch, and the same race every time |
+| disk | Loading while a game runs: 72 loads from four drives, some with bad reads or a late drive. Everything arrives, and nothing else is touched |
 | boot | Each disk is booted on an emulated 68000 with a model of the floppy drive, from DF0 and DF2: the game arrives complete at its address, its empty memory is clear, and it is told the right drive and memory |
 
 ## Adding an image
@@ -44,6 +45,11 @@ With `name:96+5` each frame gets every size, and 5 larger ones for when it is ne
 `games/<name>/assets/player.png`: frames 48 wide, side by side, up to 15 colours and 0 transparent, with each frame's anchor in
 `player.json`. `make_player.py` in the game's folder draws the present one. To use other artwork, replace both files; which frame
 is shown when is in the game's `main.s`.
+
+## Changing the racer's stages
+
+`games/racer/make_stages.py` has the colours, horizon and scenery of each stage, and `track.s` its road and its time. The pictures are
+drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 90K; the build says how much each one uses.
 
 ## Starting a game
 
