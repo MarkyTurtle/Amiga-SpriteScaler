@@ -26,7 +26,7 @@ python3 engine/tests/test_disk.py build/test/disk.bin
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/boot.bin engine/src/boot.s
 
 for game in ${*:-$(ls games)}; do
-    TITLE= IMAGES= FLOOR= BACKDROP= HORIZON= ROAD_HEIGHT=
+    TITLE= IMAGES= FLOOR= BACKDROP= HORIZON= ROAD_HEIGHT= MUSIC=
     . "games/$game/game.cfg"
     export HORIZON ROAD_HEIGHT; defines="${HORIZON:+-DHORIZON=$HORIZON} ${ROAD_HEIGHT:+-DROAD_HEIGHT=$ROAD_HEIGHT}"
     echo "== $game"
@@ -40,6 +40,8 @@ for game in ${*:-$(ls games)}; do
     python3 $TOOLS/make_floor.py "$out" $BACKDROP $FLOOR
     sets=                       # what is loaded while the game runs: track:file
     if [ -f "games/$game/make_stages.py" ]; then sets=$(python3 "games/$game/make_stages.py" "$out"); fi
+    if [ -n "$MUSIC" ]; then python3 $TOOLS/make_module.py "$out" $MUSIC; fi       # module, and which two channels
+    if [ -n "$MUSIC" ]; then python3 engine/tests/test_music.py build/test ${MUSIC%% *}; fi
     python3 $TOOLS/make_sprites.py "$out" "games/$game/assets/player.png"
     for test in games/$game/test_*.py; do       # a game's own tests: test_x.py is given test_x.s, assembled
         [ -f "$test" ] || continue

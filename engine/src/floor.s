@@ -247,7 +247,7 @@ floor_update:
 .brow:
 	move.w	d2,brow_z
 	mulu	#FLOOR_MAP*2,d0
-	add.l	#floor_maps,d0
+	add.l	#floor_maps-MAP_FIRST*2,d0
 	move.w	#MAX_HORIZON,d1
 	sub.w	vw_horizon(a2),d1		; d1 = where in the map the first copper line is
 	move.w	(a3),d7

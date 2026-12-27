@@ -247,16 +247,16 @@ track_tail:
 	ROAD	16384,0,0
 	dc.w	0
 
-; for each stage its length, and the time it adds, in fiftieths: for going at \2 on average
+; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 38, 38, 35, 40, 47 and 14
 STAGE_TIME	macro
 	dc.l	\1
-	dc.w	(\1)/(\2)
+	dc.w	(\2)*50
 	endm
 stage_table:
-	STAGE_TIME	STAGE_1,27
-	STAGE_TIME	STAGE_2,31
-	STAGE_TIME	STAGE_3,31
-	STAGE_TIME	STAGE_4,31
-	STAGE_TIME	STAGE_5,31
-	STAGE_TIME	STAGE_6,31
-	STAGE_TIME	STAGE_7,31
+	STAGE_TIME	STAGE_1,50
+	STAGE_TIME	STAGE_2,43
+	STAGE_TIME	STAGE_3,43
+	STAGE_TIME	STAGE_4,37
+	STAGE_TIME	STAGE_5,43
+	STAGE_TIME	STAGE_6,48
+	STAGE_TIME	STAGE_7,15

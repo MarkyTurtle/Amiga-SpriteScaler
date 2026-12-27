@@ -31,6 +31,7 @@ LINES, ROWS = 256 - FLOOR_FIRST, 260 - HORIZON; assert (ROWS - 36) % 4 == 0
 HILL_MIN, HILL_MAX, HILL_STEP = -208, 592, 16
 MAP_ABOVE = MAX_HORIZON - FLOOR_FIRST               # a map starts this many lines above the horizon
 MAP = MAP_ABOVE + 256 - HORIZON
+MAP_FIRST = MAP_ABOVE - (HORIZON - CLIMB_TOP)       # no hill has floor on a line before this one, so the maps are stored from here
 LOWEST_HORIZON, LOWEST_CHECKER = 90, 128
 CHECKER_ROWS = -(-(256 - LOWEST_HORIZON) * CAMERA_HEIGHT // LOWEST_CHECKER) + 1
 FARTHEST_ROW = 4                                    # rows further away than this are lost in the haze
@@ -136,14 +137,14 @@ def main(build, backdrop, *names):
     strip = b''.join(pack(row, 2) for row in picture) + bytes(512)
     out = ['; made by engine/tools/make_floor.py: do not edit', '',
            'FLOOR_BAND_BIT\tequ\t%d' % int(np.log2(BAND)), 'COLUMN_MIN\tequ\t%d' % COLUMN_MIN,
-           'FLOOR_MAP\tequ\t%d' % MAP, '',
+           'FLOOR_MAP\tequ\t%d\t\t; lines in a map' % (MAP - MAP_FIRST), 'MAP_FIRST\tequ\t%d\t\t; the first of them' % MAP_FIRST, '',
            'floor_columns:'] + ['\tdc.w\t%d,%d' % column(x) for x in range(COLUMN_MIN, COLUMN_MAX + 1)]
     brows = []; out += ['', 'floor_maps:\t\t; row * 8, from %d lines above the horizon' % MAP_ABOVE]
     for hill in range(HILL_MIN, HILL_MAX + 1, HILL_STEP):
         m = hill_map(hill); first = m.index(next(r for r in m if r is not None))
         assert None not in m[first:]
         brows.append('\tdc.w\t%d,%d' % (first, round(4096 / np.sqrt(hill)) if hill > 0 else 0))
-        out.append('\tdc.w\t%s\t; hill %d' % (','.join(str((r or 0) * 8) for r in m), hill))
+        out.append('\tdc.w\t%s\t; hill %d' % (','.join(str((r or 0) * 8) for r in m[MAP_FIRST:]), hill))
     out += ['', 'floor_brows:'] + brows
     out += ['', 'sky_colours:'] + ['\tdc.w\t$%03x' % sky(FLOOR_FIRST + i) for i in range(LINES)]
     out += ['', 'backdrop_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % word(c) for c in line) for line in shades]
@@ -152,14 +153,15 @@ def main(build, backdrop, *names):
         row, colours, left, wrap, road, planes, rows = FLOORS[name]
         size = ROW_W // 8 * planes; pair = 1 + road; step = size * pair
         # (the checkerboard's second plane reads the row after, so it needs one more)
-        data = strip + b''.join(pack(row(i, o), planes) for i in range(rows + 1 - road) for o in range(pair))
+        first = FARTHEST_ROW if road else 0         # the road's furthest rows are never shown
+        data = strip + b''.join(pack(row(i, o), planes) for i in range(first, rows + 1 - road) for o in range(pair))
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)
         # near rows need one line; from low down, the last far line of a checkerboard is up to two rows beyond the far ones
         table = [colours(i) for i in range(FAR_ROWS + 3)]
         assert table[FAR_ROWS] == table[-1] == colours(rows) and (not road or all(c[1:4] == c[5:] for c in table))
         out += ['', name + '_floor:', '\tdc.l\t%s_gfx,%s_rows,%s_colours,%d' % (name, name, name, ROW_W // 8),
                 '\tdc.w\t%d,%d,%d' % (left, wrap, road), '\teven', '', name + '_rows:']
-        out += ['\tdc.w\t%d,%d' % (depth(i, ROAD_HEIGHT if road else CAMERA_HEIGHT), len(strip) + i * step & 0xffff) for i in range(rows + 1)]
+        out += ['\tdc.w\t%d,%d' % (depth(i, ROAD_HEIGHT if road else CAMERA_HEIGHT), len(strip) + max(0, i - first) * step & 0xffff) for i in range(rows + 1)]
         out += ['', name + '_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % c for c in t) for t in table]
         if not road:
             out.append('\tdc.w\t$%03x' % checker_middle(0))

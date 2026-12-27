@@ -50,6 +50,8 @@ smoke_update:
 	blt.s	.no_skid
 	move.w	d2,d3
 .no_skid:
+	tst.w	d3
+	sne	skids
 	move.w	ticks,d5
 	move.w	smoke_wait(pc),d0
 	sub.w	d5,d0

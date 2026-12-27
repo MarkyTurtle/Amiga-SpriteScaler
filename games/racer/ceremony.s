@@ -11,7 +11,6 @@ START_LINE	equ	345				; from where the bike stands to the banner
 LIGHTS_FROM	equ	190				; the lights are seen until the banner is this near
 LIGHT_TIME	equ	45				; for each
 BEEP_PERIOD	equ	424
-GO_PERIOD	equ	212
 STOP_AT		equ	2700				; how far after the line the bike stops
 PODIUM_AHEAD	equ	300				; where the podium is from there
 PODIUM_LINE	equ	147				; the screen line of its top step
@@ -63,15 +62,10 @@ start_update:
 	cmp.w	#4,d1
 	blt	.red
 	move.w	#PHASE_RACE,phase
-	moveq	#0,d0				; go
-	move.w	#GO_PERIOD,d1
-	moveq	#50,d2
-	move.w	#190,d3
-	bsr	sound_play
-	moveq	#1,d0
-	move.w	#GO_PERIOD*2,d1
-	moveq	#50,d2
-	bra	sound_play
+	lea	fx_go,a0			; go
+	bsr	fx_play
+	moveq	#RACE_MUSIC,d0
+	bra	play_music
 .red:
 	moveq	#0,d0
 	move.w	#BEEP_PERIOD,d1
@@ -294,7 +288,7 @@ finish_update:
 	cmp.w	#CUP_UP,d1
 	blt	.music_on
 	move.l	#fanfare,music_at
-	clr.w	music_wait
+	clr.w	tune_wait
 .music_on:
 	moveq	#0,d0
 	cmp.w	#ALL_OVER,d1
@@ -348,13 +342,10 @@ place_ceremony:
 .burning:
 	tst.w	bu_time(a1)
 	bpl	.heard
-	movem.l	d0/a0-a1,-(sp)
-	moveq	#3,d0
-	move.w	#900,d1
-	moveq	#48,d2
-	move.w	#420,d3
-	bsr	sound_play
-	movem.l	(sp)+,d0/a0-a1
+	movem.l	d0/a0,-(sp)
+	lea	fx_boom,a0
+	bsr	fx_play
+	movem.l	(sp)+,d0/a0
 .heard:
 	move.w	d0,bu_time(a1)
 	ext.l	d0

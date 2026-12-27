@@ -20,6 +20,8 @@ MAX_BEND	equ	4800				; what DRAG is for. Some bends are sharper: see track.s
 FULL_LEAN	equ	20				; the least speed for leaning right over
 START_SPEED	equ	20				; of the camera, before there is a race
 
+MUSIC		equ	1
+
 	include	"engine.s"
 
 ; in: d0.w = fiftieths of a second since the last update, a6 = CUSTOM
@@ -54,6 +56,8 @@ game_update:
 	clr.w	slowing
 	moveq	#1,d1
 .driving:
+	tst.w	d1
+	smi	throttle
 	tst.b	d2
 	beq.s	.no_fire
 	tst.b	playing
@@ -280,6 +284,7 @@ start_race:
 	bsr	crash_reset
 	bsr	smoke_reset
 	bsr	sound_reset
+	bsr	end_music			; silence, for the starting signal
 	bsr	ceremony_reset
 	clr.w	lean
 	clr.w	grass_time
@@ -316,6 +321,8 @@ slowing:	dc.w	0
 speed_part:	dc.b	0				; of speed, in 1/256
 fire:		dc.b	0				; has fire been pressed since the last update?
 fire_held:	dc.b	0
+throttle:	dc.b	0				; is it open?
+skids:		dc.b	0				; the back tyre: see smoke.s
 	even
 across:	dc.l	0				; camera_x, in 1/256
 rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll

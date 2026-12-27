@@ -27,6 +27,7 @@ every build. GitHub builds the disks on every push, as a download.
 | track | The racer's track has the same bends and hills however it is driven: 5 drives from start to finish, in steps of random sizes and with stops |
 | crash | The racer's crashes: into each kind of scenery at every speed, from both sides. The right kind of crash, the same at any frame rate, and always back on the road at the end |
 | rivals | The other bikes: always on the road and at a distance that can be drawn, round a slow player, the right result from every kind of touch, and the same race every time |
+| music | `music.s` plays the game's module and twelve made of random notes with every effect it knows, on an emulated 68000, next to another player written in Python. Period, volume and sample must be the same in every tick |
 | disk | Loading while a game runs: 72 loads from four drives, some with bad reads or a late drive. Everything arrives, and nothing else is touched |
 | boot | Each disk is booted on an emulated 68000 with a model of the floppy drive, from DF0 and DF2: the game arrives complete at its address, its empty memory is clear, and it is told the right drive and memory |
 | race | Two whole races are ridden from the racer's disk, on an emulated 68000 with models of the blitter, the vertical blank, the drive and the joystick. Every blit stays inside a screen that is not being shown, the blitter is never disturbed while it works, and nothing goes wrong on the way. The second race goes on to the finish and the cup, with the fanfare |
@@ -56,3 +57,14 @@ drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus
 
 Copy one of the folders in `games/`. `game.cfg` names the disk, the images, the floor (`road` or `checker`) and the backdrop (`alps` or `crags`). `main.s` sets
 `OBJECTS`, includes `engine.s`, and provides what the top of `engine/src/engine.s` lists.
+
+## Changing the music
+
+`MUSIC` in a game's `game.cfg` names a ProTracker module (four channels, `M.K.`) and the two of its channels to play. The game uses the other two for
+its own sounds. The racer's is `games/racer/assets/music.mod`, which any tracker can open; `games/racer/make_music.py` wrote it.
+
+- Speed as you like, with `Fxx` up to `1F`. Tempo must be 125, the usual one: a tick is one fiftieth of a second.
+- Effects 0 to 6, 9, A, B, C, D, F, E1, E2, E9, EA, EB and EC. The build names what it leaves out.
+- It has to fit in chip memory with the pictures: the racer has room for about 12K of patterns and samples together, of which the present tune takes half.
+
+The racer's other sounds are made by `games/racer/make_sounds.py`.

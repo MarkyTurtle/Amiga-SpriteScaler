@@ -159,9 +159,13 @@ vblank_irq:
 	bsr	after_buffer
 	move.w	d0,front_number
 	move.l	8(a0),CUSTOM+COP2LCH
-	bra.s	.done
+	bra.s	.music
 .late:
 	addq.w	#1,vblanks_late
+.music:
+	ifd	MUSIC
+	bsr	music_tick
+	endc
 .done:
 	movem.l	(sp)+,d0-d5/a0/a6
 	rte

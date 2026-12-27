@@ -6,6 +6,7 @@
 ;	game_floor	a long: road_floor or checker_floor
 ;	game_update	called once per update with d0.w = fiftieths of a second since the last one, a6 = CUSTOM.
 ;			Sets the camera variables below, and distance. May change any register but a6
+; It has music on two channels if it sets MUSIC, before the include: see music.s.
 ; It shows a player by setting the variables at the top of player.s.
 ; The build provides player.i (engine/tools/make_sprites.py), tables.i (images, engine/tools/make_ladder.py) and floor.i (engine/tools/make_floor.py).
 ; Modules hold code and have no sections of their own, so that tests can include them singly.
@@ -128,6 +129,9 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	include	"draw.s"
 	include	"input.s"
 	include	"disk.s"
+	ifd	MUSIC
+	include	"music.s"
+	endc
 	include	"hud.s"
 	include	"player.s"
 	include	"cull.s"
@@ -139,6 +143,9 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	include	"tables.i"
 	include	"floor.i"
 	include	"player.i"
+	ifd	MUSIC
+	include	"music.i"
+	endc
 
 	section	lists,bss
 clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
@@ -162,6 +169,10 @@ copper_c:	ds.b	COPPER_SIZE
 	even
 player_gfx:	incbin	"player.spr"
 	even
+	ifd	MUSIC
+music_gfx:	incbin	"music.smp"
+	even
+	endc
 
 ; every frame starts with this copper list. It waits until the interrupt has chosen a screen, then goes on with that one's list
 copper_first:
@@ -175,6 +186,10 @@ copper_first_sprites:
 	dc.w	COLOR00+42,$fff,COLOR00+44,$000,COLOR00+46,$fff
 	dc.w	COLOR00+50,$fff,COLOR00+52,$000,COLOR00+54,$fff
 	dc.w	(SWITCH_LINE<<8)|1,$fffe
+	ifd	MUSIC
+copper_music:
+	dc.w	DMACON,$8200			; sound channels to turn on
+	endc
 	dc.w	COPJMP2,0
 	dc.w	$ffff,$fffe
 

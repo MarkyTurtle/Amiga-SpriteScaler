@@ -201,6 +201,13 @@ hold 31 files, so levels can be separate files.
 
 Loading takes about 20 seconds for the racer, and longer for the shooter: the byteloader waits for the start of each track, so a track takes up to two turns of the disk.
 
+## Sound (`music.s`)
+
+The vertical blank's interrupt plays the music, so it keeps time when the game drops a frame. A sound channel must be off for a moment before
+it can start a new sample. The interrupt turns it off, and the copper turns it on again 28 lines down, in the list that starts every frame, so
+nobody waits. The game's own sounds (`games/racer/sound.s`) are short waves that loop for ever, of which only pitch and volume change.
+They need no such care, and little memory: the engine is 128 bytes.
+
 ## Loading during the game (`disk.s`)
 
 A set holds more than it seems to. Something beside the road goes through its largest sizes in a few frames, so there two or three steps share

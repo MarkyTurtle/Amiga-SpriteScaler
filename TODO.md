@@ -4,7 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 300 updates in a race of 12,000, most of
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 600 updates in a race of 12,000, most of
    them in the last stages, with seven or eight rivals
 2. [ ] **Racer: balance**: the times, bends and rivals of the seven stages, by playing them
 
@@ -34,7 +34,10 @@ Kept up to date as the project goes on.
 - [x] Backdrop: mountains and clouds, turning with the bends and moving with the player
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
-- [ ] More sound effects, engines first, and music
+- [x] Music: a ProTracker module on two channels
+- [x] The racer: engines, tyres, crashes, bumps, grass, checkpoints
+- [ ] Music and sounds for the shooter
+- [ ] Different music for each stage or for the title: needs memory
 - [ ] Experiment: near-to-far drawing with a one-plane screen mask, measured against culling
 
 ## Racer
