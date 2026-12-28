@@ -14,11 +14,14 @@ Kept up to date as the project goes on.
 - [ ] Use it: more kinds of scenery in a stage, and bigger music. A plain 512K machine keeps the game as it is
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 650K of the disk is free, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
-- [ ] Themes: Welsh mountains in the rain, Alpine pass, Japan in blossom, Monaco harbour, Route 66, Norway under northern lights, Egypt, Brazilian jungle, Iceland, autumn in New England,
+- [x] Welsh mountains in the rain
+- [ ] Themes: Alpine pass, Japan in blossom, Monaco harbour, Route 66, Norway under northern lights, Egypt, Brazilian jungle, Iceland, autumn in New England,
       London at night, the Australian outback
-- [ ] Rain and snow in hardware sprites. The six that show the bike are unused between the score and the top of the bike, and can be used several times on the way down
-- [ ] Fog (a shorter haze, and nothing drawn beyond it), lightning (a flash of colours), a wet road (colours, less grip)
-- [ ] Hazards: closed lanes with cones and signs, oil, puddles, ice, fallen rocks, animals, slow traffic, side wind. Rivals have to avoid them too
+- [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
+- [ ] Spray from the wheels in the rain
+- [ ] Fog (a shorter haze, and nothing drawn beyond it), lightning (a flash of colours)
+- [x] Roadworks: a lane closed with cones and barriers. The rivals move over
+- [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic, side wind. Rivals have to avoid them too
 - [ ] Bridges over water and causeways, with a barrier in place of grass; tunnels
 
 ## Engine

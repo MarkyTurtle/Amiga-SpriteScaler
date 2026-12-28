@@ -25,5 +25,10 @@ PHASE_FINISHED	equ	4
 camera_x:	dc.w	0
 crash:		dc.w	0
 rival_other:	ds.w	RIVALS
+works_on:	dc.w	0
+works_z:	dc.l	0
+WORKS_OPEN	equ	14
+WORKS_WARNING	equ	2700
+WORKS_LENGTH	equ	4140
 objects:	ds.b	OBJECT*(SCENERY+FLAGS+RIVALS)
 rival_ladder:

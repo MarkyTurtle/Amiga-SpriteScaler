@@ -22,6 +22,7 @@ FULL_LEAN	equ	20				; the least speed for leaning right over
 START_SPEED	equ	20				; of the camera, before there is a race
 
 MUSIC		equ	1
+WEATHER		equ	1				; weather.s
 SECOND_ROAD	equ	1				; fork.s
 
 	include	"engine.s"
@@ -205,7 +206,7 @@ game_update:
 	muls	bend,d0
 	asr.l	#8,d0				; (so that it fits a word)
 	asr.l	#1,d0
-	muls	#DRAG*256,d0
+	muls	drag_now,d0
 	divs	#MAX_SPEED*MAX_SPEED*MAX_BEND/512,d0
 	ext.l	d0
 	sub.l	d0,d2
@@ -346,6 +347,8 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 	include	"stages.i"
 	include	"stages.s"
 	include	"fork.s"
+	include	"weather.s"
+	include	"works.s"
 	include	"ceremony.s"
 	include	"sound.s"
 

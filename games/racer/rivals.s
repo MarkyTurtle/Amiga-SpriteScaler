@@ -227,6 +227,19 @@ rivals_update:
 	move.w	d0,rv_lane(a2)
 .steer:
 	move.w	rv_lane(a2),d1
+	tst.b	works_on			; a lane closed ahead?
+	beq	.all_open
+	cmp.w	#WORKS_OPEN*16,d1
+	ble	.all_open
+	move.l	(a2),d0
+	asr.l	#8,d0
+	sub.l	works_z,d0
+	cmp.l	#-WORKS_WARNING,d0
+	blt	.all_open
+	cmp.l	#WORKS_LENGTH,d0
+	bgt	.all_open
+	move.w	#WORKS_OPEN*16,d1
+.all_open:
 	move.w	rv_x(a2),d0
 	sub.w	d0,d1
 	cmp.w	#RIVAL_STEERS,d1

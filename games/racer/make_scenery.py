@@ -19,6 +19,7 @@ PALETTES = {
     'city':    ['000', '112', '335', '669', 'bbd', '148', 'fd5', 'e35'],
     'volcano': ['000', '100', '422', '855', 'ba9', '911', 'fb3', 'e42'],         # (not in the game at the moment)
     'beach':   ['000', '211', '743', 'b96', 'fed', '273', 'fd3', 'e43'],
+    'wales':   ['000', '112', '445', '778', 'ccd', '153', '486', 'd32'],
     'finale':  ['000', '112', '437', '96a', 'fdc', '283', 'fc3', 'e43'],
 }
 FINE = int(os.environ.get('FINE', 4))
@@ -245,6 +246,54 @@ def icecream():
     awning = lambda p: np.where(np.floor((p[:, 0] + 40) / 5) % 2 == 0, 7, 4)
     return [Part(box((0, 14, 2), (21, 17, 11), 0.6), 'f4e8d8', tag=lambda p: np.where((p[:, 2] < -8) & (np.abs(p[:, 0]) < 14) & (p[:, 1] > 13) & (p[:, 1] < 26), 1, np.where((p[:, 2] < -8) & (p[:, 1] < 10), 6, 0))), Part(lambda p: np.maximum(box((0, 30, -6), (23, 4.4, 9), 0.5)(p), (p[:, 1] - 33) - (p[:, 2] + 6) * 0.4), 'ffffff', tag=awning), Part(ball((3, 19, -7), 3.6), 'f0c8a0', tag=4),
             Part(rod((0, 36, 2), (0, 62, 2), 1.5, 11), 'c89048', tag=waffle), Part(ball((-6, 71, 1), 9.5), 'ff6058', tag=7), Part(ball((7, 71, 0), 9.5), 'ffe0a0', tag=6), Part(ball((0, 82, 1), 9.8), 'fff4e8', 0.2, glow=0.2), Part(ball((0, 92.5, 0), 3.0), 'f04030', tag=7)]
+def cottage():
+    """Whitewashed, with a slate roof and smoke-black chimneys at both ends."""
+    slates = lambda p: np.where((p[:, 1] % 3.4 < 0.8) | ((p[:, 0] + np.floor(p[:, 1] / 3.4) * 2.5) % 5 < 0.6), 1, 2)
+    roof = lambda p: np.maximum((np.abs(p[:, 2]) * 0.75 + (p[:, 1] - 42) * 0.66), np.maximum(np.abs(p[:, 0]) - 33, 25 - p[:, 1])) * 0.8
+    def front(p):
+        c = np.zeros(len(p), int); f = p[:, 2] < -13
+        for x, y in ((-19, 9), (19, 9), (-19, 21), (0, 21), (19, 21)): q = f & (np.abs(p[:, 0] - x) < 4.4) & (np.abs(p[:, 1] - y) < 4); c[q] = np.where((np.abs(p[:, 0] - x) < 0.7) | (np.abs(p[:, 1] - y) < 0.7), 4, 1)[q]
+        c[f & (np.abs(p[:, 0]) < 4.4) & (p[:, 1] < 13)] = 7; return c
+    f = [Part(box((0, 11, 0), (31, 16, 14), 0.4), 'e4e4ec', 0.05, tag=front), Part(roof, '555566', tag=slates)]
+    for x in (-27, 27): f += [Part(box((x, 42, 0), (4, 8, 4), 0.4), '8a8a94', 0.1), Part(rod((x, 49, 0), (x, 53, 0), 1.8), 'c04030', tag=7)]
+    return f
+def wall():
+    """Dry stone, as between the fields."""
+    stones = lambda p: np.where((p[:, 1] % 5 < 0.9) | ((p[:, 0] + np.floor(p[:, 1] / 5) * 4.3 + 40) % 9 < 0.9), 1, np.where(np.sin(np.floor(p[:, 1] / 5) * 7.7 + np.floor((p[:, 0] + np.floor(p[:, 1] / 5) * 4.3 + 40) / 9) * 5.1) > 0.2, 3, 2))
+    return [Part(rough(box((0, 7, 0), (36, 10, 4), 1.5), 0.6, 4), '888894', 0.05, tag=stones)] + [Part(ball((x, 17.5, 0), (3.4, 4, 3.4)), 'a0a0ac', 0.05) for x in range(-32, 36, 7)] + [Part(rough(ball((-24, -1, -6), (12, 5, 5)), 1, 3), '3c8a58')]
+def headgear(t):
+    """The winding gear over a pit, its wheels turning."""
+    s = '707080'; f = [Part(rod((x, -4, z), (x * 0.5, 74, z * 0.5), 1.8), s, 0.2) for x in (-13, 13) for z in (-9, 9)]
+    f += [Part(rod((13, 72, 0), (31, -4, 0), 2.0), s, 0.2)] + [Part(rod((-13 + y * 0.09, y, -9), (13 - y * 0.09, y + 17, -8), 1.1), s) for y in (4, 40)] + [Part(rod((13 - y * 0.09, y, -9), (-13 + y * 0.09, y + 17, -8), 1.1), s) for y in (4, 40)]
+    f += [Part(box((0, 73, 0), (13, 1.6, 7), 0.5), '9090a0'), Part(lambda p: np.hypot(np.hypot(p[:, 0], p[:, 1] - 88) - 13, p[:, 2] + 3) - 1.9, 'd04030', tag=7), Part(ball((0, 88, -3), 2.4), '202030')]
+    for k in range(3): a = np.radians(60 * k + 30 * t); d = np.array([np.cos(a), np.sin(a), 0]) * 13; f.append(Part(rod(np.array([0, 88, -3]) - d, np.array([0, 88, -3]) + d, 0.9), 'd0d0d8', tag=4))
+    return f + [Part(box((-22, 8, 4), (9, 12, 9), 0.5), '985a4c', 0.05), Part(box((-22, 21, 4), (10, 1.6, 10), 0.5), '505060')]
+def araf():
+    word, wide = lettered('ARAF', 1.65, -19, 35); edge = lambda p: (np.abs(p[:, 0]) > 20) | (np.abs(p[:, 1] - 41) > 9.6)
+    return [Part(box((0, 41, 0), (22, 11.6, 1.4), 0.8), 'ffffff', tag=lambda p: np.where(edge(p), 7, np.where(word(p), 1, 4))), Part(rod((-12, -3, 1), (-12, 30, 1), 1.4), '888898', 0.3), Part(rod((12, -3, 1), (12, 30, 1), 1.4), '888898', 0.3)]
+DRAGON = """.....#....##......
+....###..####.....
+#..#####.####...#.
+##..###########..#
+.##..############.
+..##########..##..
+...###..#####.....
+..##.#...#..##....
+.##..##.##...##..."""
+def flag():
+    """The red dragon on white and green."""
+    bits = np.array([[c == '#' for c in line] for line in DRAGON.split()])
+    def cloth(p):
+        i, j = np.floor((p[:, 0] + 14) / 1.75).astype(int), np.floor((72 - p[:, 1]) / 1.75).astype(int); ok = (i >= 0) & (i < bits.shape[1]) & (j >= 0) & (j < bits.shape[0])
+        return np.where(ok & bits[np.clip(j, 0, bits.shape[0] - 1), np.clip(i, 0, bits.shape[1] - 1)], 7, np.where(p[:, 1] > 64, 4, 6))
+    wave_ = lambda p: np.maximum(np.abs(p[:, 2] - 1.2 * np.sin(p[:, 0] * 0.22)) - 0.8, np.maximum(np.abs(p[:, 0] - 1) - 20, np.abs(p[:, 1] - 64 - 1.4 * np.sin(p[:, 0] * 0.22)) - 12)) * 0.7
+    return [Part(rod((-20, -4, 0), (-20, 80, 0), 1.3), 'c8c8d0', 0.3), Part(ball((-20, 81, 0), 2.2), 'c8c8d0', 0.4), Part(wave_, 'ffffff', tag=cloth)]
+def traffic_cone(): return [Part(cone((0, 1, 0), (0, 24, 0), 7.5, 1.6), 'f05030', tag=lambda p: np.where((p[:, 1] > 9) & (p[:, 1] < 15), 4, 7)), Part(box((0, 0.4, 0), (10, 1.5, 8), 0.6), '303038', tag=1)]
+def roadblock():
+    stripes = lambda p: np.where(np.floor((p[:, 0] + p[:, 1] * 0.8 + 80) / 8) % 2 == 0, 7, 4)
+    f = [Part(box((0, y, 0), (29, 4.6, 1.4), 0.4), 'ffffff', tag=stripes) for y in (13, 28)]
+    for x in (-22, 22): f += [Part(rod((x, -3, 2), (x, 34, 2), 1.7), '606070', 0.2), Part(ball((x, 38, 1), 3.6), 'f04030', glow=1, tag=7)]
+    return f
 #        name: (stage, figure, width, height, scale)
 SCENERY = {
     'cactus': ('desert', cactus, 48, 72, 0.98), 'mesa': ('desert', spire, 64, 92, 0.98), 'sandstone': ('desert', lambda: boulder(5, 'b88860', 'dcb890'), 64, 40, 0.98), 'skull': ('desert', skull, 32, 26, 0.95),
@@ -255,6 +304,8 @@ SCENERY = {
     'windmill': ('meadow', lambda: windmill(0), 80, 96, 0.98), 'windmill2': ('meadow', lambda: windmill(1), 80, 96, 0.98), 'sheep': ('meadow', sheep, 80, 32, 0.98), 'ufo': ('desert', lambda: ufo(0), 80, 50, 0.98), 'ufo2': ('desert', lambda: ufo(1), 80, 50, 0.98),
     'penguins': ('snow', penguins, 64, 48, 0.98), 'igloo': ('snow', igloo, 64, 42, 0.98), 'pumpkin': ('twilight', pumpkin, 64, 36, 0.98), 'haunted': ('twilight', lambda: haunted(0), 80, 114, 0.98), 'haunted2': ('twilight', lambda: haunted(1), 80, 114, 0.98),
     'ghost': ('twilight', ghost, 48, 60, 0.98), 'tombs': ('twilight', tombs, 64, 42, 0.98), 'baretree': ('twilight', dead_tree, 64, 78, 0.98), 'icecream': ('beach', icecream, 64, 104, 0.98),
+    'cottage': ('wales', cottage, 80, 62, 0.98), 'wall': ('wales', wall, 80, 30, 0.98), 'headgear': ('wales', lambda: headgear(0), 72, 112, 0.98), 'headgear2': ('wales', lambda: headgear(1), 72, 112, 0.98), 'araf': ('wales', araf, 48, 60, 0.98),
+    'flag': ('wales', flag, 48, 90, 0.98), 'fir': ('wales', lambda: pine(False), 64, 96, 0.98), 'cone': ('wales', traffic_cone, 32, 32, 0.98), 'roadblock': ('wales', roadblock, 64, 48, 0.98),
     'palm': ('beach', palm, 80, 100, 0.98), 'parasol': ('beach', parasol, 64, 56, 0.98), 'hut': ('beach', hut, 48, 70, 0.98), 'boards': ('beach', surfboards, 48, 64, 0.98), 'castle': ('beach', sandcastle, 64, 46, 0.98),
 }
 

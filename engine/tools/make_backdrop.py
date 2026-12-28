@@ -156,7 +156,16 @@ def dusk(w, h, haze):
         for d in range(-4, 5): img[int(h - v + (abs(abs(d) - 2) * 0.8)), (c + d) % w] = 1
     return img, [[rgb(c) for c in (0x203, 0x536, 0xfe9)]] * h
 
-BACKDROPS = {'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
+def valleys(w, h, haze):
+    """Wales: broad, bare mountains, one behind another, with their tops in the rain clouds."""
+    rng = np.random.default_rng(2004); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5
+    far = 24 + 13 * wave(rng, w, [(2, 0.6), (3, 0.5), (7, 0.25), (17, 0.08)]); near = 9 + 9 * wave(rng, w, [(3, 0.7), (5, 0.4), (11, 0.12)])
+    img[up < far] = 2; img[up < near] = 1; img[(up < near) & (np.abs((x * 0.7 + up * 3 + 4 * np.sin(x * 0.12)) % 23 - 11) < 0.8) & (up < near - 2)] = 2     # walls up the slopes
+    low = 31 + 4 * wave(rng, w, [(3, 0.6), (8, 0.5), (19, 0.3)]) + 1.5 * np.sin(x * 0.35) * np.sin(x * 0.11); img[up > low] = 3; img[(up > low + 5 + 3 * np.sin(x * 0.07)) & (np.sin(x * 0.045 + up * 0.5) > 0.35)] = 0
+    img[(np.abs(up - 17 - 2 * np.sin(x * 0.05)) < 1.2) & (np.sin(x * 2 * np.pi * 5 / w) > 0.45)] = 3                 # and a strip of mist in the valley
+    return img, shades(h, haze, (0x354, 0x576, 0xabb), (0x354, 0x576, 0xabb), 0, 0.5)
+
+BACKDROPS = {'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
 
 if __name__ == '__main__':
     from PIL import Image

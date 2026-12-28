@@ -96,7 +96,7 @@ except (AssertionError, Exception) as e:
     print('after %.1f seconds, stage %d, at %s' % (frames / 50, get('stage') + 1, at(cpu.r_pc())), {n: get(n) for n in ('camera_x', 'speed', 'bend', 'hill', 'phase', 'crash')}); raise
 if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
-    assert ways == [0, 2, 1, 4, 3, 5, 6] and {(0, 1), (1, 0), (2, 1)} <= forks, 'not the way he meant to go: %s %s' % (ways, forks)
+    assert ways == [0, 1, 7, 3, 2, 5, 6] and {(0, 1), (1, 0), (2, 1)} <= forks, 'not the way he meant to go: %s %s' % (ways, forks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
 print('race: %s; %d seconds, stages %s, %d blits' % (', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))

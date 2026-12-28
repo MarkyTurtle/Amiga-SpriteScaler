@@ -1,4 +1,4 @@
-; fork.s - a fork in the road near the end of the first three stages: each way leads to another stage
+; fork.s - a fork in the road near the end of the first four stages: each way leads to another stage
 ;
 ; There are two kinds, and fork_kinds says which each stage has. In a split the road opens down the middle, and both halves bend away, one to each side. At a
 ; branch the road goes straight on, and a second one leaves it, to the left or to the right.
@@ -26,7 +26,7 @@
 ;	SPLIT_BEND / 65536 * (z + 4 * p + 2 * p * p / z)
 ; to the other side, where p is how far he has gone since. There are no lane lines from the fork to SPLIT_LANES beyond it, as only one of the roads could have them.
 
-FORKS		equ	3				; stages that have one
+FORKS		equ	4				; stages that have one
 FORK_SEEN	equ	4200				; it can be seen from this far away,
 FORK_GONE	equ	2000				; and the other road until this far beyond
 FORK_TURN	equ	1536				; how far it takes for the view to turn
@@ -72,20 +72,25 @@ fork_reset:
 	move.w	#ROAD_LEFT,road_floor+fl_left
 	rts
 
-; which stage comes next? in: d0.w = 0: the first place that has not been visited, 1: the second. out: next_place. Changes d0-d2
+; which stage comes next? in: d0.w = 0: the first in place_order that has not been visited, 1: the second. out: next_place. Changes d0-d2/a0
 choose_place:
 	move.w	stage,d1
 	addq.w	#1,d1
 	cmp.w	#5,d1				; the beach, the finish, and what is beyond that are always the same
-	bge.s	.chosen
+	bge.s	.always
 	move.w	visited,d2
-	moveq	#0,d1
+	lea	place_order(pc),a0
 .next:
-	addq.w	#1,d1
+	move.w	(a0)+,d1
 	btst	d1,d2
 	bne.s	.next
 	subq.w	#1,d0
 	bpl.s	.next
+	bra.s	.chosen
+.always:
+	cmp.w	#7,d1				; beyond the finish: see track_starts
+	bne.s	.chosen
+	moveq	#8,d1
 .chosen:
 	move.w	d1,next_place
 	rts
@@ -1102,14 +1107,15 @@ name_places:
 	move.l	a0,name_right
 	rts
 names_left:
-	dc.b	'DESERT',0,0,'SNOW  ',0,0,'NIGHT ',0,0,'CITY  ',0,0
+	dc.b	'DESERT',0,0,'SNOW  ',0,0,'NIGHT ',0,0,'CITY  ',0,0,'BEACH ',0,0,'FINISH',0,0,'WALES ',0,0
 names_right:
-	dc.b	'DESERT',0,0,'  SNOW',0,0,' NIGHT',0,0,'  CITY',0,0
+	dc.b	'DESERT',0,0,'  SNOW',0,0,' NIGHT',0,0,'  CITY',0,0,' BEACH',0,0,'FINISH',0,0,' WALES',0,0
 	even
 name_left:	dc.l	names_left
 name_right:	dc.l	names_right
 
-fork_kinds:	dc.w	SPLIT,SPLIT,SPLIT		; in each stage: SPLIT, or 1 or -1 for a branch to the right or left
+place_order:	dc.w	7,1,2,3,4			; Wales, desert, snow, twilight, city. A race goes to four of them
+fork_kinds:	dc.w	SPLIT,SPLIT,SPLIT,SPLIT		; in each stage: SPLIT, or 1 or -1 for a branch to the right or left
 split_shown:	dc.w	0				; not 0: fork_on, and it is a split
 split_side:	dc.w	0				; the half taken: 1 = right. 0 before that, and when its bend is over
 split_bend:	dc.w	0				; to be added to the track's,

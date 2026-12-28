@@ -17,9 +17,11 @@ from pack import pack
 from make_scenery import PALETTES
 
 TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632, 30         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
-RESIZE = {'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
+RESIZE = {'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
 SKY_COLOURS = 112                                # more than there can ever be lines of sky from FLOOR_FIRST
 FADE = 4
+WEATHER = {'snow', 'wales'}                      # these leave WEATHER_SIZE at the end of the memory for a set, for weather.s
+WEATHER_SIZE = 12800
 
 #       half the width of what can be hit, and the column of the image that stands at its place, if not the middle
 IMAGES = {'tree': (11, None), 'tower': (22, None), 'rock': (28, None), 'windmill': (17, None), 'sheep': (30, None),
@@ -27,9 +29,10 @@ IMAGES = {'tree': (11, None), 'tower': (22, None), 'rock': (28, None), 'windmill
           'pine': (13, None), 'icerock': (30, None), 'cabin': (31, None), 'snowman': (13, None), 'penguins': (26, None), 'igloo': (30, None),
           'baretree': (12, None), 'tombs': (28, None), 'pumpkin': (28, None), 'haunted': (30, None), 'ghost': (16, None),
           'block': (32, None), 'lamp': (9, 12), 'neon': (22, None), 'casino': (32, None), 'slots': (21, None), 'dice': (29, None),
-          'palm': (10, 34), 'parasol': (27, None), 'hut': (22, None), 'boards': (20, None), 'castle': (25, None), 'icecream': (25, None), 'crowd': (40, None)}
+          'palm': (10, 34), 'parasol': (27, None), 'hut': (22, None), 'boards': (20, None), 'castle': (25, None), 'icecream': (25, None), 'crowd': (40, None),
+          'cottage': (33, None), 'wall': (36, None), 'headgear': (30, None), 'araf': (22, None), 'flag': (6, 4), 'fir': (13, None)}
 # these come with a second picture, <name>2, and change from one to the other and back
-MOVING = ('windmill', 'ufo', 'haunted', 'casino', 'slots', 'crowd')
+MOVING = ('headgear', 'windmill', 'ufo', 'haunted', 'casino', 'slots', 'crowd')
 
 # scenery: what comes along in the first half of a stage, one after another and then again from the first, and scenery2: in the second half: (image, x). The road ends at
 # ROAD_EDGE; x is for one that ends at 190, and all of it is moved in to suit
@@ -62,6 +65,11 @@ STAGES = [
          scenery=[('crowd', -240), ('crowd', 240)], scenery2=[('crowd', -240), ('crowd', 240)],
          extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('PODIUM', 'podium', 'far'),
                  ('PARKED', 'parked', 64), ('OFFICIAL', 'official', 34), ('BURST', 'burst', 62), ('BURST2', 'burst2', 62), ('WINNER', 'winner', 'sprites')]),
+    # and one more place than there are stages, so that no race goes to all of them
+    dict(palette='wales', backdrop='valleys', haze=0x9ab, sky=[(41, 0x345), (60, 0x567), (80, 0x789), (100, 0x9ab)], top=(0x223, 0x234, 0x334), grass=(0x485, 0x374), kerb=(0xc22, 0xdde), tarmac=(0x667, 0x445), lane=0xeee,
+         scenery=[('wall', -260), ('sheep', 260), ('fir', -240), ('cottage', 290), ('araf', -235), ('wall', 270), ('fir', 380), ('sheep', -300), ('cottage', -420), ('fir', 245), ('wall', -260), ('flag', 235)],
+         scenery2=[('headgear', -270), ('wall', 260), ('sheep', -255), ('fir', 300), ('cottage', 330), ('fir', -240), ('flag', -238), ('headgear', 420), ('wall', -270), ('sheep', 255)],
+         extras=[('CONE', 'cone', 'far'), ('ROADBLOCK', 'roadblock', 'far')]),
 ]
 
 def colours(stage):
@@ -124,15 +132,16 @@ def main(build):
             at_entries = at_rest + len(pattern) + len(pattern2); at_sprites = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_gfx = at_sprites + len(sprites); parts = pictures.parts
             if sprites: found.append('WINNER_AT\tequ\t%d\t\t\t; its palette and then its frames' % at_sprites)
             data = struct.pack('>4s2H3L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern)) + early + pattern + pattern2 + pictures.pack(at_gfx) + sprites + pictures.gfx
-            if len(data) <= SET_SIZE - 512: break
+            if len(data) <= SET_SIZE - (WEATHER_SIZE if stage['palette'] in WEATHER else 512): break
         else: raise SystemExit('stage %d: too much scenery' % (n + 1))
         places += found; data += bytes(len(data) & 1); packed, margin = pack(data); packed += bytes(len(packed) & 1); tracks = -(-len(packed) // TRACK); assert SET_SIZE - len(packed) >= margin, 'stage %d cannot be unpacked where it is' % (n + 1)
         print('stage %d: %d bytes of %d, %d packed, at %d%%: %s' % (n + 1, len(data), SET_SIZE, len(packed), round(k * 100), ', '.join(parts)), file=sys.stderr)
         name = os.path.join(build, 'stage%d.bin' % n); open(name, 'wb').write(bytes(tracks * TRACK - len(packed)) + packed); names.append('%d:%s' % (track, name))
         table.append('\tdc.w\t%d,%d\n\tdc.l\tset_area+%d,set_area+%d,%d' % (track, tracks, SET_SIZE - tracks * TRACK, SET_SIZE - len(packed), len(data))); track += tracks
     open(os.path.join(build, 'stages.i'), 'w').write('''; made by games/racer/make_stages.py: do not edit
-STAGES		equ	%d			; the last is the run to the finish, and the ceremony
+STAGES		equ	%d			; in a race. There is one set more. The last is the run to the finish, and the ceremony
 SET_SIZE	equ	%d
+WEATHER_SIZE	equ	%d
 SET_EARLY	equ	%d			; bytes with the colours and the backdrop
 SET_PLACES	macro				; for each: see stages.s
 %s
@@ -161,7 +170,7 @@ SCREEN_COLOURS	rs.b	0
 	endc
 ; what else there is in the sets: from set_ladders of the set with the number at the end of the name
 %s
-''' % (len(STAGES), SET_SIZE, at_rest, '\n'.join(table), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
+''' % (len(STAGES) - 1, SET_SIZE, WEATHER_SIZE, at_rest, '\n'.join(table), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
     print(*names)
 
 if __name__ == '__main__': main(sys.argv[1])

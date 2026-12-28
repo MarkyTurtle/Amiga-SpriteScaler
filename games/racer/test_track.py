@@ -11,13 +11,13 @@ m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem, R = m.cpu, m.mem, mk.Register
 code = open(sys.argv[1], 'rb').read(); mem.w_block(CODE, code); mem.w16(END, 0x60fe)
 bend, hill, starts, ease, pan, next_place = struct.unpack('>6L', code[8:32])
 places = []
-for n in range(8):
+for n in range(9):
     at = mem.r32(starts + 4 * n); places.append([])
     while mem.r16(at): places[-1].append((mem.r16(at), mem.r16s(at + 2), mem.r16s(at + 4))); at += 6
-assert places[7][0][1:] == (0, 0), 'what comes after the finish must be straight and flat'
-for n, place in enumerate(places[:7]):
+assert places[8][0][1:] == (0, 0), 'what comes after the finish must be straight and flat'
+for n, place in enumerate(places[:8]):
     assert all(ease <= n < 32768 and abs(b) <= 6400 and -208 <= h <= 592 for n, b, h in place)
-    assert all(place[k][1:] == (0, 0) and place[k][0] >= (5120 if k == 0 or n > 4 else 4200 + 4200 + ease // 2) for k in (0, -1)), 'place %d must start and end straight, flat, and for long enough' % n
+    assert all(place[k][1:] == (0, 0) and place[k][0] >= (5120 if k == 0 or n in (5, 6) else 4200 + 4200 + ease // 2) for k in (0, -1)), 'place %d must start and end straight, flat, and for long enough' % n
 
 def call(offset, d0=0):
     cpu.w_sr(0x2700); cpu.w_sp(STACK); mem.w32(STACK, END); cpu.w_pc(CODE + offset); cpu.w_reg(R.D0, 0xabcd0000 | d0)
@@ -37,12 +37,12 @@ def shape(distance):
 
 rnd = random.Random(1982); steps = 0
 for drive in range(12):
-    order = [0] + (rnd.sample(range(1, 5), 4) if drive else [1, 2, 3, 4]) + [5, 6]; sections = [s for n in order for s in places[n]]; lap = sum(s[0] for s in sections)
+    order = [0] + (rnd.sample((1, 2, 3, 4, 7), 4) if drive else [1, 2, 3, 4]) + [5, 6]; sections = [s for n in order for s in places[n]]; lap = sum(s[0] for s in sections)
     ends = [sum(s[0] for n in order[:k + 1] for s in places[n]) for k in range(7)]; whole = sum(a[1] * ease // 2 + b[1] * (b[0] - ease // 2) for a, b in zip([(0, 0, 0)] + sections, sections))
     assert call(0) == (0, 0, 0); distance = 0
     while distance < 1.3 * lap:
         step = rnd.choice((0, 1, 8, 16, 32, 64, rnd.randrange(200), rnd.randrange(9000) if drive == 4 else 24))
         distance += step; steps += 1
-        mem.w16(next_place, (order + [7])[min(6, sum(distance - step >= e for e in ends)) + 1])
+        mem.w16(next_place, (order + [8])[min(6, sum(distance - step >= e for e in ends)) + 1])
         assert call(4, step) == shape(distance), 'wrong at distance %d' % distance
 print('track: %d sections, %d long; the same in %d steps over 12 drives, by different ways' % (len(sections), lap, steps))

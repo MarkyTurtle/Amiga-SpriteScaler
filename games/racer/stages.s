@@ -1,4 +1,4 @@
-; stages.s - a race from one place to another through six stages, against the clock, and a seventh to the finish
+; stages.s - a race from one place to another through six stages, against the clock, and a seventh to the finish. There is one place more than that
 ;
 ; What a stage looks like - colours, horizon, scenery - is a set, made by make_stages.py. Only one is in memory, in set_area. Towards the end of a
 ; stage nothing new appears beside the road. When the last of it has gone past, the next set is loaded over it, in the background
@@ -186,8 +186,11 @@ stages_update:
 	bsr	fork_update
 	bsr	find_road_x
 	bsr	split_update
+	movem.w	(sp),d4-d5
+	bsr	works_update
 	bsr	load_sets
 	bsr	change_colours
+	bsr	weather_update
 	movem.w	(sp),d4-d5
 	bsr	place_scenery
 	movem.w	(sp),d4-d5

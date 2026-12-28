@@ -132,7 +132,7 @@ STAGE_END	macro
 ROAD_LENGTH	set	0
 	endm
 
-; the road, stage by stage. They come in any order that begins with the first and ends with the last two: next_place says which is next. Each starts and ends
+; the road, stage by stage. They come in any order that begins with the first and ends with the beach and the finish: next_place says which is next. Each starts and ends
 ; straight and flat, for at least as long as nothing stands beside it. Those that can be before a fork (see fork.s) are so from where it can be seen
 track:
 ; meadows: easy bends, low hills, and one S to learn on
@@ -254,14 +254,37 @@ track_6:
 	ROAD	5120,-1400,0
 	ROAD	7680,0,0
 	STAGE_END	STAGE_7
+track_7:
+; Wales: over the mountains and down again, always turning, with one lane closed for roadworks on the way along the valley
+	ROAD	5120,0,0
+	ROAD	5120,2600,-208
+	ROAD	3840,-3000,-208
+	ROAD	5120,0,592
+	ROAD	3840,3400,450
+	ROAD	3840,-3400,300
+	ROAD	4096,2400,0
+WORKS_AT	equ	ROAD_LENGTH+2300
+	ROAD	8192,0,0
+	ROAD	3584,-3200,-208
+	ROAD	3584,3200,-208
+	ROAD	3584,-6300,-208				; the pass: up round a hairpin, and over
+	ROAD	3840,0,592
+	ROAD	3840,3800,592
+	ROAD	3584,-3800,400
+	ROAD	3584,6000,200
+	ROAD	3840,-2200,0
+	ROAD	5120,0,300
+	ROAD	3840,-2800,-100
+	ROAD	10240,0,0
+	STAGE_END	STAGE_8
 ; beyond the finish
 track_tail:
 	ROAD	16384,0,0
 	dc.w	0
 track_starts:
-	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_tail
+	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_tail
 
-; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 40, 40, 37, 42, 47 and 14
+; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 40, 40, 37, 42, 47 and 14, and Wales 44
 STAGE_TIME	macro
 	dc.l	\1
 	dc.w	(\2)*50
@@ -274,3 +297,4 @@ stage_table:
 	STAGE_TIME	STAGE_5,45
 	STAGE_TIME	STAGE_6,48
 	STAGE_TIME	STAGE_7,15
+	STAGE_TIME	STAGE_8,49

@@ -13,14 +13,18 @@ The racer's start, its six stages and the finish:
 
 ![Stages](docs/stages.png)
 
-The road forks near the end of the first three stages, and each way leads somewhere else. The names at the top say where. All stages come up in the end, but there are eight
-ways through them:
+The road forks near the end of the first four stages, and each way leads somewhere else. The names at the top say where. There are sixteen ways to the finish, and each leaves out
+one place:
 
 ![Fork](docs/fork.png)
 
 The engine has another kind too, where the road goes straight on and a second one leaves it to the left or right. `fork_kinds` in `games/racer/fork.s` says which kind each stage has:
 
 ![Branch](docs/branch.png)
+
+Wales, where it rains, the road is wet and a lane is closed; and snow showers in the snow:
+
+![Wales](docs/wales.png)
 
 Signs before the sharp bends, and a banner at each checkpoint:
 

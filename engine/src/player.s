@@ -46,6 +46,14 @@ update_player_list:
 	bra	.colours
 
 .player:
+	ifd	WEATHER
+	tst.w	weather				; the game puts something above the player, in the same sprites
+	beq.s	.nothing_above
+	bsr	weather_player
+	move.l	player_colours(pc),a3
+	bra	.colours
+.nothing_above:
+	endc
 	move.w	d0,d1
 	mulu	#PLAYER_FRAME,d1
 	add.l	player_frames(pc),d1		; d1 = its data
