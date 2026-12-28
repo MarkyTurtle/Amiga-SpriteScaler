@@ -76,7 +76,7 @@ STAGES = [
 ]
 
 # for machines with memory to spare: two more things in each stage, (image, half of what can be hit), and the blocks for a gateway and a landmark (blocks.py)
-MORE_SIZE, HUGE_SIZE = 32 * 1024, 32 * 1024     # the memory for each of the two. With 512K of other memory unpack_boot.s frees a little more than both
+MORE_SIZE, HUGE_SIZE = 30 * 1024, 30 * 1024     # the memory for each of the two. With 512K of other memory unpack_boot.s frees a little more than both
 MORE = {'meadow': (('cow', 27), ('gate', 29)), 'desert': (('wagon', 32), ('dune', 40)), 'snow': (('crystals', 25), ('lift', 9)), 'twilight': (('scarecrow', 12), ('gates', 33)), 'city': (('taxi', 36), ('billboard', 30)), 'beach': (('boat', 34), ('lookout', 20)),
         'wales': (('cromlech', 30), ('phonebox', 11))}
 LANDMARK_HALF = {'meadow': 62, 'desert': 26, 'snow': 74, 'twilight': 62, 'city': 40, 'beach': 40, 'wales': 90}

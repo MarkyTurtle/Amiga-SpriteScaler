@@ -16,7 +16,7 @@ python3 $TOOLS/make_floor.py build/test alps road checker >/dev/null
 vasmm68k_mot -quiet -Fbin -Ibuild/test -Iengine/src -o build/test/harness.bin engine/tests/harness.s
 python3 engine/tests/test_draw.py build/test/harness.bin $TEST_IMAGES
 python3 engine/tests/test_floor.py build/test/harness.bin alps
-export HORIZON=116 ROAD_HEIGHT=80               # and seen from lower down
+export HORIZON=120 ROAD_HEIGHT=80               # and seen from lower down
 python3 $TOOLS/make_floor.py build/test alps road checker >/dev/null
 vasmm68k_mot -quiet -Fbin -DHORIZON=$HORIZON -DROAD_HEIGHT=$ROAD_HEIGHT -Ibuild/test -Iengine/src -o build/test/harness.bin engine/tests/harness.s
 python3 engine/tests/test_floor.py build/test/harness.bin alps

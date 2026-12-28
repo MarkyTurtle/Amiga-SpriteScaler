@@ -6,8 +6,9 @@
                       scale of one line below the horizon, seen on the flat from CAMERA_HEIGHT
 In floor.i:
   floor_columns       for each bitmap column that can be at the left of the screen: BPLCON1 and byte offset
-  floor_maps          for each hill, the row to show on each line: see engine/src/floor.s
-  floor_brows         for each hill, the first line with floor, and a number that gives the distance of the brow
+  floor_counts        for each hill, how many lines show each row: see engine/src/floor.s
+  floor_flat          the row that each line shows on the flat
+  floor_brows         for each hill, the first line with floor, a number that gives the distance of the brow, the first row that shows, and the first line with a near one
   backdrop_colours    for each of its lines, colours 9, 10 and 11
   sky_colours         for each line from FLOOR_FIRST that can be sky
   <floor>_floor       the structure in engine/src/engine.i
@@ -31,7 +32,6 @@ LINES, ROWS = 256 - FLOOR_FIRST, 260 - HORIZON; assert (ROWS - 36) % 4 == 0
 HILL_MIN, HILL_MAX, HILL_STEP = -224, 608, 32
 MAP_ABOVE = MAX_HORIZON - FLOOR_FIRST               # a map starts this many lines above the horizon
 MAP = MAP_ABOVE + 256 - HORIZON
-MAP_FIRST = MAP_ABOVE - (HORIZON - CLIMB_TOP)       # no hill has floor on a line before this one, so the maps are stored from here
 LOWEST_HORIZON, LOWEST_CHECKER = 90, 128
 CHECKER_ROWS = -(-(256 - LOWEST_HORIZON) * CAMERA_HEIGHT // LOWEST_CHECKER) + 1
 FARTHEST_ROW = 4                                    # rows further away than this are lost in the haze
@@ -140,14 +140,17 @@ def main(build, backdrop, *names):
     strip = b''.join(pack(row, 2) for row in picture) + bytes(512)
     out = ['; made by engine/tools/make_floor.py: do not edit', '',
            'FLOOR_BAND_BIT\tequ\t%d' % int(np.log2(BAND)), 'COLUMN_MIN\tequ\t%d' % COLUMN_MIN,
-           'FLOOR_MAP\tequ\t%d\t\t; lines in a map' % (MAP - MAP_FIRST), 'MAP_FIRST\tequ\t%d\t\t; the first of them' % MAP_FIRST, '',
+           '',
            'floor_columns:'] + ['\tdc.w\t%d,%d' % column(x) for x in range(COLUMN_MIN, COLUMN_MAX + 1)]
-    brows = []; out += ['', 'floor_maps:\t\t; row * 8, from %d lines above the horizon' % MAP_ABOVE]
+    brows = []; out += ['', 'floor_counts:\t\t; for each hill and row: how many lines show it']
     for hill in range(HILL_MIN, HILL_MAX + 1, HILL_STEP):
-        m = hill_map(hill); first = m.index(next(r for r in m if r is not None))
-        assert None not in m[first:]
-        brows.append('\tdc.w\t%d,%d' % (first, round(4096 / np.sqrt(hill)) if hill > 0 else 0))
-        out.append('\tdc.w\t%s\t; hill %d' % (','.join(str((r or 0) * 8) for r in m[MAP_FIRST:]), hill))
+        m = hill_map(hill); first = m.index(next(r for r in m if r is not None)); shown = m[first:]
+        assert None not in shown and shown == sorted(shown)
+        shown = shown[:LINES - (first - (MAX_HORIZON - HORIZON))]; near = next(i for i, r in enumerate(shown) if r >= FAR_ROWS)          # down to the last line of the screen
+        brows.append('\tdc.w\t%d,%d,%d,%d' % (first, round(4096 / np.sqrt(hill)) if hill > 0 else 0, shown[0], first + near)); assert shown[0] < FAR_ROWS
+        out.append('\tdc.b\t%s\t; hill %d' % (','.join(str(shown.count(r)) for r in range(ROWS)), hill))
+        if hill == 0: flat = shown; out_flat = ['', 'FLAT_FIRST\tequ\t%d' % (first - (MAX_HORIZON - HORIZON)), 'floor_flat:\t\t; the row for each line, * 8, on the flat'] + ['\tdc.w\t' + ','.join(str(r * 8) for r in flat)]
+    out += ['\teven'] + out_flat
     out += ['', 'floor_brows:'] + brows
     out += ['', 'sky_colours:'] + ['\tdc.w\t$%03x' % sky(FLOOR_FIRST + i) for i in range(LINES)]
     out += ['', 'backdrop_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % word(c) for c in line) for line in shades]

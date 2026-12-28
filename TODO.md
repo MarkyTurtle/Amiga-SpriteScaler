@@ -4,7 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 650 updates in a race of 12,000, most of
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 630 updates in a race of 12,000, most of
    them in the last stages, with seven or eight rivals
 2. [ ] **Racer: balance**: the times, bends and rivals of the seven stages, by playing them
 
@@ -12,7 +12,7 @@ Kept up to date as the project goes on.
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 67K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
-- [ ] Bigger music: only about 4K is left with a 512K expansion, now that the blocks are there. More than 400K with 1M of chip memory
+- [ ] Bigger music: about 17K is left with a 512K expansion (2K beside the blocks, and what every A500 has), and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 650K of the disk is free, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
@@ -39,7 +39,7 @@ Kept up to date as the project goes on.
 
 ## Engine
 
-- [x] Hill tables in half the memory, by a coarser step from one hill to the next. The racer has about 8K left on a 512K A500
+- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 15K left on a 512K A500
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
@@ -74,8 +74,9 @@ Kept up to date as the project goes on.
 ## Racer
 
 - [x] A mode without a time limit, for testing
-- [ ] Wales on an A500 with chip memory only runs at 38 to 50 frames a second. An update takes about 340 lines of the 313 in a frame, half of that for the road.
-      Ideas: one pass instead of two where the road is flat; the blitter to copy the bike when it rains
+- [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745
+- [x] A little less scenery on slow machines in the snow, on the beach, in Wales, the city and twilight (`thin` in `stages.s`)
+- [ ] What is left on an A500: the snow (172 of them, around its gateways and the tunnel), and about 30 where the road divides, which still takes two passes
 - [x] Bending, hilly road, steering, speed, scenery beside the road
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera

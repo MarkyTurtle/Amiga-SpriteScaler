@@ -747,6 +747,13 @@ place_scenery:
 .outside:
 	lea	objects,a0
 	lea	hit_half,a1
+	moveq	#0,d1				; on a slow machine some places have a little less of it
+	tst.b	big_things
+	bne	.all_of_it
+	move.w	place,d1
+	add.w	d1,d1
+	move.w	thin(pc,d1.w),d1
+.all_of_it:
 	moveq	#SCENERY-1,d2
 .object:
 	move.w	ob_z(a0),d0
@@ -755,6 +762,8 @@ place_scenery:
 	bge	.next
 	tst.w	d3
 	beq	.nothing
+	btst	d2,d1
+	bne	.nothing
 	bsr	new_scenery
 	bra	.next
 .nothing:
@@ -766,6 +775,8 @@ place_scenery:
 	lea	OBJECT(a0),a0
 	dbra	d2,.object
 	rts
+; for each place a bit for each of the SCENERY objects that stays empty: where an A500 cannot keep up with all of them
+thin:	dc.w	0,0,%0010010010010,%0000100001000,%0000100001000,%0010010010010,0,%0001000100010
 
 ; windmills, lamps and people: from one picture to the other and back. in: d5.w = fiftieths. Changes d0-d1/a0-a1
 move_scenery:

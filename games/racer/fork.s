@@ -1036,7 +1036,7 @@ second_road_colour:
 	move.l	back_copper,a0
 	add.w	#copper_head_end-copper_head,a0
 	tst.w	fork_on
-	beq.s	.off
+	beq	.off
 	tst.w	SECOND_SHOWN(a0)
 	bne.s	.ready
 	move.w	#COLOR00+3*2,d2

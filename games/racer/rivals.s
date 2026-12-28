@@ -155,6 +155,11 @@ rivals_update:
 	move.w	d0,rv_speed(a2)
 .speed_done:
 
+	cmp.l	#(Z_FAR+200)*256,(a2)		; nobody sees where it is on the road, so it stays there
+	ble.s	.near_enough
+	tst.b	works_on
+	beq	.ticked
+.near_enough:
 	tst.w	rv_bumped(a2)
 	beq	.steady
 	subq.w	#1,rv_bumped(a2)

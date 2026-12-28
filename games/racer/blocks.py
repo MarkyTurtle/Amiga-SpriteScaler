@@ -35,7 +35,7 @@ def gateway(leg, stack, lintel, count, top=None):
     return [('lintel', -total // 2 + k * W, HIGH) for k in range(count)] + parts
 
 def meadow():
-    stone = cut('church', 19, 140, 55, 154); leg = edged(filled(np.tile(stone, (3, 1)), 3)); roof = cut('church', 60, 112, 108, 140); lintel = np.vstack([filled(roof, 2), filled(np.tile(stone, (2, 2))[:28, :48], 3), band(48, 1, 1)])
+    stone = cut('church', 19, 140, 55, 154); leg = edged(filled(np.tile(stone, (3, 1)), 3)); roof = cut('church', 60, 120, 108, 140); lintel = np.vstack([filled(roof, 2), filled(np.tile(stone, (2, 2))[:21, :48], 3), band(48, 1, 1)])
     spire = cut('church', 17, 12, 57, 92); door = cut('church', 26, 154, 48, 182); wall = filled(cut('church', 80, 142, 104, 180), 3); eaves = cut('church', 80, 111, 104, 143)
     kit = dict(leg=leg, lintel=lintel, top=spire, wall=np.vstack([filled(eaves, 2), wall]))
     return kit, gateway(leg, 6, lintel, 8, spire), [('wall', x, 0) for x in (-10, 14, 38, 62)] + [ ('leg', -46, 0), ('leg', -46, 42), ('leg', -46, 84), ('top', -48, 124)]
