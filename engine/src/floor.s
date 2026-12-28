@@ -15,9 +15,11 @@ FAR_COLOURS	equ	16			; bytes of colours for each row
 
 ; First the 160 rows are worked out for this camera, into floor_seen: for each,
 ;	long	BPLCON1 : address in the bitmap
-;	long	far rows: where the colours are.  near rows, on a road: a word, colour 0
-; Then every line of the copper list takes the row that floor_maps gives it. Near rows all have the same colours (but
-; for the road's grass), so those are only written on lines that had something else the last time.
+;	long	far rows: where the colours are.  near rows, on a road: colours 0 and 10
+; Then every line of the copper list takes the row that floor_maps gives it. Near rows only differ in what alternates on a
+; road, grass and tarmac. The other colours are only written on lines that had something else the last time. A road may also have lane
+; lines that are not the colour of its white kerbs, or cannot be seen: both are colour 11, one in even bands and one in odd. That
+; takes a little longer, so there are two loops.
 
 ; repeat a macro for d7 rows or lines (at least one), eight to a loop. \1 = macro. Changes d0
 UNROLL	macro
@@ -74,7 +76,7 @@ ROAD_ROW	macro
 	ROAD_END
 	endm
 
-; one near row, with d0, d2 and d4 as in .four. \1 = grass
+; one near row, with d0, d2 and d4 as in .four. \1 = colours 0 and 10
 NEAR_ROW	macro
 	move.l	d0,d1
 	add.l	d4,d0
@@ -84,8 +86,7 @@ NEAR_ROW	macro
 	move.l	(a3,d1.w),d1			; BPLCON1 : byte offset
 	add.w	d2,d1
 	move.l	d1,(a0)+
-	move.w	\1,(a0)+
-	addq.l	#2,a0
+	move.l	\1,(a0)+
 	endm
 ; the same, when it may be in either band
 EITHER_ROW	macro
@@ -117,9 +118,29 @@ LINE_PLACE	macro
 ROAD_LINE	macro
 	move.w	(a1)+,d0
 	LINE_PLACE
-	move.w	4(a3,d0.w),fc_colour0+2(a0)
+	move.l	4(a3,d0.w),d1
+	move.w	d1,fc_colour10+2(a0)
+	swap	d1
+	move.w	d1,fc_colour0+2(a0)
 	lea	FLOOR_COPPER(a0),a0
 	endm
+; the same, with colour 11: d4 in even bands, d5 in odd ones
+LANE_LINE	macro
+	move.w	(a1)+,d0
+	LINE_PLACE
+	move.l	4(a3,d0.w),d1
+	move.w	d1,fc_colour10+2(a0)		; ODD_BAND is bit 15. The hardware does not look at it
+	bmi.s	.odd\@
+	move.w	d4,fc_colour11+2(a0)
+	bra.s	.even\@
+.odd\@:
+	move.w	d5,fc_colour11+2(a0)
+.even\@:
+	swap	d1
+	move.w	d1,fc_colour0+2(a0)
+	lea	FLOOR_COPPER(a0),a0
+	endm
+ODD_BAND	equ	$8000
 ; set up every line of a copper list.
 ; in:	a0 = first FLOOR_COPPER, a1 = floor, a2 = view
 ; out:	d0.l = address in the bitmap where the first line starts. Changes d0-d7/a0-a5
@@ -163,8 +184,15 @@ floor_update:
 
 ; near rows, four at a time. Both the shift and the bend are straight lines within four rows, to a fraction of a pixel, so
 ; there is one multiplication for the four; and mostly all four are in the same band
-	move.w	(a2),a5				; grass
-	move.w	8(a2),a6
+	move.w	(a2),d0				; grass and tarmac in even bands,
+	swap	d0
+	move.w	4(a2),d0
+	move.l	d0,a5
+	move.w	8(a2),d0			; and in odd ones
+	swap	d0
+	move.w	12(a2),d0
+	or.w	#ODD_BAND,d0
+	move.l	d0,a6
 	move.w	(a1),d0
 	muls	d3,d0
 	move.l	d0,a2				; a2 = bend at the first of the four, 16.16
@@ -312,7 +340,18 @@ floor_update:
 .colours_right:
 
 	move.w	d5,d7
+	move.l	4(sp),a2
+	move.l	fl_colours(a2),a2
+	lea	FAR_ROWS*FAR_COLOURS(a2),a2
+	move.w	6(a2),d4
+	move.w	14(a2),d5
+	cmp.w	d4,d5
+	bne	.lanes
 	UNROLL	ROAD_LINE
+	bra	.lines_done
+.lanes:
+	UNROLL	LANE_LINE
+.lines_done:
 
 	movem.l	(sp)+,a0-a2
 	move.l	fl_gfx(a1),d0			; the first line is always empty

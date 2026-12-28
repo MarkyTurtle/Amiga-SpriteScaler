@@ -78,7 +78,10 @@ def main(binary, backdrop):
     cases += [tuple(int(rng.integers(a, b + 1)) for a, b in ((-320, 320), (0, 65535), (-6400, 6400), (-230, 610), (-32768, 32767))) for _ in range(120)]
     # and a drive where the hill changes little by little, or not at all
     cases += [(0, 40 * i, 0, abs(i % 200 - 100) * 8 // (1 + i // 200) - 200, i) for i in range(400)]
-    for x, cz, bend, hill, pan in cases:
+    for case, (x, cz, bend, hill, pan) in enumerate(cases):
+        if case in (200, 350):  # lane lines of another colour, then none, with other shades of tarmac
+            mf.LANE, mf.TARMAC = ((0xfd2, (0x555, 0x444)), (None, (0x99a, 0x778)))[case > 200]; new_list(LIST)
+            mem.w_block(mem.r32(road + 8), b''.join(struct.pack('>8H', *mf.road_colours(i)) for i in range(mf.FAR_ROWS + 3)))
         name = 'road, x %d z %d bend %d hill %d: line ' % (x, cz, bend, hill)
         lines = run(road, LIST, (x, cz, mf.ROAD_HEIGHT, mf.HORIZON, bend, hill, pan)); views += 1
         k = min(max(hill, mf.HILL_MIN), mf.HILL_MAX) // 16 * 16
@@ -95,6 +98,7 @@ def main(binary, backdrop):
             z = mf.depth(row, mf.ROAD_HEIGHT)
             column = mf.ROAD_CENTRE - 160 + x * (65536 // mf.ROAD_HEIGHT) * (row + 0.5) / 65536 - bend * z / 65536
             assert like(seen, art[row, odd], column), name + str(i)
+            colours = [c & 0xfff for c in colours]      # (bit 15 says which band, for floor.s)
             assert list(colours) == mf.road_colours(row)[4*odd:4*odd+4], name + str(i)
 
     art = np.array([mf.checker_row(i, 0) for i in range(mf.CHECKER_ROWS + 1)])

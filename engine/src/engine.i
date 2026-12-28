@@ -82,7 +82,7 @@ CLEAR_ENTRY	rs.b	0
 fl_gfx		rs.l	1	; bitmap, chip memory
 fl_rows		rs.l	1	; for each row, its distance and its address in the bitmap
 fl_colours	rs.l	1	; for each far row and one more for all the near ones. Road: colours 0, 9, 10, 11 in
-				; even bands, then in odd bands; only colour 0 may differ. Checkerboard: colours 0
+				; even bands, then in odd bands; colour 9 may not differ in near rows. Checkerboard: colours 0
 				; and 11 for each of 8 bands
 fl_plane2	rs.l	1	; from the first plane to the second. 0: both use the same data
 fl_left		rs.w	1	; bitmap column at the left of the screen, looking straight ahead from the middle

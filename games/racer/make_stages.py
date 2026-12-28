@@ -32,31 +32,32 @@ MOVING = ('windmill', 'ufo', 'haunted', 'casino', 'slots', 'crowd')
 
 # scenery: what comes along in the first half of a stage, one after another and then again from the first, and scenery2: in the second half: (image, x). The road ends at
 # ROAD_EDGE; x is for one that ends at 190, and all of it is moved in to suit
+# tarmac: two shades, for every other band. lane: the colour of the lane lines, or None on a road without them
 # extras: (name, picture, how). how: 'far': in every size. 'near': only in those for less than 1.4 * Z_NEAR; both without gaps between things
 # that stand side by side. A number: frames that wide, in one size. 'sprites': for the hardware sprites, with a palette
 ROAD_EDGE = mf.ROAD_HALF + mf.KERB
 def beside(x): return x - (190 - ROAD_EDGE) * (1 if x > 0 else -1)
 STAGES = [
-    dict(palette='meadow', backdrop='alps', haze=0xbcb, sky=mf.SKY, top=(0x036, 0x047, 0x158), grass=mf.GRASS, kerb=(0xc22, 0xeee), tarmac=0x666,
+    dict(palette='meadow', backdrop='alps', haze=0xbcb, sky=mf.SKY, top=(0x036, 0x047, 0x158), grass=mf.GRASS, kerb=(0xc22, 0xeee), tarmac=(0x777, 0x666), lane=0xeee,
          scenery=[('rock', -250), ('tree', 300), ('tree', -420), ('tower', 250), ('tree', -260), ('rock', 260), ('tower', -240), ('tree', 520), ('rock', -600), ('tree', 250), ('rock', -330), ('tree', -250), ('rock', 380)],
          scenery2=[('sheep', -260), ('windmill', 270), ('tree', -300), ('sheep', 330), ('tree', 480), ('windmill', -280), ('tree', 250), ('sheep', -420), ('tree', -250), ('sheep', 250)],
          extras=[('GANTRY_TEXT', 'gantry_start', 'near'), ('LIGHTS', 'lights', 64)]),
-    dict(palette='desert', backdrop='mesas', haze=0xedb, sky=[(41, 0x48b), (56, 0x7ac), (70, 0xacc), (84, 0xdcb), (100, 0xedb)], top=(0x258, 0x369, 0x37a), grass=(0xdb7, 0xca6), kerb=(0xb42, 0xeed), tarmac=0x765,
+    dict(palette='desert', backdrop='mesas', haze=0xedb, sky=[(41, 0x48b), (56, 0x7ac), (70, 0xacc), (84, 0xdcb), (100, 0xedb)], top=(0x258, 0x369, 0x37a), grass=(0xdb7, 0xca6), kerb=(0xb42, 0xeed), tarmac=(0x876, 0x765), lane=0xfd3,
          scenery=[('cactus', -240), ('sandstone', 290), ('mesa', -430), ('cactus', 250), ('skull', -225), ('mesa', 300), ('cactus', -330), ('sandstone', -250), ('cactus', 420), ('mesa', 700), ('skull', 230), ('sandstone', -520)],
          scenery2=[('cactus', -240), ('ufo', 270), ('skull', -235), ('cactus', 300), ('mesa', -380), ('cactus', 240), ('ufo', -330), ('skull', 240), ('cactus', -280), ('mesa', 480)]),
-    dict(palette='snow', backdrop='peaks', haze=0xdef, sky=[(41, 0x69c), (60, 0x8bd), (80, 0xace), (100, 0xdef)], top=(0x359, 0x46a, 0x58b), grass=(0xeff, 0xcde), kerb=(0x24a, 0xeef), tarmac=0x778,
+    dict(palette='snow', backdrop='peaks', haze=0xdef, sky=[(41, 0x69c), (60, 0x8bd), (80, 0xace), (100, 0xdef)], top=(0x359, 0x46a, 0x58b), grass=(0xeff, 0xcde), kerb=(0x24a, 0xeef), tarmac=(0x99a, 0x778), lane=None,
          scenery=[('pine', -240), ('pine', 250), ('icerock', -300), ('pine', 380), ('cabin', -280), ('pine', -430), ('snowman', 232), ('pine', 300), ('pine', -240), ('icerock', 260), ('pine', -560), ('cabin', 420)],
          scenery2=[('penguins', -245), ('icerock', 300), ('igloo', 270), ('penguins', 250), ('pine', -400), ('snowman', -235), ('igloo', -300), ('penguins', 330), ('icerock', -260), ('snowman', 240), ('penguins', -480)]),
-    dict(palette='twilight', backdrop='dusk', haze=0xa58, sky=[(41, 0x213), (60, 0x427), (80, 0x739), (100, 0xa58)], top=(0x102, 0x113, 0x213), grass=(0x243, 0x132), kerb=(0xe62, 0xcad), tarmac=0x446,
+    dict(palette='twilight', backdrop='dusk', haze=0xa58, sky=[(41, 0x213), (60, 0x427), (80, 0x739), (100, 0xa58)], top=(0x102, 0x113, 0x213), grass=(0x243, 0x132), kerb=(0xe62, 0xcad), tarmac=(0x447, 0x335), lane=0xfc4,
          scenery=[('baretree', -240), ('tombs', 260), ('pumpkin', -245), ('baretree', 300), ('tombs', -300), ('baretree', 240), ('ghost', -240), ('tombs', 420), ('baretree', -380), ('pumpkin', 245)],
          scenery2=[('haunted', -290), ('pumpkin', 240), ('ghost', 260), ('pumpkin', -240), ('baretree', 330), ('ghost', -250), ('haunted', 300), ('baretree', -260), ('pumpkin', 250), ('ghost', -420)]),
-    dict(palette='city', backdrop='skyline', haze=0x436, sky=[(41, 0x013), (64, 0x114), (84, 0x225), (100, 0x436)], top=(0x001, 0x002, 0x012), grass=(0x224, 0x113), kerb=(0xe39, 0xccd), tarmac=0x445,
+    dict(palette='city', backdrop='skyline', haze=0x436, sky=[(41, 0x013), (64, 0x114), (84, 0x225), (100, 0x436)], top=(0x001, 0x002, 0x012), grass=(0x224, 0x113), kerb=(0xe39, 0xccd), tarmac=(0x446, 0x334), lane=0xccd,
          scenery=[('lamp', -222), ('block', 330), ('block', -340), ('neon', 250), ('lamp', -222), ('block', 480), ('slots', -240), ('lamp', -222), ('neon', -250), ('block', 300), ('lamp', -222), ('slots', 245)],
          scenery2=[('casino', -275), ('slots', 240), ('dice', -245), ('casino', 290), ('lamp', -222), ('dice', 250), ('slots', -240), ('casino', 330), ('lamp', -222), ('casino', -290), ('slots', 245)]),
-    dict(palette='beach', backdrop='sea', haze=0xfec, sky=[(41, 0x29e), (60, 0x4be), (80, 0x7df), (100, 0xbef)], top=(0x06c, 0x17d, 0x18d), grass=(0xfd9, 0xec8), kerb=(0x0ab, 0xfff), tarmac=0x777,
+    dict(palette='beach', backdrop='sea', haze=0xfec, sky=[(41, 0x29e), (60, 0x4be), (80, 0x7df), (100, 0xbef)], top=(0x06c, 0x17d, 0x18d), grass=(0xfd9, 0xec8), kerb=(0x0ab, 0xfff), tarmac=(0xa98, 0x886), lane=None,
          scenery=[('palm', -245), ('parasol', 260), ('castle', -260), ('palm', 250), ('parasol', -290), ('boards', 240), ('palm', -380), ('castle', 330), ('parasol', -250), ('palm', 400)],
          scenery2=[('hut', -245), ('hut', 250), ('icecream', -270), ('palm', 260), ('boards', -240), ('parasol', 290), ('hut', -300), ('icecream', 270), ('palm', -250), ('parasol', 420)]),
-    dict(palette='finale', backdrop='sunset', haze=0xb65, sky=[(41, 0x114), (58, 0x325), (76, 0x735), (100, 0xc64)], top=(0x002, 0x013, 0x113), grass=(0xa76, 0x965), kerb=(0xc34, 0xfdb), tarmac=0x545,
+    dict(palette='finale', backdrop='sunset', haze=0xb65, sky=[(41, 0x114), (58, 0x325), (76, 0x735), (100, 0xc64)], top=(0x002, 0x013, 0x113), grass=(0xa76, 0x965), kerb=(0xc34, 0xfdb), tarmac=(0x656, 0x545), lane=0xfdb,
          scenery=[('crowd', -240), ('crowd', 240)], scenery2=[('crowd', -240), ('crowd', 240)],
          extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('PODIUM', 'podium', 'far'),
                  ('PARKED', 'parked', 64), ('OFFICIAL', 'official', 34), ('BURST', 'burst', 62), ('BURST2', 'burst2', 62), ('WINNER', 'winner', 'sprites')]),
@@ -64,10 +65,10 @@ STAGES = [
 
 def colours(stage):
     """The colours of the whole screen: 1 to 7, three at the top of the sky, the sky, the backdrop's, the road's."""
-    mf.HAZE, mf.SKY, mf.GRASS, (mf.RED, mf.WHITE), mf.TARMAC = (stage[k] for k in ('haze', 'sky', 'grass', 'kerb', 'tarmac'))
+    mf.HAZE, mf.SKY, mf.GRASS, (mf.RED, mf.WHITE), mf.TARMAC, mf.LANE = (stage[k] for k in ('haze', 'sky', 'grass', 'kerb', 'tarmac', 'lane'))
     picture, shades = make_backdrop.BACKDROPS[stage['backdrop']](512, mf.BACKDROP_LINES, mf.rgb(stage['haze']))
     sky = [mf.sky(mf.FLOOR_FIRST + i) for i in range(SKY_COLOURS)]
-    road = [mf.road_colours(i) for i in range(mf.FAR_ROWS + 3)]; assert all(c[1:4] == c[5:] for c in road)
+    road = [mf.road_colours(i) for i in range(mf.FAR_ROWS + 3)]; assert all(c[1] == c[5] for c in road)
     return picture, [np.array([int(c, 16) for c in PALETTES[stage['palette']][1:]] + list(stage['top'])), np.array(sky), np.array([mf.word(c) for line in shades for c in line]), np.array(road).ravel()]
 
 def mix(a, b, t): return np.array([mf.word(mf.rgb(int(p)) * (1 - t) + mf.rgb(int(q)) * t) for p, q in zip(a, b)])

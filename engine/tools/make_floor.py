@@ -73,11 +73,13 @@ def fade(line, c, other):
     contrast = np.clip((line - 12) / 24, 0, 1); haze = np.clip(1 - line / 22, 0, 1)
     return word((((rgb(c) + rgb(other)) + (rgb(c) - rgb(other)) * contrast) / 2) * (1 - haze) + rgb(HAZE) * haze)
 
-GRASS, RED, TARMAC, WHITE = (0x4a2, 0x392), 0xc22, 0x666, 0xeee
+GRASS, RED, WHITE = (0x4a2, 0x392), 0xc22, 0xeee
+TARMAC, LANE = (0x777, 0x666), 0xeee                # LANE: the colour of the lane lines. None: there are none
 def road_colours(line):
     """Colours 0, 9, 10, 11 for even bands, then for odd ones."""
+    lane = fade(line, TARMAC[0] if LANE is None else LANE, TARMAC[0] if LANE is not None else TARMAC[1])
     return [c for band in (0, 1) for c in (fade(line, GRASS[band], GRASS[1 - band]), fade(line, RED, WHITE),
-                                           fade(line, TARMAC, TARMAC), fade(line, WHITE, RED))]
+                                           fade(line, TARMAC[band], TARMAC[1 - band]), fade(line, WHITE, RED) if band else lane)]
 
 # The checkerboard of each stage: up to 8 pairs of shades (dark, light), used by one band after another, then again from
 # the first. There must be 1, 2, 4 or 8 pairs. Strips of dark and light run all the way to the horizon; the bands across them
@@ -158,7 +160,7 @@ def main(build, backdrop, *names):
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)
         # near rows need one line; from low down, the last far line of a checkerboard is up to two rows beyond the far ones
         table = [colours(i) for i in range(FAR_ROWS + 3)]
-        assert table[FAR_ROWS] == table[-1] == colours(rows) and (not road or all(c[1:4] == c[5:] for c in table))
+        assert table[FAR_ROWS] == table[-1] == colours(rows) and (not road or all(c[1] == c[5] for c in table))
         out += ['', name + '_floor:', '\tdc.l\t%s_gfx,%s_rows,%s_colours,%d' % (name, name, name, ROW_W // 8),
                 '\tdc.w\t%d,%d,%d' % (left, wrap, road), '\teven', '', name + '_rows:']
         out += ['\tdc.w\t%d,%d' % (depth(i, ROAD_HEIGHT if road else CAMERA_HEIGHT), len(strip) + max(0, i - first) * step & 0xffff) for i in range(rows + 1)]
