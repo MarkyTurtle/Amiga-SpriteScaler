@@ -70,7 +70,7 @@ try:
             blank += FRAME; frames += 1; chips.requests |= 0x20; chips.tick(); phase = get('phase'); x = get('camera_x')
             assert frames < 50 * 400 * races, 'it never ends'
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
-            branch = len(ended) % 2 and phase == 2 and get('stage') in (0, 2) and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600; aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - 90 * get('fork_side') * branch) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
+            branch = len(ended) % 2 and phase == 2 and get('stage') in (0, 2) and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600; side = 90 * branch if branch or not (len(ended) % 2 and get('split_shown') and get('fork_z') > 0) else -90; side = 0 if get('fork_passed') else side * get('fork_side'); aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
             chips.joy = bits(left, up) << 8 | bits(right, down)
             if os.environ.get('SHOW') and frames % 50 == 0: print(frames // 50, phase, 'stage', get('stage') + 1, 'time', get('time_left') // 50, 'speed', get('speed'), 'x', x, 'crash', get('crash'), 'bend', get('bend'))
             if len(ended) % 2 and phase == 2 and get('time_left') < 500: mem.w16(label['time_left'], 3000)          # every second race goes on to the end
@@ -81,9 +81,10 @@ try:
             if os.environ.get('ALONE'):                                 # no rivals: how long does each stage take?
                 for n in range(7): mem.w16(label['rival_numbers'] + 2 * n, 0)
                 if phase == 2 and get('stage') != last: print('stage', get('stage') + 1, 'reached after %.1f s, %d s left' % (mem.r32(label['race_time']) / 50, get('time_left') // 50)); last = get('stage')
+            mem.w16(label['fork_kinds'] + 2, 0xffff)                    # the second fork is a branch, to try both kinds
             if phase == 2 and get('stage') not in stages: stages.append(get('stage'))
             if phase == 2 and len(ended) % 2 and get('place') not in ways: ways.append(get('place'))
-            if get('fork_on'): forks.add((get('stage'), get('fork_taken')))
+            if get('fork_on'): forks.add((get('stage'), get('fork_taken') or int(get('split_side') > 0)))
             elif not get('fork_ending'): assert get('centre_x') == 160, 'the view has not been put back'
             if phase == 0 and over: ended.append(('finished' if over > 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0
             if phase > 2: over = phase; seen.add(phase)
@@ -94,7 +95,7 @@ except (AssertionError, Exception) as e:
     print('after %.1f seconds, stage %d, at %s' % (frames / 50, get('stage') + 1, at(cpu.r_pc())), {n: get(n) for n in ('camera_x', 'speed', 'bend', 'hill', 'phase', 'crash')}); raise
 if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
-    assert ways == [0, 2, 1, 4, 3, 5, 6] and {(0, 1), (1, 0), (2, 1)} <= forks, 'not the way he meant to go: %s' % ways
+    assert ways == [0, 2, 1, 4, 3, 5, 6] and {(0, 1), (1, 0), (2, 1)} <= forks, 'not the way he meant to go: %s %s' % (ways, forks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
 print('race: %s; %d seconds, stages %s, %d blits' % (', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))

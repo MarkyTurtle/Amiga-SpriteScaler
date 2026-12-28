@@ -18,6 +18,10 @@ ways through them:
 
 ![Fork](docs/fork.png)
 
+The engine has another kind too, where the road goes straight on and a second one leaves it to the left or right. `fork_kinds` in `games/racer/fork.s` says which kind each stage has:
+
+![Branch](docs/branch.png)
+
 Signs before the sharp bends, and a banner at each checkpoint:
 
 ![Signs](docs/signs.png)

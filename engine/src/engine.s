@@ -8,7 +8,8 @@
 ;			Sets the camera variables below, and distance. May change any register but a6
 ; It has music on two channels if it sets MUSIC, before the include: see music.s.
 ; It can draw something behind the objects, with a colour that changes from line to line, if it sets SECOND_ROAD: then it provides
-; draw_second_road (a1 = screen buffer, a4 = its clear list, to be moved on) and second_road_colour (see the racer's fork.s).
+; draw_second_road (a1 = screen buffer, a4 = its clear list, to be moved on), second_road_colour, and for floor.s split_shown, split_rows and split_lines
+; (see the racer's fork.s).
 ; It shows a player by setting the variables at the top of player.s.
 ; The build provides player.i (engine/tools/make_sprites.py), tables.i (images, engine/tools/make_ladder.py) and floor.i (engine/tools/make_floor.py).
 ; Modules hold code and have no sections of their own, so that tests can include them singly.

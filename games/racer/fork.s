@@ -1,5 +1,8 @@
 ; fork.s - a fork in the road near the end of the first three stages: each way leads to another stage
 ;
+; There are two kinds, and fork_kinds says which each stage has. In a split the road opens down the middle, and both halves bend away, one to each side. At a
+; branch the road goes straight on, and a second one leaves it, to the left or to the right.
+;
 ; The road that goes straight on is in the back playfield as always. The other is drawn on the front one, which has little else on it there: nothing stands
 ; beside the road from the fork on. On flat ground a straight road is a triangle on the screen, so for each line it is enough to know where its middle is. That
 ; moves by the same amount from line to line.
@@ -9,10 +12,19 @@
 ; stripes and the haze are the same. That is colour 3, in every palette a grey or brown not far from tarmac, so what else is drawn with it hardly changes. Its kerbs are
 ; colour 4, which is always pale, and the red of colour 7; or the blue of colour 2, in the snow.
 ;
-; At the fork the player is on one road or the other. If it is the second, the two change places: the back playfield becomes the road taken, seen at an
+; A branch. At the fork the player is on one road or the other. If it is the second, the two change places: the back playfield becomes the road taken, seen at an
 ; angle, and the one left behind is drawn on the front. At that moment they look just the same. Then the view turns until the road taken is straight ahead.
 ;
 ; At distance z past the fork, the middle of the second road is z / 2 from that of the first. So at the horizon it is always 128 pixels to the side.
+;
+; A split. From the fork on, one road has the bend SPLIT_BEND and the other -SPLIT_BEND. So at a distance d beyond it they are SPLIT_BEND * d * d / 2^24 to each
+; side of straight ahead. With z = the distance from the player, and f that to the fork, d = z - f, which makes it
+;	SPLIT_BEND / 65536 * (z - 2 * f + f * f / z)
+; pixels on the screen. The first part is a table, the second is the same for all lines, and as 1 / z goes with the line number the third changes by the same amount from line to
+; line: so no line needs a multiplication. The back playfield's rows beyond the fork are moved by that much too. Once the player is past the fork, the road he is on
+; is simply one with a bend: the track is straight there, and split_bend is added to it. The other one, seen from there, is
+;	SPLIT_BEND / 65536 * (z + 4 * p + 2 * p * p / z)
+; to the other side, where p is how far he has gone since. There are no lane lines from the fork to SPLIT_LANES beyond it, as only one of the roads could have them.
 
 FORKS		equ	3				; stages that have one
 FORK_SEEN	equ	4200				; it can be seen from this far away,
@@ -25,16 +37,31 @@ FORK_CUT	equ	FORK_WIDE*ROAD_HEIGHT/130	; how far the turn moves the road where t
 FORK_SIGN	equ	640				; a sign stands between the two, this far beyond the fork,
 FORK_SIGN_X	equ	160				; and this far from the middle of each
 SNOW		equ	2				; place
+SPLIT		equ	0				; in fork_kinds. 1: a branch to the right, -1: to the left
+SPLIT_BEND	equ	3200				; a multiple of ROAD_HEIGHT
+SPLIT_SEEN	equ	4000
+SPLIT_LANES	equ	1200
+SPLIT_GONE	equ	1250
+SPLIT_HOLD	equ	1600				; how long the bend goes on,
+SPLIT_EASE	equ	1500				; and how long it takes to become straight again
+SPLIT_SIGN	equ	1000				; where the signs are, beyond the fork
+SPLIT_SIGN_X	equ	(SPLIT_BEND*(SPLIT_SIGN*SPLIT_SIGN/256))/65536
+ALL_ROWS	equ	SCREEN_H-HORIZON
 FIRST_ROW	equ	4				; lines below the horizon
 ROAD_LEFT	equ	512-SCREEN_W/2			; fl_left, looking straight ahead
 
-; no fork, and the usual view. Changes d0
+; no fork, and the usual view. Changes d0/a0
 fork_reset:
 	tst.w	fork_on
 	beq.s	.none
 	move.w	#4,fork_ending
 .none:
 	clr.w	fork_on
+	tst.w	split_shown
+	beq.s	.no_split
+	clr.w	split_shown
+	bsr	colours_changed			; every line needs its lane line's colour again
+.no_split:
 	sf	fork_passed
 	clr.w	fork_taken
 	clr.w	fork_turned
@@ -78,6 +105,24 @@ fork_update:
 	moveq	#0,d0
 	tst.w	fork_on
 	beq.s	.straight_on
+	tst.w	split_shown
+	beq.s	.branch
+	moveq	#1,d1				; left or right half?
+	tst.w	camera_x
+	bgt.s	.to_the_right
+	moveq	#-1,d1
+.to_the_right:
+	move.w	d1,split_side
+	cmp.w	front_side,d1
+	bne.s	.on_the_first
+	bsr	swap_roads
+.on_the_first:
+	moveq	#0,d0
+	tst.w	split_side
+	bmi.s	.straight_on
+	moveq	#1,d0
+	bra.s	.straight_on
+.branch:
 	move.w	camera_x,d1
 	muls	fork_side,d1
 	cmp.w	#FORK_TAKE,d1
@@ -88,7 +133,9 @@ fork_update:
 	bsr	choose_place
 .choice_done:
 	tst.w	fork_on
-	bne.s	.on
+	bne	.on
+	tst.b	fork_passed
+	bne	.done
 	cmp.w	#FORKS,stage
 	bge	.done
 	cmp.l	#FORK_SEEN,d3
@@ -97,8 +144,15 @@ fork_update:
 	ble	.done
 	move.w	stage,d0
 	add.w	d0,d0
-	lea	fork_sides(pc),a0
+	lea	fork_kinds(pc),a0
 	move.w	(a0,d0.w),d0
+	bne.s	.kind_known
+	cmp.l	#SPLIT_SEEN,d3
+	bgt	.done
+	move.w	#1,split_shown
+	bsr	split_colours
+	moveq	#1,d0				; (the second road is the right one)
+.kind_known:
 	move.w	d0,fork_side
 	move.w	d0,front_side
 	move.w	#1,fork_on
@@ -116,8 +170,15 @@ fork_update:
 	move.w	2(a0),(a1,d1.w)
 	move.w	8+6(a0),COLOR00+4*2(a6)
 .on:
+	tst.w	split_shown
+	beq.s	.is_it_gone
+	cmp.l	#-SPLIT_GONE,d3
+	bgt	.split_view
+	bra.s	.gone
+.is_it_gone:
 	cmp.l	#-FORK_GONE,d3
 	bgt.s	.view
+.gone:
 	bsr	lost_rivals
 	move.w	fork_turned,-(sp)
 	bsr	fork_reset
@@ -126,6 +187,15 @@ fork_update:
 	st	fork_passed
 	bra	.done
 
+.split_view:
+	move.l	d3,d0				; the rows from there on, and to where there are lane lines again
+	bsr	row_at
+	move.w	d0,fork_row
+	move.l	d3,d0
+	add.l	#SPLIT_LANES,d0
+	bsr	row_at
+	move.w	d0,lanes_row
+	bra	.turned
 .view:
 	tst.w	fork_taken
 	beq	.turned
@@ -211,6 +281,7 @@ find_road_x:
 ; the two roads change places. Changes d0-d1/a0-a1
 take_fork:
 	move.w	#1,fork_taken
+swap_roads:
 	neg.w	front_side
 	lea	rivals,a0			; and so do the rivals that are beyond the fork
 	lea	rival_other+RIVALS*2(pc),a1
@@ -244,7 +315,7 @@ lost_rivals:
 ; every other rival takes the second road. Called after rivals_update. Changes d0-d3/d7/a0/a2-a3
 fork_rivals:
 	tst.w	fork_on
-	beq.s	.done
+	beq	.done
 	lea	rivals,a2
 	lea	objects+OBJECT*(SCENERY+FLAGS),a3
 	lea	rival_other+RIVALS*2(pc),a0
@@ -264,12 +335,35 @@ fork_rivals:
 	beq.s	.next
 	move.w	#1,(a0)
 .decided:
-	tst.w	(a0)
-	beq.s	.next
 	tst.l	d0
 	ble.s	.next
+	tst.w	split_shown
+	bne.s	.split
+	tst.w	(a0)
+	beq.s	.next
 	muls	front_side,d0
 	asr.l	#1,d0
+	bra.s	.move
+.split:
+	mulu	d0,d0				; how far that road is from straight ahead
+	lsr.l	#8,d0
+	mulu	#SPLIT_BEND,d0
+	swap	d0
+	tst.w	front_side
+	bpl.s	.second_is_right
+	neg.w	d0
+.second_is_right:
+	tst.b	fork_passed
+	bne.s	.from_ours
+	tst.w	(a0)
+	bne.s	.move
+	neg.w	d0
+	bra.s	.move
+.from_ours:
+	tst.w	(a0)
+	beq.s	.next
+	add.w	d0,d0				; or from the player's road
+.move:
 	add.w	d0,ob_x(a3)
 .next:
 	lea	RIVAL(a2),a2
@@ -282,7 +376,9 @@ rival_other:	dcb.w	RIVALS,0		; not 0: on the road that the player is not on. The
 ; a sign where the two part. in: a0 = OBJECT, a1 = its place in hit_half, d7.w = objects left. All are moved on if there is one. Changes d0-d1
 place_fork_sign:
 	tst.w	fork_on
-	beq.s	.done
+	beq	.done
+	tst.w	split_shown
+	bne	place_split_signs
 	move.l	fork_z,d0
 	add.l	#FORK_SIGN,d0
 	cmp.l	#Z_GONE,d0
@@ -308,6 +404,233 @@ place_fork_sign:
 	lea	OBJECT(a0),a0
 	subq.w	#1,d7
 .done:
+	rts
+
+; one for each way, side by side
+place_split_signs:
+	move.l	fork_z,d0
+	add.l	#SPLIT_SIGN,d0
+	cmp.l	#Z_GONE,d0
+	blt.s	.none
+	cmp.l	#Z_FAR,d0
+	bge.s	.none
+	add.w	d4,d0
+	moveq	#0,d1				; d1 = the middle between the roads, from the road the player is on
+	tst.b	fork_passed
+	beq.s	.before
+	move.w	#SPLIT_SIGN_X,d1
+	muls	front_side,d1
+.before:
+	move.w	d0,ob_z(a0)
+	move.w	d0,OBJECT+ob_z(a0)
+	sub.w	#17,d1
+	move.w	d1,ob_x(a0)
+	add.w	#34,d1
+	move.w	d1,OBJECT+ob_x(a0)
+	move.l	#chevron_left_ladder,ob_ladder(a0)
+	move.l	#chevron_right_ladder,OBJECT+ob_ladder(a0)
+	move.w	#SIGN_HALF+2,(a1)+
+	move.w	#SIGN_HALF+2,(a1)+
+	lea	2*OBJECT(a0),a0
+	subq.w	#2,d7
+.none:
+	rts
+
+; --- a split: the bend, and the back playfield
+
+; the bend of the road taken, on top of the track's. Called after fork_update. Changes d0-d2
+split_update:
+	clr.w	split_bend
+	clr.w	split_turned
+	move.w	split_side,d2
+	beq.s	.done
+	move.l	fork_z,d1
+	neg.l	d1				; d1 = how far beyond the fork
+	move.l	#SPLIT_BEND,d0
+	cmp.l	#SPLIT_HOLD,d1
+	ble.s	.hold
+	sub.w	#SPLIT_HOLD,d1
+	cmp.w	#SPLIT_EASE,d1
+	blt.s	.easing
+	move.w	#(SPLIT_BEND/64*(SPLIT_HOLD+SPLIT_EASE/2))/512,d0	; straight again. The view stays turned
+	muls	d2,d0
+	add.w	d0,turned_before
+	clr.w	split_side
+	rts
+.easing:
+	mulu	d1,d0
+	divu	#SPLIT_EASE,d0
+	neg.w	d0
+	add.w	#SPLIT_BEND,d0			; d0 = bend. Its sum so far, as in track.s: what it was, and its mean from there
+	move.w	d0,split_bend
+	add.w	#SPLIT_BEND,d0
+	lsr.w	#1,d0
+	mulu	d1,d0
+	add.l	#SPLIT_BEND*SPLIT_HOLD,d0
+	bra.s	.sum
+.hold:
+	move.w	d0,split_bend
+	mulu	d1,d0
+.sum:
+	add.l	d0,d0
+	swap	d0
+	muls	d2,d0
+	move.w	d0,split_turned
+	muls	split_bend,d2
+	move.w	d2,split_bend
+.done:
+	rts
+
+; the first row that is not beyond a distance. in: d0.l. out: d0.w, FIRST_ROW to ALL_ROWS. Changes d1
+row_at:
+	cmp.l	#ROAD_HEIGHT*256/ALL_ROWS+1,d0
+	ble.s	.all
+	move.l	d0,d1
+	lsr.l	#1,d1
+	add.l	#ROAD_HEIGHT*256,d1
+	divu	d0,d1
+	moveq	#FIRST_ROW,d0
+	cmp.w	d0,d1
+	ble.s	.done
+	move.w	d1,d0
+	rts
+.all:
+	move.w	#ALL_ROWS,d0
+.done:
+	rts
+
+; the far rows' colours again, without lane lines. Changes d0-d1/a0-a1
+split_colours:
+	move.l	road_floor+fl_colours,a0
+	lea	colours_no_lanes,a1
+	moveq	#FAR_ROWS-1,d1
+.row:
+	move.l	(a0)+,(a1)+
+	move.w	(a0)+,d0
+	move.w	d0,(a1)+			; tarmac,
+	move.w	d0,(a1)+			; and again in place of the line
+	addq.l	#2,a0
+	move.l	(a0)+,(a1)+
+	move.l	(a0)+,(a1)+
+	dbra	d1,.row
+	rts
+
+; what the two parts that change with the distance to the fork come to. out: d0.l = pixels, d1.l = pixels a row, both 16.16. Changes nothing else
+split_place:
+	move.l	fork_z,d0
+	move.w	d0,d1
+	muls	d1,d1
+	lsr.l	#8,d1
+	mulu	#SPLIT_BEND/ROAD_HEIGHT,d1
+	muls	#-2*SPLIT_BEND,d0
+	rts
+
+; for floor_update: move the rows beyond the fork, and take their lane lines away. floor_seen is complete, for a straight road. Changes d0-d7/a0-a5
+split_rows:
+	tst.b	fork_passed
+	bne	.colours			; then it is a bend like any other
+	move.w	fork_row(pc),d7
+	subq.w	#FIRST_ROW+1,d7
+	bmi.s	.colours
+	bsr	split_place
+	tst.w	front_side
+	bpl.s	.first_is_left
+	neg.l	d0
+	neg.l	d1
+.first_is_left:
+	move.w	camera_x,d5
+	muls	#65536/ROAD_HEIGHT,d5
+	add.l	d1,d5				; d5 = the bitmap column at the left moves by this much a row
+	add.l	#ROAD_LEFT<<16,d0
+	move.l	d5,d6
+	asr.l	#1,d6
+	add.l	d0,d6
+	move.l	d5,d0
+	asl.l	#2,d0
+	add.l	d0,d6				; d6 = where it is in FIRST_ROW
+	move.w	camera_z,d4
+	lea	floor_seen+FIRST_ROW*8,a0
+	lea	road_rows+FIRST_ROW*4,a1
+	lea	split_widths+4(pc),a2
+	lea	floor_columns-COLUMN_MIN*4,a3
+.row:
+	move.w	(a1)+,d1
+	add.w	d4,d1
+	move.w	(a1)+,d2
+	tst.b	d1				; bit 7 is the band
+	bpl.s	.even
+	add.w	#FLOOR_ROW*2,d2
+.even:
+	move.l	(a2),d0
+	addq.l	#8,a2
+	tst.w	front_side
+	bpl.s	.to_left
+	neg.l	d0
+.to_left:
+	add.l	d6,d0
+	add.l	d5,d6
+	swap	d0
+	add.w	d0,d0
+	add.w	d0,d0
+	move.l	(a3,d0.w),d0			; BPLCON1 : byte offset
+	add.w	d2,d0
+	move.l	d0,(a0)
+	addq.l	#8,a0
+	dbra	d7,.row
+.colours:
+	move.w	fork_row(pc),d7
+	cmp.w	#FAR_ROWS,d7
+	ble.s	.far
+	moveq	#FAR_ROWS,d7
+.far:
+	move.w	lanes_row(pc),d0
+	sub.w	d0,d7
+	ble.s	.done
+	lsl.w	#3,d0
+	lea	floor_seen+4,a0
+	add.w	d0,a0
+	move.l	#colours_no_lanes,d1
+	sub.l	road_floor+fl_colours,d1
+	bra.s	.next
+.pale:
+	add.l	d1,(a0)
+	addq.l	#8,a0
+.next:
+	dbra	d7,.pale
+.done:
+	rts
+
+; for floor_update: the lines of near rows, with lane lines before the fork, then none, then lane lines again. in: a0, a1, a3, a5 and d3 as for LANE_LINE, d7.w = lines, a2 = near
+; colours, d4.w and d5.w = colour 11 in the two bands. Changes d0-d7/a0-a1
+split_lines:
+	move.w	d7,-(sp)
+	move.w	lanes_row(pc),d6
+	sub.w	#FAR_ROWS,d6
+	bpl.s	.some
+	moveq	#0,d6
+.some:
+	move.w	d6,d7
+	bsr.s	.lines				; far away
+	move.w	fork_row(pc),d7
+	sub.w	#FAR_ROWS,d7
+	sub.w	d6,d7
+	bpl.s	.some_2
+	moveq	#0,d7
+.some_2:
+	add.w	d7,d6
+	move.w	d4,-(sp)
+	move.w	4(a2),d4			; tarmac
+	bsr.s	.lines
+	move.w	(sp)+,d4
+	move.w	(sp)+,d7
+	sub.w	d6,d7
+.lines:
+	subq.w	#1,d7
+	bmi.s	.no_lines
+.line:
+	LANE_LINE
+	dbra	d7,.line
+.no_lines:
 	rts
 
 ; --- drawing
@@ -403,16 +726,26 @@ FILL_WIDE	macro
 .done\@:
 	endm
 
-; all the lines of the second road. \1 = 1: it is on the right of the first, -1: on the left. In each, first what is in two planes, then the kerbs
-; in: a1 = first line, a2 = road_widths, a3 and a5 = steps, a4 = first_masks, d5 = row * 4, d6 and d7 = the middles. out: d5
+; all the lines of the second road. \1 = 1: it is on the right of the first, -1: on the left. \2 = 1: of a split. In each, first what is in two planes, then the kerbs
+; in: a1 = first line, a2 = road_widths or split_widths, a3 and a5 = steps, a4 = first_masks, d5 = row * 4, d6 and d7 = the middles. out: d5
 ROAD_LINES	macro
 .row\@:
 	sf	row_used
 	move.w	(a2)+,d2			; half the tarmac,
 	move.w	(a2)+,d3			; and with the kerb
 	move.l	d6,d4
-	swap	d4				; d4 = middle
 	move.l	d7,d1
+	ifne	\2
+	move.l	(a2)+,d0			; they bend away from each other
+	ifgt	\1
+	add.l	d0,d4
+	sub.l	d0,d1
+	else
+	sub.l	d0,d4
+	add.l	d0,d1
+	endc
+	endc
+	swap	d4				; d4 = middle
 	swap	d1				; d1 = where the first road ends,
 	ifgt	\1
 	add.w	d2,d1
@@ -485,12 +818,19 @@ ROAD_LINES	macro
 	KERB_PART	\1
 
 	tst.b	row_used			; once it is off the screen, or all in the first road, it stays so
+	ifne	\2
+	bne.s	.go_on\@
+	tst.w	most_word			; but a bend may only come onto it further down
+	bpl	.finished
+.go_on\@:
+	else
 	beq	.finished
+	endc
 	add.l	a5,d6
 	add.l	a3,d7
 	lea	SCREEN_ROW(a1),a1
 	addq.w	#4,d5
-	cmp.w	#(SCREEN_H-HORIZON)*4,d5
+	cmp.w	last_row(pc),d5
 	blt	.row\@
 	bra	.finished
 	endm
@@ -533,6 +873,9 @@ draw_second_road:
 	lea	first_masks(pc),a4
 	move.w	#SCREEN_WORDS,least_word
 	move.w	#-1,most_word
+	tst.w	split_shown
+	bne	.split
+	move.w	#ALL_ROWS*4,last_row
 	move.w	camera_x,d1
 	move.w	d1,d7
 	neg.w	d7
@@ -569,9 +912,62 @@ draw_second_road:
 	moveq	#FIRST_ROW*4,d5			; d5 = row, * 4
 	tst.w	front_side
 	bmi	.on_the_left
-	ROAD_LINES	1
+	ROAD_LINES	1,0
 .on_the_left:
-	ROAD_LINES	-1
+	ROAD_LINES	-1,0
+
+.split:
+	move.w	fork_row(pc),d0			; (all rows once it is behind)
+	cmp.w	#FIRST_ROW,d0
+	ble	.nothing
+	lsl.w	#2,d0
+	move.w	d0,last_row
+	move.w	camera_x,d7
+	neg.w	d7
+	muls	#65536/ROAD_HEIGHT,d7
+	move.l	d7,a3
+	move.l	d7,a5
+	bsr	split_place
+	tst.w	front_side
+	bpl.s	.second_right
+	neg.l	d0
+	neg.l	d1
+.second_right:
+	move.l	#(SCREEN_W/2)<<16,d6
+	move.l	d6,d7
+	tst.b	fork_passed
+	bne.s	.passed
+	sub.l	d0,d7
+	sub.l	d1,a3
+	bra.s	.steps
+.passed:
+	add.l	d0,d0
+	add.l	d1,d1
+.steps:
+	add.l	d0,d6
+	add.l	d1,a5
+	move.l	a5,d0				; to the middle of FIRST_ROW
+	asr.l	#1,d0
+	add.l	d0,d6
+	move.l	a5,d0
+	asl.l	#2,d0
+	add.l	d0,d6
+	move.l	a3,d0
+	asr.l	#1,d0
+	add.l	d0,d7
+	move.l	a3,d0
+	asl.l	#2,d0
+	add.l	d0,d7
+	add.l	#(HORIZON+FIRST_ROW)*SCREEN_ROW+GUARD_WORDS*2,a1
+	lea	split_widths(pc),a2
+	moveq	#FIRST_ROW*4,d5
+	tst.w	front_side
+	bmi	.split_left
+	ROAD_LINES	1,1
+.split_left:
+	ROAD_LINES	-1,1
+.nothing:
+	moveq	#FIRST_ROW*4,d5
 .finished:
 	movem.l	(sp)+,a1/a4/a6
 	move.w	most_word(pc),d0		; what to clear before this buffer is used again
@@ -608,7 +1004,18 @@ road_widths:
 	rept	SCREEN_H-HORIZON-FIRST_ROW
 	dc.w	(125*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT),(ROAD_EDGE*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT)
 	endr
+; the same for a split, and SPLIT_BEND * z, which is how far a road with that bend has turned aside, in pixels, 16.16
+split_widths:
+	rept	SCREEN_H-HORIZON-FIRST_ROW
+	dc.w	(125*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT),(ROAD_EDGE*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT)
+	ifgt	ROAD_HEIGHT*512/(2*(REPTN+FIRST_ROW)+1)-4096
+	dc.l	SPLIT_BEND*4096
+	else
+	dc.l	SPLIT_BEND*ROAD_HEIGHT*512/(2*(REPTN+FIRST_ROW)+1)
+	endc
+	endr
 least_word:	dc.w	0
+last_row:	dc.w	0				; * 4
 most_word:	dc.w	0
 tarmac_left:	dc.w	0				; the second road on this line
 tarmac_right:	dc.w	0
@@ -702,7 +1109,13 @@ names_right:
 name_left:	dc.l	names_left
 name_right:	dc.l	names_right
 
-fork_sides:	dc.w	1,-1,1				; of the second road, in each stage: 1 = right
+fork_kinds:	dc.w	SPLIT,SPLIT,SPLIT		; in each stage: SPLIT, or 1 or -1 for a branch to the right or left
+split_shown:	dc.w	0				; not 0: fork_on, and it is a split
+split_side:	dc.w	0				; the half taken: 1 = right. 0 before that, and when its bend is over
+split_bend:	dc.w	0				; to be added to the track's,
+split_turned:	dc.w	0				; and to the way the view has turned
+fork_row:	dc.w	0				; the first row nearer than the fork,
+lanes_row:	dc.w	0				; and than where the lane lines begin again
 fork_on:	dc.w	0
 kerb_colour:	dc.w	7
 fork_side:	dc.w	1
@@ -720,3 +1133,7 @@ fork_passed:	dc.b	0				; or where there is none, the place where it would be
 fork_open:	dc.b	0
 names_shown:	dc.b	0
 	even
+
+	section	sets,bss
+colours_no_lanes:	ds.b	FAR_ROWS*FAR_COLOURS
+	section	program,code

@@ -71,6 +71,7 @@ Kept up to date as the project goes on.
 - [x] A banner at each checkpoint
 - [x] Two shades of tarmac, and lane lines of different colours or none, from stage to stage
 - [x] A fork near the end of the first three stages, with a choice of the next: eight ways through the race. The second road is on the front playfield
+- [x] Two kinds of fork, chosen for each stage in `fork_kinds`: the road splits down the middle and both halves bend away, or a branch leaves it to one side
 - [ ] The fork runs at about 25 frames a second for half a second where the two roads part
 - [ ] Recorded races: store the joystick for each fiftieth, and play it back
 

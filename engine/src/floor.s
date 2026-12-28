@@ -239,6 +239,12 @@ floor_update:
 .next_four:
 	lea	4*4(a1),a1
 	dbra	d7,.four
+	ifd	SECOND_ROAD
+	tst.w	split_shown			; the road divides: the rows beyond that are somewhere else
+	beq.s	.one_road
+	bsr	split_rows
+.one_road:
+	endc
 	moveq	#FAR_ROWS,d7
 	lsl.w	#3,d7
 	move.w	d7,a6				; a6 = where the near rows start in floor_seen
@@ -345,6 +351,13 @@ floor_update:
 	lea	FAR_ROWS*FAR_COLOURS(a2),a2
 	move.w	6(a2),d4
 	move.w	14(a2),d5
+	ifd	SECOND_ROAD
+	tst.w	split_shown
+	beq.s	.same_all_along
+	bsr	split_lines
+	bra	.lines_done
+.same_all_along:
+	endc
 	cmp.w	d4,d5
 	bne	.lanes
 	UNROLL	ROAD_LINE

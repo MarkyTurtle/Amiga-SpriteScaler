@@ -285,7 +285,10 @@ game_update:
 	bsr	track_advance
 	move.w	turned_before,d0		; the backdrop turns at a fork, too
 	add.w	fork_turned,d0
+	add.w	split_turned,d0
 	add.w	d0,pan
+	move.w	split_bend,d0
+	add.w	d0,bend
 	rts
 
 ; everything back to where it was when the program started, so that every race is the same. Changes d0/a0-a1

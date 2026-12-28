@@ -43,6 +43,7 @@ stages_reset:
 	clr.w	place
 	move.w	#1,visited
 	clr.w	turned_before
+	clr.w	split_side
 	bsr	fork_reset
 	clr.l	travelled
 	clr.l	race_time
@@ -183,6 +184,7 @@ stages_update:
 .go_on:
 	bsr	fork_update
 	bsr	find_road_x
+	bsr	split_update
 	bsr	load_sets
 	bsr	change_colours
 	movem.w	(sp),d4-d5
