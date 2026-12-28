@@ -1,85 +1,135 @@
 # Amiga sprite scaler
 
-A fast scaled-sprite engine for the Amiga 500 and up, and the games being built with it. Speed matters more than accuracy:
+A fast scaled-sprite engine for the Amiga 500 and up, in 68000 assembler, and the games being built with it. Speed matters more than accuracy:
 every size of every image is made in advance, and each frame only picks sizes and draws them with the blitter.
 
 | `games/racer` | `games/shooter` |
 |---|---|
 | ![Racer](docs/racer.png) | ![Shooter](docs/shooter.png) |
-| In the style of Pole Position and Hang-On | In the style of Space Harrier |
+| In the style of Pole Position, Hang-On and OutRun | In the style of Space Harrier |
 | Disk: `disk/Racer.adf` | Disk: `disk/Shooter.adf` |
 
-The racer's start, its six stages and the finish:
+Both start from their own boot block on a PAL Amiga with 512K of chip memory, and take over the whole machine: reset to leave. The racer is a complete race. The shooter is early: one can fly
+through it, but there is nothing to shoot yet.
+
+## The racer
+
+Joystick in port 2. Press fire, wait for the green lights, then:
+
+| | |
+|---|---|
+| Left, right | Lean, which steers. The faster, the slower the bike leans over |
+| Up | Throttle. Let go and it rolls on |
+| Down | Brake |
+
+Reach each checkpoint before the time runs out, and leave the disk in: the next stage loads while you ride.
+
+**For testing**, hold the joystick down (backwards) while pressing fire on the title. Then there is no time limit: the panel says FREE in place of TIME. Fire during the race moves the bike on by part of the
+stage, up to where the next fork comes into view.
+
+### The stages
 
 ![Stages](docs/stages.png)
 
-The road forks near the end of the first four stages, and each way leads somewhere else. The names at the top say where. There are sixteen ways to the finish, and each leaves out
-one place:
+A race begins in the meadows and ends on the beach and the run to the finish. In between it goes to four of the other five places.
 
-![Fork](docs/fork.png)
+| | What is there |
+|---|---|
+| Meadows | Easy bends, low hills, one S to learn on |
+| Desert | Long fast sweepers. A sandstorm partway: thick haze, a side wind in gusts, and drifts on the road that slow the bike |
+| Snow | Steep hills with bends hidden behind them, snow showers, and a tunnel through a mountain |
+| Twilight | Winding, up and down. A fog bank, then a thunderstorm: rain, a wet road, lightning and thunder |
+| City | Flat, with sharp corners one after another, and an underpass |
+| Wales | Over the mountains in the rain, on a wet road, with a lane closed by roadworks |
+| Beach | Dunes to jump over, and the sharpest bends of all |
+| The finish | Crowds, a podium, a cup, fireworks and a fanfare |
 
-The engine has another kind too, where the road goes straight on and a second one leaves it to the left or right. `fork_kinds` in `games/racer/fork.s` says which kind each stage has:
+![Events](docs/events.png)
 
-![Branch](docs/branch.png)
+### On the way
 
-Wales, where it rains, the road is wet and a lane is closed; and snow showers in the snow:
+* **Forks.** The road divides near the end of the first four stages, and each way leads somewhere else. The names at the top say where. There are sixteen ways to the finish. The engine has a second kind,
+  where the road goes straight on and another leaves it to one side: `fork_kinds` in `games/racer/fork.s`.
 
-![Wales](docs/wales.png)
+  ![Fork](docs/fork.png)
 
-A tunnel through a mountain in the snow, and an underpass in the city. The front playfield is a mask over the road, all rectangles filled by the blitter
-(`games/racer/tunnel.s`):
+* **Rivals**, from four in the first stage to eight in the last. They take the inside line, lean, slow down for bends, give way to each other and pass a slow player. A touch is a wobble, a hard hit a crash.
+* **Handling.** Bends push the bike outwards, by their sharpness and the square of the speed, and more so in the wet. The tyre smokes, the grass is slow and bumpy. Every stage has a bend that nobody gets round at full speed.
+* **Crashes** in three degrees, by speed: a knock, a slide, and over the top with the bike tumbling after.
+* **Gateways** across the road, one kind for each place. The opening is wide enough, but riding into a leg is a crash.
 
-![Tunnel](docs/tunnel.png)
+  ![Gateways](docs/gateways.png)
 
-And a sandstorm that builds and clears partway through the desert, with side wind and drifts on the road (`games/racer/storm.s`):
+* **Signs** before sharp bends, more of them where the bike has to brake, and a banner at each checkpoint.
+* **The clock.** If it runs out just before the line, the race goes on if the bike still rolls over it.
+* The race is the same every time: everything beside and on the road depends on the distance alone.
+* Sound: engines, tyres, crashes, thunder, the start and a fanfare, on two channels. The other two are for a ProTracker module, which is still empty.
 
-![Storm](docs/storm.png)
+### Which Amiga
 
-The twilight stage has a fog bank, and then a thunderstorm (`games/racer/fog.s`). It flashes twice for each strike of lightning, with seconds between them:
+The game looks at what there is, and shows more on a bigger machine:
 
-![Twilight](docs/twilight.png)
+| | Scenery | Gateways | Landmarks | Speed |
+|---|---|---|---|---|
+| 512K of chip memory only | Two sets in each stage. A little less at a time where it would be too slow | Desert, snow, beach | | 50 frames a second mostly, with dips |
+| And 512K of other memory | Two more kinds of things in each stage | In every stage | | The same, or a little better |
+| A fast processor and enough memory, such as an A1200 | All of it | In every stage | In every stage | 50 frames a second |
 
-Gateways stand across the road. They, and the landmarks beside it, are built from a few small blocks that are used many times (`games/racer/blocks.py`, `engine/src/compose.s`):
-
-![Gateways](docs/gateways.png)
-
-Machines with more memory show more. With 512K of expansion memory there are two more kinds of things beside the road in each stage, and a gateway in every stage: a plain A500 has them in
-the desert, the snow and on the beach. A fast machine, such as an A1200, has a landmark in each as well. All of them, as built from their blocks:
+(The short run to the finish has neither gateways nor landmarks.) The landmarks and gateways are built from small blocks that are used many times. This is all of them:
 
 ![Landmarks](docs/landmarks.png)
 
-Signs before the sharp bends, and a banner at each checkpoint:
+The number after FPS is an average of the last 32 updates.
 
-![Signs](docs/signs.png)
+## The shooter
 
-Joystick in port 2. Racer: wait for the green lights, then left and right lean, up is faster, down brakes. Brake for the sharpest bends; reach each checkpoint before the time runs out, and leave the disk in. For testing, hold the joystick down (backwards) while pressing fire on the title: then there is no time limit, and fire moves the bike on by part of a stage. Shooter: fly left, right, up
-and down. Fire starts. The
-games take the whole machine: reset to leave. Both are early: there is nothing to shoot yet.
+Fly left, right, up and down with the joystick in port 2. Fire starts. A checkerboard floor that is seen from any height, with strips and bands in alternating shades and different colours for each of four stages; trees, rocks,
+floating boulders and enemy craft; and a pilot who banks, runs along the ground, casts a shadow, and is seen from the side he should be.
+
+## More
 
 * [TODO.md](TODO.md): what is next, what has not been tested, ideas
-* [BUILDING.md](BUILDING.md): how to build, add an image or start a new game
-* [engine/DESIGN.md](engine/DESIGN.md): how the engine works and what it costs
+* [BUILDING.md](BUILDING.md): how to build, change things or start a new game
+* [engine/DESIGN.md](engine/DESIGN.md): how the engine and the racer work, and what it costs
 
 ## What is where
 
 | | |
 |---|---|
 | `engine/src/` | Shared by every game. `engine.s` is the main loop and says what a game must provide |
-| `engine/tools/` | Makes the image sizes, the floors and the tables; places the program in memory; makes the disks |
-| `engine/tests/` | Checks the drawing and floor code pixel by pixel, and that the disks boot |
-| `games/<name>/` | One game: `main.s`, `game.cfg`, its own tests, and `assets/` for pictures only it uses. The racer's track is `games/racer/track.s` |
-| `assets/` | Pictures any game can use: indexed PNGs, 8 shared colours, colour 0 transparent. Placeholders, used by the racer |
+| `engine/tools/` | Makes the image sizes, the floors and the tables; packs; places the program in memory; makes the disks |
+| `engine/tests/` | Checks the drawing and floor code pixel by pixel, music, loading, unpacking, and that the disks boot |
+| `games/<name>/` | One game: `main.s`, `game.cfg`, its own tests, and `assets/` for pictures only it uses |
+| `assets/` | Pictures any game can use: indexed PNGs, 8 shared colours, colour 0 transparent |
 | `disk/` | The disk images kept in the repo |
 
 | `engine/src/` | |
 |---|---|
 | `objects.s` | Moving, depth sorting, choosing sizes |
 | `draw.s` | Drawing and clearing with the blitter |
+| `compose.s` | Large things made of several images |
 | `floor.s`, `checker.s`, `copper.s` | The road, with bends and hills; the checkerboard, from any height |
-| `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
 | `backdrop.s` | Mountains and clouds on the horizon |
 | `player.s` | The player's character, in hardware sprites |
 | `hud.s`, `font.i` | Text in hardware sprites |
 | `music.s` | A ProTracker module on two channels, which leaves the other two for sound effects |
-| `display.s`, `input.s`, `startup.s` | Triple buffering, joystick, starting up |
-| `cull.s`, `cache.s`, `compose.s`, `rotate.s` | Placeholders: each says what will go there |
+| `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
+| `unpack_boot.s`, `startup.s` | The first thing the boot block starts: looks at the machine, unpacks the game and places it. Then the game's own start |
+| `disk.s`, `unpack.s` | Loading and unpacking while a game runs |
+| `display.s`, `input.s` | Triple buffering, joystick |
+| `cull.s`, `cache.s`, `rotate.s` | Placeholders: each says what will go there |
+
+| `games/racer/` | |
+|---|---|
+| `main.s` | The bike: steering, speed, the panel, and the mode for testing |
+| `track.s` | The road of every stage, as data, and the times |
+| `stages.s` | From stage to stage: loading, colours, scenery |
+| `fork.s` | Forks, and the second road |
+| `rivals.s`, `crash.s`, `smoke.s` | The other bikes, crashes, tyre smoke |
+| `weather.s`, `storm.s`, `fog.s` | Rain, snow and sand in the sprites; the sandstorm; fog and lightning |
+| `tunnel.s`, `works.s`, `over.s` | Tunnels, roadworks, gateways |
+| `ceremony.s`, `sound.s` | Start, banners, signs and finish; sounds |
+| `make_stages.py` | What each stage looks like, and the packing of it |
+| `make_scenery.py`, `make_landmarks.py`, `blocks.py` | The pictures beside the road; what gateways and landmarks are built from |
+| `make_player.py`, `make_ceremony.py`, `make_sounds.py` | The bikes and riders, the start and finish, the sounds |
+| `test_*`, `play_race.py` | Tests: see BUILDING.md |

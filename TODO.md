@@ -14,7 +14,7 @@ Kept up to date as the project goes on.
 - [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
 - [ ] Bigger music: about 17K is left with a 512K expansion (2K beside the blocks, and what every A500 has), and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 650K of the disk is free, and they load three to five times sooner
+- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 490K of the disk is free, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [ ] Themes: Alpine pass, Japan in blossom, Monaco harbour, Route 66, Norway under northern lights, Egypt, Brazilian jungle, Iceland, autumn in New England,
@@ -29,12 +29,10 @@ Kept up to date as the project goes on.
       - meadows: a summer shower, then a rainbow; autumn leaves
 - [x] Fog, and a thunderstorm with rain, lightning and thunder, in the twilight stage
 - [ ] A setting that turns the lightning's flashes off
-- [ ] The twilight stage misses about 110 updates on an A500, 70 more than before the storm, most of them probably in the flashes
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
 - [ ] Bridges over water and causeways, with a barrier in place of grass
 - [x] Tunnels: through a mountain in the snow, and under the city. Riding into the wall beside the mouth is a crash
-- [ ] Coming up to a tunnel runs at about 25 frames a second for a second and a half on an A500
 - [ ] An echo in the tunnels: the engine's sound again, a little later
 
 ## Engine
@@ -76,7 +74,7 @@ Kept up to date as the project goes on.
 - [x] A mode without a time limit, for testing
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745
 - [x] A little less scenery on slow machines in the snow, on the beach, in Wales, the city and twilight (`thin` in `stages.s`)
-- [ ] What is left on an A500: the snow (172 of them, around its gateways and the tunnel), and about 30 where the road divides, which still takes two passes
+- [ ] What is left on an A500, in late updates: the snow (172, around its gateways and coming up to the tunnel), Wales (80), twilight (75, most of them probably in the flashes), and about 30 each time the road divides, which still takes two passes
 - [x] Bending, hilly road, steering, speed, scenery beside the road
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera
@@ -104,9 +102,8 @@ Kept up to date as the project goes on.
 - [x] Chevron signs before sharp bends, on the outside: three, or five where the bike has to brake
 - [x] A banner at each checkpoint
 - [x] Two shades of tarmac, and lane lines of different colours or none, from stage to stage
-- [x] A fork near the end of the first three stages, with a choice of the next: eight ways through the race. The second road is on the front playfield
+- [x] A fork near the end of the first four stages, with a choice of the next: sixteen ways through the race. The second road is on the front playfield
 - [x] Two kinds of fork, chosen for each stage in `fork_kinds`: the road splits down the middle and both halves bend away, or a branch leaves it to one side
-- [ ] The fork runs at about 25 frames a second for half a second where the two roads part
 - [ ] Recorded races: store the joystick for each fiftieth, and play it back
 
 ## Shooter

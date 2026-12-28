@@ -24,13 +24,14 @@ every build. GitHub builds the disks on every push, as a download.
 |---|---|
 | drawing | `draw_image` and `start_clear` run on an emulated 68000 with a model of the blitter. 1,080 images, many hanging off the edges, compared pixel by pixel; nothing written outside the screen |
 | floor | `floor_update` runs on an emulated 68000, then the copper list is followed line by line as the display would. 783 views of the road, checkerboard and backdrop at different heights, hills and bends, every pixel and colour compared |
-| track | The racer's track has the same bends and hills however it is driven: 5 drives from start to finish, in steps of random sizes and with stops |
+| track | The racer's track has the same bends and hills however it is driven: 12 drives from start to finish by different ways, in steps of random sizes and with stops |
 | crash | The racer's crashes: into each kind of scenery at every speed, from both sides. The right kind of crash, the same at any frame rate, and always back on the road at the end |
 | rivals | The other bikes: always on the road and at a distance that can be drawn, round a slow player, the right result from every kind of touch, and the same race every time |
 | music | `music.s` plays the game's module and twelve made of random notes with every effect it knows, on an emulated 68000, next to another player written in Python. Period, volume and sample must be the same in every tick |
 | disk | Loading while a game runs: 72 loads from four drives, some with bad reads or a late drive. Everything arrives, and nothing else is touched |
-| boot | Each disk is booted on an emulated 68000 with a model of the floppy drive, from DF0 and DF2: the game arrives complete at its address, its empty memory is clear, and it is told the right drive and memory |
-| race | Two whole races are ridden from the racer's disk, on an emulated 68000 with models of the blitter, the vertical blank, the drive and the joystick. Every blit stays inside a screen that is not being shown, the blitter is never disturbed while it works, and nothing goes wrong on the way. The second race goes on to the finish and the cup, with the fanfare |
+| unpack | `unpack.s` on blocks of all kinds, in parts of all sizes, over themselves |
+| boot | Each disk is booted on five emulated machines with a model of the floppy drive: with chip memory only, with other memory, with more chip memory, and so on. The game arrives complete where it should, its empty memory is clear, and it is told the right drive and memory |
+| race | Two whole races are ridden from the racer's disk on each of three machines (plain, with other memory, and fast), on an emulated 68000 with models of the blitter, the vertical blank, the drive and the joystick. Every blit stays inside a screen that is not being shown, the blitter is never disturbed while it works, and nothing goes wrong on the way. The second race goes on to the finish and the cup, with the fanfare. On the way the rider takes the second road at some forks, and is put on the grass at a tunnel and a gateway, where he has to crash. Weather, tunnels, gateways and the extra scenery must be where they belong, and nowhere else |
 
 ## Adding an image
 
@@ -51,7 +52,21 @@ is shown when is in the game's `main.s`.
 ## Changing the racer's stages
 
 `games/racer/make_stages.py` has the colours, horizon and scenery of each stage, and `track.s` its road and its time. The pictures are
-drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 84K; the build says how much each one uses, and draws everything a little smaller if it is too much. What is only seen at the start and finish is drawn by `make_ceremony.py`.
+drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 84K before packing, or 71K where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. What is only seen at the start and finish is drawn by `make_ceremony.py`.
+
+| To change | See |
+|---|---|
+| Where the road bends and climbs, and the time for each stage | `track.s`. The build checks that each stage starts and ends straight and flat |
+| Where a tunnel, the storm, the fog or the roadworks are | The markers in `track.s` (`TUNNEL_3_AT`, `STORM_AT`, `FOG_AT`, `WORKS_AT` and so on) |
+| Where the gateways are | `over_at` in `over.s` |
+| What gateways and landmarks look like | `blocks.py`. `python3 games/racer/blocks.py out.png` shows them all |
+| Things for machines with more memory | `MORE` in `make_stages.py`, and `make_landmarks.py` |
+| Colours during the storm, in the fog or in a tunnel | `look` in `make_stages.py` |
+| Which place comes after which, and the kind of each fork | `place_order` and `fork_kinds` in `fork.s` |
+| Less scenery on slow machines | `thin` in `stages.s` |
+| How strong the wind is | `gusts` in `storm.s` |
+
+To look at a late stage quickly, start a race with the joystick held down: see README.md.
 
 ## Starting a game
 
@@ -66,6 +81,6 @@ notes or samples: open it in any tracker, write something on channels 1 and 2, s
 
 - Speed as you like, with `Fxx` up to `1F`. Tempo must be 125, the usual one: a tick is one fiftieth of a second.
 - Effects 0 to 6, 9, A, B, C, D, F, E1, E2, E9, EA, EB and EC. The build names what it leaves out.
-- It has to fit in chip memory with the pictures: the racer has room for about 18K of patterns and samples together.
+- It has to fit in chip memory with the pictures: the racer has room for about 14K of patterns and samples together.
 
 The racer's other sounds are made by `games/racer/make_sounds.py`.

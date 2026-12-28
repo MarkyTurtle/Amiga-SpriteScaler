@@ -46,7 +46,7 @@ The sky and ground are colour 0, changed by the copper, so an empty screen is al
 rectangles drawn in it, and only those are cleared: a full clear would take 43% of a frame.
 
 Clearing runs from the blitter's interrupt: each time a rectangle is done, the interrupt starts the next. Meanwhile the CPU works out
-the player, the floor and the objects, and waits only for what is left before it draws.
+the player, the floor and the objects, and waits only for what is left before it draws. While it draws, the blitter has the memory first (`BLTPRI`), as the CPU mostly waits for it then.
 
 ## The screen: dual playfield
 
@@ -89,8 +89,11 @@ within four rows, to a fraction of a pixel, so one multiplication does for the f
 | Hills | Move the ground at line u to line `u + hill / u` |
 
 The hill formula gives a hill of constant curve, as the bends are. A positive hill has a brow: the lines above it show sky, and
-objects beyond it are cut off at its edge. A negative one bends the ground up towards the sky. Which row each line shows is
-worked out on the PC for 51 hills, so hills cost nothing extra per line. The game changes `hill` gradually, as it does `bend`.
+objects beyond it are cut off at its edge. A negative one bends the ground up towards the sky.
+
+For each of 27 hills the PC has worked out how many lines show each row: mostly one, but none of some and two or more of others (`floor_counts`). So
+`floor_update` goes through the rows once, far to near, and writes each straight to its lines in the copper list. Near rows go four at a time, and mostly all four are in one band and on one line
+each, which has a loop of its own at about 170 cycles a line. The game changes `hill` gradually, as it does `bend`.
 
 In the racer both come from `games/racer/track.s`: a list of sections, each with a length, a bend and a hill. A section starts
 with the shape of the one before and reaches its own over the first 2,048 of distance. The shape depends on the distance along
@@ -124,7 +127,16 @@ the size low down, and still move with the trees that stand on them. The bitmap 
 
 ### Cost
 
-With the backdrop, at most 37% of the CPU's time in a frame for the road, and 26% for the checkerboard. The road is the largest single cost.
+With the backdrop, at most 32% of the CPU's time in a frame for the road, 29% with the racer's horizon, and 26% for the checkerboard. That is without the display, which competes for chip memory: on an A500 with nothing
+else it takes nearly twice as long. The road is the largest single cost.
+
+### A second road (`games/racer/fork.s`)
+
+Where the road divides, the other one is drawn on the front playfield, before the objects, by the CPU: on flat ground it is a triangle, so each line only needs to know where its middle is. The copper gives one of the front's
+colours the first road's tarmac on every line, so that they look like one piece. There are two kinds. In a split the road opens down the middle and both halves bend away; then the
+rows of the back playfield are moved too, which takes the older way in two steps (`.divided` in `floor.s`). At a branch the road goes straight on:
+
+![Branch](../docs/branch.png)
 
 ## The backdrop (`backdrop.s`)
 
@@ -161,9 +173,16 @@ from his left at the right. That takes 117,000 bytes, and no time.
 
 The smoke from the back tyre in a sharp bend (`games/racer/smoke.s`) is two overlays, which take turns.
 
+### Weather in the sprites (`games/racer/weather.s`)
+
+Between the panel and the top of the bike the player's six sprites have nothing to do, and a sprite can be used again further down. So each has a chain of nine small pictures and then the bike: rain, snow or blown sand,
+in 27 places at a time, for no blits. The chains are at the end of the memory for a stage's set.
+
+### Crashes, smoke and rivals
+
 In a crash (`games/racer/crash.s`) the rider parts from the bike. He has the sprites to himself, and the bike is an overlay, as are the
 dust and his shadow: images at one size only, drawn with the blitter over the scene (`overlays` in `engine.s`). Overlays have the
-scenery's seven colours, one of which is a red for the bike.
+scenery's seven colours, one of which is a red for the bike. The wreck's frames are stored without masks, to save memory: the one that is shown gets its mask made when it changes.
 
 The racer's rivals (`games/racer/rivals.s`) are ordinary objects, drawn with the blitter. They come level with the player, much nearer
 than the scenery is ever looked at, so they have five sizes beyond the usual largest (`le_closer`). An object with no image is left
@@ -185,44 +204,56 @@ fitted, takes the machine from Kickstart, and loads the game with the
 [4489_byteloader](https://github.com/MarkyTurtle/4489_byteloader): any number of bytes, from anywhere on the disk, to any
 address. After that nothing of the system is left, and the game has all of memory from `$400` up.
 
-The source is still written in sections. `link.py` puts them at fixed addresses, so the game needs no relocating. The build prints
-the memory map:
+What is loaded is packed (LZ4, by `engine/tools/pack.py`), with `unpack_boot.s` in front of it. That tries out how much chip memory there really is and whether other memory can be written to, unpacks
+the game, and places it. `link.py` has split it in three: what only the CPU uses (code, tables, variables), what the custom chips read, and what is empty at first. Where there is other memory the
+first part goes there, which leaves its place in chip memory free (`spare_chip`). `startup.s` also measures how fast the machine is (`machine_time`).
 
-| | Memory | Free in 512K |
+| | Memory in use | Free in 512K |
 |---|---|---|
-| Racer | 499K | 24K |
-| Shooter | 448K | 75K |
+| Racer | 491K | 15K |
+| Shooter | 428K | 78K |
 
-(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.)
-
-`boot_info` in `startup.s` tells the game which drive to use for loading more and for saves, how much chip memory there is, and
-where the largest piece of any other memory is. Nothing uses that yet: it is for the run-time cache. The disk's file table can
-hold 31 files, so levels can be separate files.
-
-Loading takes about 20 seconds for the racer, and longer for the shooter: the byteloader waits for the start of each track, so a track takes up to two turns of the disk.
+(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 63K more of chip memory, and uses 61K of it for scenery.
 
 ## Sound (`music.s`)
 
 The vertical blank's interrupt plays the music, so it keeps time when the game drops a frame. A sound channel must be off for a moment before
 it can start a new sample. The interrupt turns it off, and the copper turns it on again 28 lines down, in the list that starts every frame, so
 nobody waits. The game's own sounds (`games/racer/sound.s`) are short waves that loop for ever, of which only pitch and volume change.
-They need no such care, and little memory: the engine is 128 bytes.
+They need no such care, and little memory: the engine is 128 bytes. A module without a sound in it is noticed, and costs nothing.
 
-## Loading during the game (`disk.s`)
+## Loading during the game (`disk.s`, `unpack.s`)
 
 A set holds more than it seems to. Something beside the road goes through its largest sizes in a few frames, so there two or three steps share
 one image, which halves the memory. That makes room for two lots of scenery in each stage, which change over half way without
 loading anything, and for second pictures of what moves: windmill sails, casino lamps, cheering people. The first set also has the start banner and
 lights, and the last the finish banner, podium, cup and fireworks (`games/racer/ceremony.s`), and frames for the player's sprites.
 
-The racer has six stages and a finish, each with up to 84K of colours, horizon and scenery, and memory for one. The next is loaded over the last around the
+The racer has eight places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to seven of them. They are packed to between 14K and 24K. The next is loaded over the last around the
 checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
 without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
-draw. It takes about five seconds. The bike never waits: until everything has arrived there is just nothing beside the road.
+draw. A set is loaded into the end of the memory that it is unpacked to, a kilobyte at a time. The bike never waits: until everything has arrived there is just nothing beside the road.
 
 The colours and the horizon come first. The changeover is in four steps that were worked out by `make_stages.py`: the backdrop's colours go
 to those of the sky behind it, the picture is changed while it cannot be seen, and the new one appears. All images use seven colours
 in the same roles (`make_scenery.py`), so the rivals and the wreck suit every stage's palette.
+
+### More on bigger machines
+
+After the set, a machine with memory for it loads two more parts of 30K (`tiers_wanted` in `stages.s`): two more kinds of things for beside the road, and the blocks for gateways and landmarks. Each comes with patterns of its own, that say what stands where. Landmarks are left out on
+slow machines. On those some places also have a few objects less at a time (`thin`).
+
+### Colours that change on the way
+
+A set can have a second set of colours, for everything on the screen, and the game can go over to it at once or slowly (`look_wanted`, `look_time`). Together with `view_far`, beyond which no objects are drawn, that makes:
+
+* a sandstorm (`storm.s`), which also has a side wind and drifts on the road;
+* fog (`fog.s`), and lightning, for which a pale version of the colours is worked out just before it strikes. The front playfield keeps its own, so things stand dark against the light. It flashes twice for each
+  strike, with seconds in between, for the sake of those who are sensitive to it;
+* tunnels (`tunnel.s`). Outside, the front playfield is a rock face with a black mouth in it, which grows until it fills the screen. At that moment the colours change, and the sky is the roof. Inside, ribs and lamps come past. It is
+  all rectangles, filled by the blitter one plane at a time.
+
+All of it, the gateways, the signs and the roadworks depend on the distance alone, and keep nothing in memory from one update to the next.
 
 ## Hidden images (next)
 
@@ -243,11 +274,16 @@ nothing nearer has been. It needs no image mask, but takes one blit per plane, b
 all three, plus one to update it: about 25% more than now, and 14% of a frame to clear a full-screen covered plane. It also
 needs an empty screen to start from. Worth measuring, but it only wins with heavy partial overlap.
 
-## Structures
+## Structures (`compose.s`)
 
-A list of parts, each an image and an offset, with the offsets worked out on the PC for every ladder step. All parts use the
-same step. They overlap by about a tenth, so that rounding never opens a gap. Solid inner parts hide a lot, which is what the
-culling needs.
+Something large can be a list of parts, each an image and a place. It has a `LADDER_ENTRY` for each size like an image, so an object can be either, and it is sorted as one. The places are worked out on the PC for every size, together with the sizes of
+the parts, each rounded up: so there is never a gap.
+
+The racer's landmarks and gateways are made that way (`games/racer/blocks.py`). Each place has a kit of two to four blocks, such as a piece of tower, a piece of wall and a roof, from which both are built. A kit takes 8K to 24K. One landmark as a single picture took 45K to 58K.
+
+A gateway has to open up as it comes over the player, but images do not grow any more when they are nearer than `Z_NEAR`. It is so high that by then all but its legs is above the screen, and only those are drawn, further and further apart.
+
+![Gateways](../docs/gateways.png)
 
 ## Rotation
 
