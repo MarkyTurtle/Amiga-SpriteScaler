@@ -6,6 +6,7 @@
 	dc.l	crash,speed,camera_x,objects,player_image,player_y,overlays		; +12
 	dc.l	hit_half,0,0,wreck_frames,puff_frames		; +40
 	dc.w	LEANS*2+1,HIT_Z,RIDER_LINE,OBJECT,MIDDLE,SCENERY			; +60
+	dc.l	wreck_entry,wreck_now					; +72
 	include	"engine.i"
 LEANS	equ	4
 SCENERY	equ	16
@@ -23,4 +24,6 @@ objects:	ds.b	OBJECT*SCENERY
 overlays:	ds.b	OVERLAY*OVERLAYS
 hit_half:	ds.w	SCENERY
 wreck_frames:	ds.b	LADDER_ENTRY*16
+wreck_entry:	ds.b	LADDER_ENTRY
+wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES
 puff_frames:	ds.b	LADDER_ENTRY*5

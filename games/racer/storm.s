@@ -160,7 +160,7 @@ place_drifts:
 ; how far into the storm, and x: always with room to pass
 drifts:
 	dc.w	4300,70, 6100,-75, 7300,20, 9000,-80, 9900,85, 11600,-30, 12800,70, 14300,-70, 15100,75, 16700,0, 18300,-80, 19000,80, 20600,-40
-gusts:	dc.w	260,300,420,640,760,700,520,340,240,220,360,560,820,780,460,300		; pixels sideways in a fiftieth, in 1/256
+gusts:	dc.w	110,130,180,270,320,300,220,140,100,90,150,240,350,330,200,130		; pixels sideways in a fiftieth, in 1/256
 gust:		dc.w	0
 storm_at:	dc.w	0
 storm_on:	dc.b	0

@@ -15,6 +15,8 @@ CRASH_LOW	equ	1
 CRASH_MID	equ	2
 CRASH_HIGH	equ	3
 RECOVER		equ	4
+WRECK_WORDS	equ	4				; the largest frame of wreck.png
+WRECK_LINES	equ	64
 MID_SPEED	equ	18				; the least speed for each. On grass the bike soon slows to less
 HIGH_SPEED	equ	31
 
@@ -232,6 +234,7 @@ crash_update:
 	lsl.w	#5,d0
 	lea	wreck_frames,a0
 	add.w	d0,a0
+	bsr	wreck_ready
 	lea	overlays+OVERLAY,a1
 	move.l	a0,(a1)+
 	move.w	wreck_x(pc),d0
@@ -244,7 +247,7 @@ crash_update:
 	add.w	#RIDER_LINE-6,d0		; a little further away than the rider
 	move.w	d0,(a1)+
 .no_wreck:
-	bra.s	crash_dust
+	bra	crash_dust
 .flashing:
 	moveq	#UPRIGHT,d0
 	btst	#2,crash_time+1
@@ -285,6 +288,53 @@ crash_update:
 .not_there:
 	move.w	d1,camera_x
 	moveq	#1,d0
+	rts
+
+; the wreck's pictures come without masks, so make the one that is needed: whatever is not colour 0. It is a frame of up to WRECK_WORDS by WRECK_LINES.
+; in: a0 = LADDER_ENTRY. out: a0 = one that can be drawn. Changes d0-d3/a1-a2
+wreck_ready:
+	cmp.l	wreck_now(pc),a0
+	beq.s	.same
+	move.l	a0,wreck_now
+	lea	wreck_entry,a1
+	moveq	#LADDER_ENTRY/4-1,d0
+.entry:
+	move.l	(a0)+,(a1)+
+	dbra	d0,.entry
+	lea	wreck_entry,a1
+	move.l	le_image(a1),a0
+	lea	wreck_mask,a2
+	move.l	a2,le_mask(a1)
+	move.w	le_words(a1),d1
+	move.w	le_height(a1),d3
+	add.w	d1,d1				; bytes from one plane to the next
+	bra.s	.next_line
+.line:
+	move.w	d1,d2
+	lsr.w	#1,d2
+	subq.w	#1,d2
+.word:
+	move.w	(a0),d0
+	or.w	(a0,d1.w),d0
+	add.w	d1,a0
+	or.w	(a0,d1.w),d0
+	sub.w	d1,a0
+	addq.l	#2,a0
+	move.w	d0,(a2)
+	move.w	d0,(a2,d1.w)
+	add.w	d1,a2
+	move.w	d0,(a2,d1.w)
+	sub.w	d1,a2
+	addq.l	#2,a2
+	dbra	d2,.word
+	add.w	d1,a0				; past the other two planes
+	add.w	d1,a0
+	add.w	d1,a2
+	add.w	d1,a2
+.next_line:
+	dbra	d3,.line
+.same:
+	lea	wreck_entry,a0
 	rts
 
 ; the shadow while the rider is in the air, and a cloud of dust again and again while he slides. Changes d0-d1/a0-a1
@@ -404,6 +454,7 @@ high_wreck:
 	dc.w	165,SPIN+5,1,1
 	dc.w	0
 
+wreck_now:	dc.l	0				; the entry that wreck_entry is made from
 crash:		dc.w	0				; what kind, or 0
 crash_time:	dc.w	0
 crash_side:	dc.w	0				; 1: right of the road, -1: left

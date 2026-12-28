@@ -4,6 +4,7 @@
 image.png:W is a sheet of frames W wide: things that are only drawn at full size, as overlays (engine/src/objects.s).
 image.png:W+N is a sheet of frames W wide too, each in every size and N sizes larger: the master is for a distance of 2^(-N/8) * Z_NEAR,
 so that the object goes on growing when it is that close.
+image.png:W- is a sheet of frames without masks, to save memory: the game has to make one before it can draw a frame (see the racer's crash.s).
 image.png@ is one image in fewer sizes, as described at SHARED: about 40% of the memory.
 
 For each image:
@@ -99,7 +100,7 @@ def main(build, *paths):
            'Z_SHIFT\t\tequ\t%d' % Z_SHIFT, '']
     palette = None; total = 0; gfx = []
     for path in paths:
-        shares = path.endswith('@'); path, _, wide = path.rstrip('@').partition(':'); wide, _, near = wide.partition('+'); near = int(near or 0)
+        shares = path.endswith('@'); path, _, wide = path.rstrip('@').partition(':'); wide, _, near = wide.partition('+'); near = int(near or 0); bare = wide.endswith('-'); wide = wide.rstrip('-')
         name = os.path.splitext(os.path.basename(path))[0]
         master, pal = load(path)
         gfx.append('%s_gfx:\tincbin\t"%s.gfx"' % (name, name))
@@ -111,14 +112,14 @@ def main(build, *paths):
         elif wide: images = frames(master, int(wide))
         else: images = [(i, i.shape[1] // 2, i.shape[0]) for i in ladder(master)]
         if shares: images = [images[SAME.get(k, k)] for k in range(len(images))]
-        drawn = {}
+        images = list(images); drawn = {}                       # (a list, so that each keeps its id)
         for img, hotx, hoty in images:
             h, w = img.shape
             planes, mask = convert(img); words = (w + 15) // 16
-            if id(img) not in drawn: drawn[id(img)] = len(data); data += planes + mask
-            at = drawn[id(img)]
+            if id(img) not in drawn: drawn[id(img)] = len(data); data += planes + (b'' if bare else mask)
+            at = drawn[id(img)]; assert data[at:at + len(planes)] == planes, name + ': the wrong picture'
             rows.append('\tdc.l\t%s_gfx+%d,%s_gfx+%d\n\tdc.w\t%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,0' % (
-                (name, at, name, at + len(planes), words, h, hotx, hoty, words*2*PLANES, w) + solid_rect(img != 0) + (near * ENTRY_SIZE,)))
+                (name, at, name, 0 if bare else at + len(planes), words, h, hotx, hoty, words*2*PLANES, w) + solid_rect(img != 0) + (near * ENTRY_SIZE,)))
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)
         if near: out += ['%s_FRAME\tequ\t%d' % (name.upper(), (STEPS + near) * ENTRY_SIZE)] + rows[:near] + [name + '_ladder:'] + rows[near:] + ['']
         else: out += [name + ('_frames:' if wide else '_ladder:')] + rows + ['']

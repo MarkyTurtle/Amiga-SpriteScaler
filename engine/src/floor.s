@@ -103,42 +103,60 @@ EITHER_ROW	macro
 .even\@:
 	endm
 
-; one line of floor: the modulo and scroll. d0 = row * 8, a0 = copper, a3 = floor_seen, a5 = -FETCH_BYTES, d3 = the
+; one line of floor, \1 lines from a0: the modulo and scroll. d0 = row * 8, a0 = copper, a3 = floor_seen, a5 = -FETCH_BYTES, d3 = the
 ; address of the row before
 LINE_PLACE	macro
 	move.l	(a3,d0.w),d1
 	move.w	d1,d2
 	sub.w	d3,d2
 	add.w	a5,d2
-	move.w	d2,FIRST_MODULO(a0)
+	move.w	d2,FIRST_MODULO+(\1)*FLOOR_COPPER(a0)
 	move.w	d1,d3
 	swap	d1
-	move.w	d1,fc_scroll+2(a0)
+	move.w	d1,fc_scroll+2+(\1)*FLOOR_COPPER(a0)
 	endm
 ROAD_LINE	macro
 	move.w	(a1)+,d0
-	LINE_PLACE
+	LINE_PLACE	\1
 	move.l	4(a3,d0.w),d1
-	move.w	d1,fc_colour10+2(a0)
+	move.w	d1,fc_colour10+2+(\1)*FLOOR_COPPER(a0)
 	swap	d1
-	move.w	d1,fc_colour0+2(a0)
-	lea	FLOOR_COPPER(a0),a0
+	move.w	d1,fc_colour0+2+(\1)*FLOOR_COPPER(a0)
 	endm
 ; the same, with colour 11: d4 in even bands, d5 in odd ones
 LANE_LINE	macro
 	move.w	(a1)+,d0
-	LINE_PLACE
+	LINE_PLACE	\1
 	move.l	4(a3,d0.w),d1
-	move.w	d1,fc_colour10+2(a0)		; ODD_BAND is bit 15. The hardware does not look at it
+	move.w	d1,fc_colour10+2+(\1)*FLOOR_COPPER(a0)		; ODD_BAND is bit 15. The hardware does not look at it
 	bmi.s	.odd\@
-	move.w	d4,fc_colour11+2(a0)
+	move.w	d4,fc_colour11+2+(\1)*FLOOR_COPPER(a0)
 	bra.s	.even\@
 .odd\@:
-	move.w	d5,fc_colour11+2(a0)
+	move.w	d5,fc_colour11+2+(\1)*FLOOR_COPPER(a0)
 .even\@:
 	swap	d1
-	move.w	d1,fc_colour0+2(a0)
+	move.w	d1,fc_colour0+2+(\1)*FLOOR_COPPER(a0)
+	endm
+; \1 = ROAD_LINE or LANE_LINE, for d7 lines, eight at a time. Changes d6-d7
+LINES	macro
+	moveq	#7,d6
+	and.w	d7,d6
+	bra.s	.one_more\@
+.one\@:
+	\1	0
 	lea	FLOOR_COPPER(a0),a0
+.one_more\@:
+	dbra	d6,.one\@
+	lsr.w	#3,d7
+	bra	.eight_more\@
+.eight\@:
+	rept	8
+	\1	REPTN
+	endr
+	lea	8*FLOOR_COPPER(a0),a0
+.eight_more\@:
+	dbra	d7,.eight\@
 	endm
 ODD_BAND	equ	$8000
 ; set up every line of a copper list.
@@ -281,13 +299,25 @@ floor_update:
 .brow:
 	move.w	d2,brow_z
 	cmp.w	map_here(pc),d0			; the maps have a byte for each line, to save memory. This one is needed as row * 8,
-	beq.s	.same_map			; and mostly it was last time as well
+	beq	.same_map			; and mostly it was last time as well
 	move.w	d0,map_here
 	mulu	#FLOOR_MAP,d0
 	add.l	#floor_maps,d0
 	move.l	d0,a1
 	lea	map_rows(pc),a4
+	move.w	(a3),d0				; only from its first line with floor, or a little before
+	sub.w	#MAP_FIRST,d0
+	bpl.s	.not_first
+	moveq	#0,d0
+.not_first:
+	ext.l	d0
+	divu	#10,d0
 	moveq	#FLOOR_MAP/10-1,d1
+	sub.w	d0,d1
+	mulu	#10,d0
+	add.w	d0,a1
+	add.w	d0,d0
+	add.w	d0,a4
 .ten:
 	rept	10
 	moveq	#0,d0
@@ -327,7 +357,7 @@ floor_update:
 	move.w	(a1)+,d0
 	cmp.w	a6,d0
 	bge.s	.far_done
-	LINE_PLACE
+	LINE_PLACE	0
 	move.l	4(a3,d0.w),a2
 	move.w	(a2)+,fc_colour0+2(a0)
 	move.w	(a2)+,fc_colour9+2(a0)
@@ -376,10 +406,10 @@ floor_update:
 	endc
 	cmp.w	d4,d5
 	bne	.lanes
-	UNROLL	ROAD_LINE
+	LINES	ROAD_LINE
 	bra	.lines_done
 .lanes:
-	UNROLL	LANE_LINE
+	LINES	LANE_LINE
 .lines_done:
 
 	movem.l	(sp)+,a0-a2

@@ -237,37 +237,36 @@ weather_player:
 	bne	.slant
 	add.w	blown(pc),d5
 .slant:
+	lsr.w	#1,d5				; in steps of two pixels, which is what the first word of a place counts in
 	add.w	#WEATHER_TOP+$2c,d7
 	lsl.w	#8,d7				; d7 = its line, in the high byte
-	lea	weather_columns(pc),a3
 	move.l	a4,a0
 	subq.w	#1,d0
 	bmi	.no_rows
 .row:
-	move.w	d7,d3
-	add.w	#DROP_LINES<<8,d3
-	rept	3
-	move.w	(a3,d6.w),d1
-	addq.w	#2,d6
+	lea	weather_columns(pc),a5
+	add.w	d6,a5
+	addq.w	#3*2,d6
 	and.w	#(WEATHER_COLUMNS-1)*2,d6
-	sub.w	d5,d1
-	cmp.w	#$4b,d1
-	bge.s	*+6
-	add.w	#BLOWN_WIDE,d1
+	move.w	d7,d3
+	add.w	#DROP_LINES<<8,d3		; d3 = second word: the line after it,
 	move.w	d3,d2
-	lsr.w	#1,d1
-	bcc.s	*+4
-	addq.w	#1,d2
-	and.w	#$ff,d1
-	or.w	d7,d1
-	move.w	d1,REPTN*2*CHAIN(a0)
-	move.w	d2,REPTN*2*CHAIN+2(a0)
-	move.w	d1,(REPTN*2+1)*CHAIN(a0)
-	or.w	#$80,d2
-	move.w	d2,(REPTN*2+1)*CHAIN+2(a0)
+	or.w	#$80,d2				; d2 = and attached
+	rept	3
+	move.w	(a5)+,d1
+	sub.w	d5,d1
+	cmp.w	#$25,d1
+	bge.s	*+6
+	add.w	#BLOWN_WIDE/2,d1
+	add.w	d7,d1
+	swap	d1
+	move.w	d3,d1
+	move.l	d1,REPTN*2*CHAIN(a0)
+	move.w	d2,d1
+	move.l	d1,(REPTN*2+1)*CHAIN(a0)
 	endr
 	add.w	#ROW_SPACE<<8,d7
-	addq.w	#ROW_SPACE/4,d5
+	addq.w	#ROW_SPACE/8,d5
 	lea	DROP(a0),a0
 	dbra	d0,.row
 .no_rows:
@@ -357,9 +356,14 @@ sand_picture:						; colours 11 and 10
 	DROPLET	%1111111100000000,%0000111100000000
 	DROPLET	%0000000000011111,0
 WEATHER_COLUMNS	equ	64				; a power of 2
-weather_columns:						; $70 is the first that can be seen. Some are to the right of the screen, as they go to the left
+weather_columns:						; / 2. $70 is the first that can be seen. Some are to the right of the screen, as they go to the left
 COLUMN	set	177
 	rept	WEATHER_COLUMNS
-	dc.w	$74+COLUMN
+	dc.w	($74+COLUMN)/2
+COLUMN	set	(COLUMN*85+139)//356
+	endr
+COLUMN	set	177						; the first ones again, for a row that goes over the end
+	rept	2
+	dc.w	($74+COLUMN)/2
 COLUMN	set	(COLUMN*85+139)//356
 	endr

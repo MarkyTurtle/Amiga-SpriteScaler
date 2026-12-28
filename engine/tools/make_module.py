@@ -62,6 +62,7 @@ def main(build, path, *pick):
     lines = ['; made by engine/tools/make_module.py: do not edit', 'MUSIC_POSITIONS\tequ\t%d' % len(order), 'music_positions:'] + ['\tdc.l\tmusic_pattern_%d' % p for p in order]
     lines += ['music_samples:'] + ['\tdc.l\tmusic_gfx+%d,music_gfx+%d\n\tdc.w\t%d,%d,%d,0' % t for t in table]
     for p in used: lines += ['music_pattern_%d:' % p] + ['\tdc.b\t' + ','.join(map(str, streams[p][i:i + 24])) for i in range(0, len(streams[p]), 24)]
+    lines += ['music_silent:\tdc.b\t%d\t\t\t; not 0: nothing is ever heard' % (not numbers)]
     open(os.path.join(build, 'music.i'), 'w').write('\n'.join(lines) + '\n\teven\n'); open(os.path.join(build, 'music.smp'), 'wb').write(gfx + bytes(len(gfx) & 1))
     print('music: %d positions, %d patterns in %d bytes, %d samples in %d' % (len(order), len(used), sum(map(len, streams.values())), len(table), len(gfx)))
 

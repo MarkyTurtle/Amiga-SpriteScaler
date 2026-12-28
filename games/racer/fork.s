@@ -633,7 +633,8 @@ split_lines:
 	subq.w	#1,d7
 	bmi.s	.no_lines
 .line:
-	LANE_LINE
+	LANE_LINE	0
+	lea	FLOOR_COPPER(a0),a0
 	dbra	d7,.line
 .no_lines:
 	rts

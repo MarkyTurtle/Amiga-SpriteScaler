@@ -36,6 +36,7 @@ game_update:
 	move.w	d0,ticks
 	bsr	show_hud
 	bsr	read_joystick
+	move.w	d1,stick
 	move.b	fire_held,d3			; only when it has just been pressed
 	move.b	d2,fire_held
 	not.b	d3
@@ -65,8 +66,15 @@ game_update:
 	tst.b	d2
 	beq.s	.no_fire
 	tst.b	playing
-	bne.s	.no_fire
+	beq.s	.start
+	movem.l	d0-d1,-(sp)
+	bsr	hop
+	movem.l	(sp)+,d0-d1
+	bra.s	.no_fire
+.start:
 	st	playing
+	tst.w	stick				; fire with the joystick held down: no time limit
+	sgt	cheat
 	movem.l	d0-d1,-(sp)
 	bsr	hud_clear_middle
 	bsr	start_race
@@ -296,6 +304,36 @@ game_update:
 	add.w	d0,bend
 	rts
 
+; for testing. In a race without a time limit, fire moves the bike on by a part of the stage, but not beyond where the next fork comes into view. Changes d0-d4/a0
+HOP		equ	12000
+hop:
+	tst.b	cheat
+	beq.s	.done
+	cmp.w	#PHASE_RACE,phase
+	bne.s	.done
+	tst.w	crash
+	bne.s	.done
+	move.w	place,d0			; only when everything for this stage is there
+	cmp.w	set_loaded,d0
+	bne.s	.done
+	tst.w	fade_step
+	bne.s	.done
+	move.l	checkpoint,d3
+	sub.l	#QUIET+FORK_SEEN+200,d3
+	sub.l	travelled,d3
+	ble.s	.done
+	cmp.l	#HOP,d3
+	ble.s	.near
+	move.l	#HOP,d3
+.near:
+	and.w	#$ff00,d3			; (so that the stripes stay where they are)
+	add.l	d3,travelled
+	add.w	d3,camera_z
+	move.w	d3,d0
+	bra	track_advance
+.done:
+	rts
+
 ; everything back to where it was when the program started, so that every race is the same. Changes d0/a0-a1
 start_race:
 	bsr	crash_reset
@@ -338,14 +376,21 @@ slowing:	dc.w	0
 speed_part:	dc.b	0				; of speed, in 1/256
 fire:		dc.b	0				; has fire been pressed since the last update?
 fire_held:	dc.b	0
+cheat:		dc.b	0				; no time limit: see hop
 throttle:	dc.b	0				; is it open?
 skids:		dc.b	0				; the back tyre: see smoke.s
 	even
+stick:		dc.w	0				; -1: up, 1: down
 across:	dc.l	0				; camera_x, in 1/256
 max_across:	dc.l	MAX_X*256			; how far it can go to each side
 side_wind:	dc.l	0				; added to it every fiftieth
 rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll
 
+	section	sets,bss
+wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
+	section	copper,bss_c
+wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES
+	section	program,code
 	include	"track.s"
 	include	"crash.s"
 	include	"smoke.s"
@@ -379,9 +424,13 @@ show_hud:
 	beq.s	.time
 	subq.b	#1,d0
 	beq.s	.speed
-	bra.s	.title
+	bra	.title
 .time:
 	lea	text_time(pc),a0
+	tst.b	cheat
+	beq.s	.limit
+	lea	text_free(pc),a0
+.limit:
 	moveq	#0,d0
 	moveq	#0,d1
 	bsr	hud_print
@@ -466,6 +515,7 @@ show_hud:
 	rts
 
 text_time:	dc.b	'TIME',0
+text_free:	dc.b	'FREE',0
 text_stage:	dc.b	'STAGE',0
 text_reached:	dc.b	'   STAGE    ',0
 text_finished:	dc.b	' TIME       ',0

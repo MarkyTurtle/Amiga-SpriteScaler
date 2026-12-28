@@ -64,6 +64,8 @@ music_stop:
 
 ; from the vertical blank's interrupt. Changes nothing
 music_tick:
+	tst.b	music_silent			; a module without a sound in it
+	bne	.off
 	tst.b	music_on
 	beq	.off
 	movem.l	d0-d7/a0-a6,-(sp)

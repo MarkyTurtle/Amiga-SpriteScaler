@@ -65,9 +65,10 @@ def play(build, path, ticks):
         cpu.w_sr(0x2700); cpu.w_sp(STACK); mem.w32(STACK, END); cpu.w_reg(R.A6, 0xdff000); cpu.w_pc(CODE + at); used = 0
         while cpu.r_pc() != END: used += cpu.execute(50).cycles; assert used < 40000, 'it does not return'
         return used
-    stops = []; call(0); ref = Reference(path); most = 0; looping = [None, None]; pointer = lambda c: regs[0xa0 + 16 * c] << 16 | regs[0xa2 + 16 * c]
+    silent = 'music_silent:\tdc.b\t1' in open(os.path.join(build, 'music.i')).read(); stops = []; call(0); ref = Reference(path); most = 0; looping = [None, None]; pointer = lambda c: regs[0xa0 + 16 * c] << 16 | regs[0xa2 + 16 * c]
     for t in range(ticks):
         stops.clear(); most = max(most, call(4)); want = ref.step(); on = 0
+        if silent: assert not regs.get(0xa8) and not regs.get(0xb8) and not any(b is not None and s for _, _, b, s in want), 'not silent'; continue
         for c, (period, vol, begins, sample) in enumerate(want):
             where = 'tick %d channel %d: ' % (t, c); at = 0xa0 + 16 * c
             assert regs[at + 6] == period and regs[at + 8] == vol, where + 'period %d and volume %d, not %d and %d' % (regs[at + 6], regs[at + 8], period, vol)

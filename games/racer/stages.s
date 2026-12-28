@@ -130,6 +130,8 @@ stages_update:
 	moveq	#0,d0
 	move.w	d5,d0
 	add.l	d0,race_time
+	tst.b	cheat
+	bne	.in_time
 	sub.w	d0,time_left
 	bgt	.in_time
 	clr.w	time_left

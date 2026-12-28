@@ -38,7 +38,8 @@ def follow(steps):
         over = [struct.unpack('>Lhh', bytes(mem.r_block(overlays + 8 * i, 8))) for i in range(2)]
         what += [o if o[0] else 0 for o in over]; seen[t] = what
         assert 0 <= what[3] < leans + 16, 'no such picture of the rider'
-        for (e, _, _), first, n in ((over[0], puff, 5), (over[1], wreck, 16)): assert e == 0 or (e - first) % 32 == 0 and 0 <= (e - first) // 32 < n, 'no such overlay'
+        entry, now = struct.unpack('>2L', code[72:80]); assert over[1][0] in (0, entry), 'not the wreck'
+        for (e, _, _), first, n in ((over[0], puff, 5), ((mem.r32(now) if over[1][0] else 0, 0, 0), wreck, 16)): assert e == 0 or (e - first) % 32 == 0 and 0 <= (e - first) // 32 < n, 'no such overlay'
         if not what[0]: return seen
         assert t < 400, 'it never ends'
 
