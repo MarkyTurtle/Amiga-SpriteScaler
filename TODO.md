@@ -19,6 +19,13 @@ Kept up to date as the project goes on.
       London at night, the Australian outback
 - [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
 - [ ] Spray from the wheels in the rain
+- [ ] Weather to suit each place. It could come and go within a stage, not only between them:
+      - desert: sand dunes on the horizon and beside the road, and a sandstorm: sand blown across in the sprites, a thick tan haze, side wind, and drifts on the road that slow the bike
+      - snow: a blizzard, with a short view and ice on the road
+      - twilight: fog banks, and lightning
+      - city: rain at night, with the lights reflected in the road
+      - beach: a sea wind with palm leaves in it, or a tropical downpour
+      - meadows: a summer shower, then a rainbow; autumn leaves
 - [ ] Fog (a shorter haze, and nothing drawn beyond it), lightning (a flash of colours)
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic, side wind. Rivals have to avoid them too
