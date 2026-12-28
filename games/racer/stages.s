@@ -2,7 +2,7 @@
 ;
 ; What a stage looks like - colours, horizon, scenery - is a set, made by make_stages.py. Only one is in memory, in set_area. Towards the end of a
 ; stage nothing new appears beside the road. When the last of it has gone past, the next set is loaded over it, in the background
-; (engine/src/disk.s), while the bike goes on past the checkpoint. The colours come first. They change over in four steps once the bike is
+; (engine/src/disk.s, and unpack.s: it is packed, and loaded into the end of the memory that it is unpacked to), while the bike goes on past the checkpoint. The colours come first. They change over in four steps once the bike is
 ; across the line, and the picture on the horizon is changed while it is the same colour as the sky. The scenery starts again when all of it is there. If the disk
 ; is slow there is an empty road for longer, and nothing else happens.
 ;
@@ -27,6 +27,7 @@ MOVE_TIME	equ	9				; fiftieths between the two pictures of what moves
 QUIET		equ	4200				; no scenery for this long before a checkpoint,
 LEAD		equ	600				; and none of the next stage's until this far beyond it
 FADE_TIME	equ	6				; fiftieths for each step of the colours
+UNPACK		equ	1024				; bytes of a set to unpack at a time
 PICTURE_LINES	equ	8				; of the horizon, copied at a time
 MESSAGE_TIME	equ	100
 END_TIME	equ	150
@@ -218,7 +219,7 @@ show_message:
 
 ; --- the disk
 
-; which set should there be, and is it? Changes d0-d7/a0-a3
+; which set should there be, and is it? Changes d0-d7/a0-a4
 load_sets:
 	move.w	place,d2
 	tst.w	phase
@@ -250,18 +251,37 @@ load_sets:
 	lea	OBJECT(a0),a0
 	dbra	d0,.hide
 	move.w	d2,d0
-	mulu	#SET_TRACKS,d0
-	add.w	#SET_FIRST,d0
-	moveq	#SET_TRACKS,d1
-	lea	set_area,a0
+	lsl.w	#4,d0
+	lea	set_places(pc),a1
+	add.w	d0,a1
+	move.l	a1,set_place
+	move.w	(a1),d0
+	move.w	sp_tracks(a1),d1
+	move.l	sp_to(a1),a0
 	bsr	disk_load
+	move.l	sp_from(a1),a0
+	move.l	sp_size(a1),d0
+	move.l	d0,set_left
+	lea	set_area,a1
+	bsr	unpack_start
 .service:
 	bsr	disk_service
 	tst.w	set_loading
 	bmi	.done
+	tst.w	disk_state
+	bne	.done
+	tst.l	set_left
+	beq	.unpacked
+	move.l	#UNPACK,d7
+	bsr	unpack_some
+	move.l	d0,set_left
+.unpacked:
 	tst.b	colours_here
 	bne	.rest
-	cmp.w	#SET_EARLY,disk_done
+	move.l	set_place(pc),a0		; the colours and the picture come first
+	move.l	sp_size(a0),d0
+	sub.l	set_left,d0
+	cmp.l	#SET_EARLY,d0
 	blt	.done
 	tst.w	fade_step
 	bne	.done
@@ -270,7 +290,7 @@ load_sets:
 	st	colours_here
 	bra	.done
 .rest:
-	tst.w	disk_state
+	tst.l	set_left
 	bne	.done
 	lea	set_area,a0			; all there. The images' addresses are from the start of the set
 	move.l	a0,d1
@@ -287,6 +307,18 @@ load_sets:
 	bsr	pattern_start
 .done:
 	rts
+
+; where each is on the disk
+	rsreset
+sp_track	rs.w	1
+sp_tracks	rs.w	1
+sp_to		rs.l	1			; where it is loaded to: the end is the end of set_area
+sp_from		rs.l	1			; where it begins there. It is not a whole number of tracks
+sp_size		rs.l	1			; and how long it is unpacked
+set_places:
+	SET_PLACES
+set_place:	dc.l	set_places
+set_left:	dc.l	0				; bytes still to unpack
 
 ; --- the colours
 

@@ -5,16 +5,18 @@
   stages.i       where things are in it, and on the disk
 Prints track:file for each, for build_disk.py.
 
-Each set starts with the colours of the whole screen, and the picture on the horizon. Those are needed first, so they fill the first two tracks. Then come the scenery patterns, and the images.
+Each set starts with the colours of the whole screen, and the picture on the horizon. Those are needed first, so they come before the rest. Then come the scenery patterns, and the images.
+The sets are packed (pack.py), each from the start of a track up to the end of its last one.
 """
 import os, struct, sys
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../engine/tools')); sys.path.insert(0, HERE)
 import make_backdrop, make_floor as mf, make_ladder as ml, make_sprites as ms
+from pack import pack
 from make_scenery import PALETTES
 
-TRACK, SET_TRACKS, FIRST_TRACK = 5632, 15, 55
+TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632, 30         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
 SKY_COLOURS = 112                                # more than there can ever be lines of sky from FLOOR_FIRST
 FADE = 4
@@ -101,8 +103,7 @@ class Pictures:
 
 def main(build):
     looks = [colours(s) for s in STAGES]; size = len(np.concatenate(looks[0][1])) * 2
-    at_colours = 20; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES; assert at_rest <= 2 * TRACK
-    names = []; places = []
+    at_colours = 20; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES; names = []; table = []; track = FIRST_TRACK; places = []
     for n, stage in enumerate(STAGES):
         picture, new = looks[n]
         early = b''.join(c.astype('>u2').tobytes() for c in new) + b''.join(mf.pack(row, 2) for row in picture)
@@ -123,16 +124,19 @@ def main(build):
             at_entries = at_rest + len(pattern) + len(pattern2); at_sprites = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_gfx = at_sprites + len(sprites); parts = pictures.parts
             if sprites: found.append('WINNER_AT\tequ\t%d\t\t\t; its palette and then its frames' % at_sprites)
             data = struct.pack('>4s2H3L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern)) + early + pattern + pattern2 + pictures.pack(at_gfx) + sprites + pictures.gfx
-            if len(data) <= SET_TRACKS * TRACK: break
+            if len(data) <= SET_SIZE - 512: break
         else: raise SystemExit('stage %d: too much scenery' % (n + 1))
-        places += found; print('stage %d: %d bytes of %d, at %d%%: %s' % (n + 1, len(data), SET_TRACKS * TRACK, round(k * 100), ', '.join(parts)), file=sys.stderr)
-        name = os.path.join(build, 'stage%d.bin' % n); open(name, 'wb').write(data); names.append('%d:%s' % (FIRST_TRACK + n * SET_TRACKS, name))
+        places += found; data += bytes(len(data) & 1); packed, margin = pack(data); packed += bytes(len(packed) & 1); tracks = -(-len(packed) // TRACK); assert SET_SIZE - len(packed) >= margin, 'stage %d cannot be unpacked where it is' % (n + 1)
+        print('stage %d: %d bytes of %d, %d packed, at %d%%: %s' % (n + 1, len(data), SET_SIZE, len(packed), round(k * 100), ', '.join(parts)), file=sys.stderr)
+        name = os.path.join(build, 'stage%d.bin' % n); open(name, 'wb').write(bytes(tracks * TRACK - len(packed)) + packed); names.append('%d:%s' % (track, name))
+        table.append('\tdc.w\t%d,%d\n\tdc.l\tset_area+%d,set_area+%d,%d' % (track, tracks, SET_SIZE - tracks * TRACK, SET_SIZE - len(packed), len(data))); track += tracks
     open(os.path.join(build, 'stages.i'), 'w').write('''; made by games/racer/make_stages.py: do not edit
 STAGES		equ	%d			; the last is the run to the finish, and the ceremony
-SET_FIRST	equ	%d			; the first set's first track. The others follow
-SET_TRACKS	equ	%d
-SET_SIZE	equ	SET_TRACKS*%d
-SET_EARLY	equ	2			; tracks with the colours and the backdrop
+SET_SIZE	equ	%d
+SET_EARLY	equ	%d			; bytes with the colours and the backdrop
+SET_PLACES	macro				; for each: see stages.s
+%s
+	endm
 ; a set
 	rsreset
 set_name	rs.l	1			; 'STAG'
@@ -157,7 +161,7 @@ SCREEN_COLOURS	rs.b	0
 	endc
 ; what else there is in the sets: from set_ladders of the set with the number at the end of the name
 %s
-''' % (len(STAGES), FIRST_TRACK, SET_TRACKS, TRACK, size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
+''' % (len(STAGES), SET_SIZE, at_rest, '\n'.join(table), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
     print(*names)
 
 if __name__ == '__main__': main(sys.argv[1])

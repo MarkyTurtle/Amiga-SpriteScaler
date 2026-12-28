@@ -1,6 +1,6 @@
 ; startup.s - where the boot block starts the game: supervisor mode, all interrupts and DMA off, nothing else running
 ;
-; The game has all the memory from $400 up, except that the stack starts at the top of the first 512K. Nothing of
+; The game has all the memory from $400 up, and some of its code and tables may be in memory of another kind (unpack_boot.s), except that the stack starts at the top of the first 512K. Nothing of
 ; Kickstart may be called: it is gone.
 
 STACK		equ	$80000
@@ -8,11 +8,12 @@ STACK		equ	$80000
 program_entry:
 	bra.w	startup
 
-; written by the boot block. Must stay 4 bytes from the start: engine/tools/link.py relies on it
+; written by unpack_boot.s. Must stay 4 bytes from the start
 boot_info:
 boot_drive:	dc.l	0			; 0 to 3
 chip_memory:	dc.l	0			; bytes
 other_memory:	dc.l	0,0			; the largest piece of any other kind: address, bytes. 0 if none
+spare_chip:	dc.l	0,0			; chip memory that nothing is in: address, bytes. 0 on a machine with 512K and no more
 
 startup:
 	lea	STACK,sp

@@ -1,3 +1,4 @@
 machine68k
 numpy
+lz4
 pillow

@@ -23,7 +23,11 @@ python3 engine/tests/test_floor.py build/test/harness.bin alps
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/test/disk.bin engine/tests/test_disk.s
 python3 engine/tests/test_disk.py build/test/disk.bin
 
+vasmm68k_mot -quiet -Fbin -Iengine/src -o build/test/unpack.bin engine/tests/test_unpack.s
+python3 engine/tests/test_unpack.py build/test/unpack.bin
+
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/boot.bin engine/src/boot.s
+vasmm68k_mot -quiet -Fbin -Iengine/src -o build/unpack_boot.bin engine/src/unpack_boot.s
 
 for game in ${*:-$(ls games)}; do
     TITLE= IMAGES= FLOOR= BACKDROP= HORIZON= ROAD_HEIGHT= MUSIC=
@@ -50,7 +54,7 @@ for game in ${*:-$(ls games)}; do
         python3 "$test" "$out/$t.bin"
     done
     vasmm68k_mot -quiet -Fhunkexe -kick1hunks $defines -nosym -I"$out" -I"games/$game" -Iengine/src -L "$out/main.lst" -o "$out/$game.hunks" "games/$game/main.s"
-    python3 $TOOLS/link.py "$out/$game.hunks" 0x400 "$out/$game.bin" > "$out/memory.txt"
+    python3 $TOOLS/link.py "$out/$game.hunks" 0x400 build/unpack_boot.bin "$out/$game.bin" > "$out/memory.txt"
     sed '$d' "$out/memory.txt"
     python3 $TOOLS/build_disk.py build/boot.bin "$out/$game.bin" $(tail -1 "$out/memory.txt") "$out/$TITLE.adf" $sets
     python3 engine/tests/test_boot.py "$out/$TITLE.adf" "$out/$game.hunks"

@@ -10,9 +10,9 @@ Kept up to date as the project goes on.
 
 ## Ideas for the racer, not decided yet
 
-- [ ] More memory. The boot block already reports it. With 512K of any other kind, code, tables and variables (about 86K) can leave chip memory. With 1M of chip memory: more
-      kinds of scenery in a stage, and bigger music. A plain 512K machine keeps the game as it is
-- [ ] Compressed stages. With zlib the seven sets are 10K to 18K instead of 50K to 84K, so a disk would hold many more, and they would load sooner
+- [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 67K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
+- [ ] Use it: more kinds of scenery in a stage, and bigger music. A plain 512K machine keeps the game as it is
+- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 650K of the disk is free, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [ ] Themes: Welsh mountains in the rain, Alpine pass, Japan in blossom, Monaco harbour, Route 66, Norway under northern lights, Egypt, Brazilian jungle, Iceland, autumn in New England,
       London at night, the Australian outback
@@ -28,9 +28,9 @@ Kept up to date as the project goes on.
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
 - [x] Own boot block and loader: the whole machine is the game's, and the racer fits a 512K A500
 - [x] Loading in the background while a game runs
-- [ ] A loading picture: the screen is black for 20 seconds or more
-- [ ] Compressed files (ZX0, as in infinitedreams), for quicker loading and more on a disk
-- [ ] Use other memory, where there is some, for tables and the run-time cache
+- [ ] A loading picture: the screen is black for about 8 seconds
+- [x] Everything on the disk is packed (LZ4: quick to unpack, and it can stop and go on)
+- [x] Other memory, where there is some, for code, tables and variables
 - [x] HUD in hardware sprites: score at the top, titles in the middle
 - [x] The player in hardware sprites: 48 pixels wide, 15 colours, any number of frames
 - [x] Clearing from the blitter's interrupt, while the CPU does something else

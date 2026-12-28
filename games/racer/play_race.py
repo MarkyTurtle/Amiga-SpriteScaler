@@ -10,19 +10,20 @@ import os, random, re, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '../../engine/tests'), os.path.join(HERE, '../../engine/tools')]
 import machine68k as mk
 from floppy import Drive
-from link import BSS, link, read_hunks
+from link import link
 
 FRAME = 100000                                  # cycles the CPU gets in a fiftieth of a second, about, with the display and the blitter busy
 SPARE = 34                                      # an image may start in the column to the left of the screen, and end a line on
 adf, hunks = (open(p, 'rb').read() for p in sys.argv[1:3]); races = int(sys.argv[4]) if len(sys.argv) > 4 else 1
-address = struct.unpack_from('>L', adf, 0x408)[0]; image, places, bss, size = link(hunks, address)
-kinds = [h[0] for h in read_hunks(hunks)]; order = [i for i, k in enumerate(kinds) if k != BSS] + [i for i, k in enumerate(kinds) if k == BSS]
-start = {i: places[n][1] for n, i in enumerate(order)}
+other = 0xc00020 if os.environ.get('OTHER') else None             # code and tables in other memory
+address = 0x400; program = link(hunks, address, other); home = other or address; start = program.where; bss, size = program.empty, program.size
 label = {name: start[int(h, 16)] + int(at, 16) for h, at, name in re.findall(r'^([0-9A-F]{2}):([0-9A-F]{8})[^\n:]*: (\w+):', open(sys.argv[3]).read(), re.M)}
 def at(pc): name = max((a, n) for n, a in label.items() if a <= pc); return '%s+$%x' % (name[1], pc - name[0])
 
-m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem, R = m.cpu, m.mem, mk.Register
-mem.w_block(address, image); mem.w_block(bss, bytes(size)); mem.w32(address + 8, 0x80000); mem.w16(0x300, 0x60fe)
+m = mk.Machine(mk.CPUType.M68000, 16384); cpu, mem, R = m.cpu, m.mem, mk.Register
+mem.w_block(home, program.contents[:program.movable]); mem.w_block(address + program.movable, program.contents[program.movable:]); mem.w_block(bss, bytes(size)); mem.w32(home + 8, 0x80000)
+if other: mem.w32(home + 20, address); mem.w32(home + 24, program.movable)
+mem.w16(0x300, 0x60fe)
 for v in range(2, 64): mem.w32(v * 4, 0x300)
 
 class Chips(Drive):
@@ -62,7 +63,7 @@ class Chips(Drive):
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
 get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0
-cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(address)
+cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races:
         chips.now += cpu.execute(rnd.randrange(4, 700)).cycles; chips.finish(); assert cpu.r_pc() not in (0x300, 0x302), 'an exception'
@@ -88,7 +89,7 @@ try:
             elif not get('fork_ending'): assert get('centre_x') == 160, 'the view has not been put back'
             if phase == 0 and over: ended.append(('finished' if over > 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0
             if phase > 2: over = phase; seen.add(phase)
-            if frames % 100 == 0: assert bytes(mem.r_block(gfx, gfx_end - gfx)) == image[gfx - address:gfx_end - address], 'the images have been written over'
+            if frames % 100 == 0: assert bytes(mem.r_block(gfx, gfx_end - gfx)) == program.contents[gfx - address:gfx_end - address], 'the images have been written over'
         if chips.enabled & 0x4000 and chips.enabled & chips.requests & 0x60 and cpu.r_sr() >> 8 & 7 < 3:      # an interrupt of level 3
             sr, pc, sp = cpu.r_sr(), cpu.r_pc(), cpu.r_sp() - 6; mem.w32(sp + 2, pc); mem.w16(sp, sr); cpu.w_sp(sp); cpu.w_sr(sr & 0x00ff | 0x2300); cpu.w_pc(mem.r32(0x6c))
 except (AssertionError, Exception) as e:
