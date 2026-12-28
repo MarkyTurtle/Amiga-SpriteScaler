@@ -11,7 +11,9 @@ Kept up to date as the project goes on.
 ## Ideas for the racer, not decided yet
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 67K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
-- [ ] Use it: more kinds of scenery in a stage, and bigger music. A plain 512K machine keeps the game as it is
+- [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
+- [ ] Bigger music in what is left: about 38K with a 512K expansion, more than 400K with 1M of chip memory
+- [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 650K of the disk is free, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain

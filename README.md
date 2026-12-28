@@ -26,6 +26,11 @@ Wales, where it rains, the road is wet and a lane is closed; and snow showers in
 
 ![Wales](docs/wales.png)
 
+Machines with more memory show more. With 512K of expansion memory there are two more kinds of things beside the road in each stage. A fast machine with plenty of chip memory,
+such as an A1200, has a landmark in each as well:
+
+![Landmarks](docs/landmarks.png)
+
 Signs before the sharp bends, and a banner at each checkpoint:
 
 ![Signs](docs/signs.png)

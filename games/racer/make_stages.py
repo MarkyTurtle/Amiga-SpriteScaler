@@ -72,6 +72,23 @@ STAGES = [
          extras=[('CONE', 'cone', 'far'), ('ROADBLOCK', 'roadblock', 'far')]),
 ]
 
+# for machines with memory to spare: two more things in each stage, and a large landmark for those that are also fast. (image, half of what can be hit, column as in IMAGES)
+MORE_SIZE, HUGE_SIZE = 32 * 1024, 64 * 1024     # the memory for each of the two. The first is part of what unpack_boot.s frees with 512K of other memory; the rest of that is for music
+MORE = {'meadow': (('cow', 27), ('gate', 29)), 'desert': (('wagon', 32), ('dune', 40)), 'snow': (('crystals', 25), ('lift', 9)), 'twilight': (('scarecrow', 12), ('gates', 33)), 'city': (('taxi', 36), ('billboard', 30)), 'beach': (('boat', 34), ('lookout', 20)),
+        'wales': (('cromlech', 30), ('phonebox', 11))}
+LANDMARK = {'meadow': ('church', 62), 'desert': ('arch', 84), 'snow': ('icecastle', 74), 'twilight': ('manor', 70), 'city': ('skyscraper', 40), 'beach': ('lighthouse', 40), 'wales': ('gatehouse', 96)}
+STANDS = {'church': 40, 'lift': 16, 'lighthouse': 50}
+EXTRA, HUGE = 64, 128                            # added to the number of a picture in a pattern: from the first of these sets, or the second
+
+def with_more(items, more, every, first, start):
+    """A pattern with more in it: after each so many, one of these, on the other side from the one before it."""
+    out = []; n = 0
+    for k, (name, x) in enumerate(items * (1 if every < 5 else 2)):
+        out.append((name, x))
+        if k % every == first:
+            what, half = more[(n + start) % len(more)]; away = 188 + half + (12, 60, 28, 110)[n % 4]; n += 1; out.append((what, -away if x > 0 else away))
+    return out
+
 def colours(stage):
     """The colours of the whole screen: 1 to 7, three at the top of the sky, the sky, the backdrop's, the road's."""
     mf.HAZE, mf.SKY, mf.GRASS, (mf.RED, mf.WHITE), mf.TARMAC, mf.LANE = (stage[k] for k in ('haze', 'sky', 'grass', 'kerb', 'tarmac', 'lane'))
@@ -111,7 +128,14 @@ class Pictures:
 
 def main(build):
     looks = [colours(s) for s in STAGES]; size = len(np.concatenate(looks[0][1])) * 2
-    at_colours = 20; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES; names = []; table = []; track = FIRST_TRACK; places = []
+    at_colours = 20; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES
+    names = []; table = []; extra = []; places = []; track = FIRST_TRACK
+    def store(name, data, memory):
+        """Pack it, put it on the disk, and give its line in the table."""
+        nonlocal track
+        data += bytes(len(data) & 1); packed, margin = pack(data); packed += bytes(len(packed) & 1); tracks = -(-len(packed) // TRACK); assert memory - len(packed) >= margin, name + ' cannot be unpacked where it is'
+        path = os.path.join(build, name); open(path, 'wb').write(bytes(tracks * TRACK - len(packed)) + packed); names.append('%d:%s' % (track, path)); track += tracks
+        return '\tdc.w\t%d,%d\n\tdc.l\t%d,%d,%d' % (track - tracks, tracks, memory - tracks * TRACK, memory - len(packed), len(data)), len(packed)
     for n, stage in enumerate(STAGES):
         picture, new = looks[n]
         early = b''.join(c.astype('>u2').tobytes() for c in new) + b''.join(mf.pack(row, 2) for row in picture)
@@ -134,16 +158,34 @@ def main(build):
             data = struct.pack('>4s2H3L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern)) + early + pattern + pattern2 + pictures.pack(at_gfx) + sprites + pictures.gfx
             if len(data) <= SET_SIZE - (WEATHER_SIZE if stage['palette'] in WEATHER else 512): break
         else: raise SystemExit('stage %d: too much scenery' % (n + 1))
-        places += found; data += bytes(len(data) & 1); packed, margin = pack(data); packed += bytes(len(packed) & 1); tracks = -(-len(packed) // TRACK); assert SET_SIZE - len(packed) >= margin, 'stage %d cannot be unpacked where it is' % (n + 1)
-        print('stage %d: %d bytes of %d, %d packed, at %d%%: %s' % (n + 1, len(data), SET_SIZE, len(packed), round(k * 100), ', '.join(parts)), file=sys.stderr)
-        name = os.path.join(build, 'stage%d.bin' % n); open(name, 'wb').write(bytes(tracks * TRACK - len(packed)) + packed); names.append('%d:%s' % (track, name))
-        table.append('\tdc.w\t%d,%d\n\tdc.l\tset_area+%d,set_area+%d,%d' % (track, tracks, SET_SIZE - tracks * TRACK, SET_SIZE - len(packed), len(data))); track += tracks
+        places += found; line_of, packed = store('stage%d.bin' % n, data, SET_SIZE); table.append(line_of)
+        print('stage %d: %d bytes of %d, %d packed, at %d%%: %s' % (n + 1, len(data), SET_SIZE, packed, round(k * 100), ', '.join(parts)), file=sys.stderr)
+        lists = [stage['scenery'], stage['scenery2']]; number = {i: used.index(i) for i in used}; half = {i: IMAGES[i][0] for i in used if i in IMAGES}
+        for tier, (more, every, first, base) in enumerate(((MORE.get(stage['palette'], ()), 2, 1, EXTRA), ((LANDMARK[stage['palette']],) if stage['palette'] in LANDMARK else (), 17, 5, HUGE))):
+            if not more: extra.append((tier, '\tdc.w\t0,0\n\tdc.l\t0,0,0')); continue
+            pictures = Pictures()
+            for q, (i, h) in enumerate(more):
+                master, _ = ml.load(picture_of(i)); across = np.flatnonzero(master.any(0)); master = master[:, across[0]:across[-1] + 1]; stands = STANDS.get(i, across[0] + master.shape[1] // 2) - across[0]
+                pictures.ladder(i, master, stands); number[i] = base + q; half[i] = h
+            lists = [with_more(items, more, every, first, k) for k, items in enumerate(lists)]
+            pattern, pattern2 = (b''.join(struct.pack('>4h', beside(x), half[i], number[i], ml.STEPS * ml.ENTRY_SIZE if i in MOVING else 0) for i, x in items) + struct.pack('>4h', 0, 0, -1, 0) for items in lists)
+            at_entries = 20 + len(pattern) + len(pattern2); at_gfx = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; data = struct.pack('>4s2H3L', b'MORE', n, len(pictures.entries), at_entries, 20, 20 + len(pattern)) + pattern + pattern2 + pictures.pack(at_gfx) + pictures.gfx
+            assert len(data) <= (MORE_SIZE, HUGE_SIZE)[tier] - 400, '%s: %d bytes' % (more, len(data)); line_of, packed = store('stage%d_%s.bin' % (n, ('more', 'huge')[tier]), data, (MORE_SIZE, HUGE_SIZE)[tier]); extra.append((tier, line_of))
+            print('  with more memory: %d bytes, %d packed: %s' % (len(data), packed, ', '.join(pictures.parts)), file=sys.stderr)
     open(os.path.join(build, 'stages.i'), 'w').write('''; made by games/racer/make_stages.py: do not edit
 STAGES		equ	%d			; in a race. There is one set more. The last is the run to the finish, and the ceremony
 SET_SIZE	equ	%d
 WEATHER_SIZE	equ	%d
 SET_EARLY	equ	%d			; bytes with the colours and the backdrop
+MORE_SIZE	equ	%d
+HUGE_SIZE	equ	%d
 SET_PLACES	macro				; for each: see stages.s
+%s
+	endm
+MORE_PLACES	macro
+%s
+	endm
+HUGE_PLACES	macro
 %s
 	endm
 ; a set
@@ -170,7 +212,7 @@ SCREEN_COLOURS	rs.b	0
 	endc
 ; what else there is in the sets: from set_ladders of the set with the number at the end of the name
 %s
-''' % (len(STAGES) - 1, SET_SIZE, WEATHER_SIZE, at_rest, '\n'.join(table), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
+''' % (len(STAGES) - 1, SET_SIZE, WEATHER_SIZE, at_rest, MORE_SIZE, HUGE_SIZE, '\n'.join(table), *('\n'.join(l for t, l in extra if t == tier) for tier in (0, 1)), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
     print(*names)
 
 if __name__ == '__main__': main(sys.argv[1])

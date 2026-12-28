@@ -17,7 +17,7 @@ ADKCON		equ	$09e
 DISK_BUFFER	equ	$7c800
 DISK_WORDS	equ	$1900				; once round, and a sector more: reading starts anywhere
 SECTORS_A_CALL	equ	3
-SPIN_UP		equ	25				; calls: half a second
+SPIN_UP		equ	28				; calls: half a second, even if a few come early because two screens are ready
 SETTLE		equ	2
 PATIENCE	equ	40				; for a track that never comes
 

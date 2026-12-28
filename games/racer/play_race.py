@@ -3,7 +3,7 @@
 disk, the sound channels and the joystick.
 
 Every blit must stay inside a screen that is not being shown, and none may start while another is running. There must be no
-exception, nor may anything be written over the program. The interrupts come at random moments. The rider keeps to the road as well as
+exception, nor may anything be written over the program. The interrupts come at random moments. Three kinds of MACHINE, in the environment, show different scenery. The rider keeps to the road as well as
 he can, which does not save him from the rivals. In every second race he takes the second road at the first and the third fork. In every second race he is given more time, so that he gets to the end, and the cup;
 but at one checkpoint the time runs out just before the line."""
 import os, random, re, struct, sys
@@ -15,14 +15,14 @@ from link import link
 FRAME = 100000                                  # cycles the CPU gets in a fiftieth of a second, about, with the display and the blitter busy
 SPARE = 34                                      # an image may start in the column to the left of the screen, and end a line on
 adf, hunks = (open(p, 'rb').read() for p in sys.argv[1:3]); races = int(sys.argv[4]) if len(sys.argv) > 4 else 1
-other = 0xc00020 if os.environ.get('OTHER') else None             # code and tables in other memory
+machine = os.environ.get('MACHINE', 'plain'); other = None if machine == 'plain' else 0xc00020         # 'expanded': 512K of other memory, with code and tables in it. 'fast': more chip memory as well
 address = 0x400; program = link(hunks, address, other); home = other or address; start = program.where; bss, size = program.empty, program.size
 label = {name: start[int(h, 16)] + int(at, 16) for h, at, name in re.findall(r'^([0-9A-F]{2}):([0-9A-F]{8})[^\n:]*: (\w+):', open(sys.argv[3]).read(), re.M)}
 def at(pc): name = max((a, n) for n, a in label.items() if a <= pc); return '%s+$%x' % (name[1], pc - name[0])
 
 m = mk.Machine(mk.CPUType.M68000, 16384); cpu, mem, R = m.cpu, m.mem, mk.Register
 mem.w_block(home, program.contents[:program.movable]); mem.w_block(address + program.movable, program.contents[program.movable:]); mem.w_block(bss, bytes(size)); mem.w32(home + 8, 0x80000)
-if other: mem.w32(home + 20, address); mem.w32(home + 24, program.movable)
+if other: mem.w32(home + 20, 0x80000 if machine == 'fast' else address); mem.w32(home + 24, 0x80000 if machine == 'fast' else program.movable)
 mem.w16(0x300, 0x60fe)
 for v in range(2, 64): mem.w32(v * 4, 0x300)
 
@@ -62,7 +62,7 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races:
@@ -70,6 +70,8 @@ try:
         if chips.now >= blank:
             blank += FRAME; frames += 1; chips.requests |= 0x20; chips.tick(); phase = get('phase'); x = get('camera_x')
             assert frames < 50 * 400 * races, 'it never ends'
+            if machine == 'fast' and frames == 5: mem.w16(label['machine_time'], 40); mem.w16(label['tiers_wanted'], 0xffff)
+            if phase == 2: tiers.add((get('set_loaded'), get('tiers_loaded')))
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
             branch = len(ended) % 2 and phase == 2 and get('stage') in (0, 2) and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600; side = 90 * branch if branch or not (len(ended) % 2 and get('split_shown') and get('fork_z') > 0) else -90; side = 0 if get('fork_passed') else side * get('fork_side'); aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
             chips.joy = bits(left, up) << 8 | bits(right, down)
@@ -96,7 +98,8 @@ except (AssertionError, Exception) as e:
     print('after %.1f seconds, stage %d, at %s' % (frames / 50, get('stage') + 1, at(cpu.r_pc())), {n: get(n) for n in ('camera_x', 'speed', 'bend', 'hill', 'phase', 'crash')}); raise
 if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
-    assert ways == [0, 1, 7, 3, 2, 5, 6] and {(0, 1), (1, 0), (2, 1)} <= forks, 'not the way he meant to go: %s %s' % (ways, forks)
+    assert ways in ([0, 1, 7, 3, 2, 5, 6], [0, 1, 7, 3, 4, 5, 6]) and {(0, 1), (1, 0), (2, 1)} <= forks, 'not the way he meant to go: %s %s' % (ways, forks)
+    most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
-print('race: %s; %d seconds, stages %s, %d blits' % (', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))
+print('race on a%s machine: %s; %d seconds, stages %s, %d blits' % ({'plain': ' plain', 'expanded': 'n expanded', 'fast': ' fast'}[machine], ', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))

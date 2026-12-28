@@ -15,6 +15,9 @@ chip_memory:	dc.l	0			; bytes
 other_memory:	dc.l	0,0			; the largest piece of any other kind: address, bytes. 0 if none
 spare_chip:	dc.l	0,0			; chip memory that nothing is in: address, bytes. 0 on a machine with 512K and no more
 
+machine_time:	dc.w	0			; the smaller, the faster: see below
+FAST_MACHINE	equ	75			; faster than this: about 1.7 times an A500
+
 startup:
 	lea	STACK,sp
 
@@ -35,5 +38,27 @@ startup:
 	move.w	#$7fff,INTREQ(a6)
 	move.w	#$7fff,INTREQ(a6)		; twice, for a fast processor
 	move.w	#$7fff,DMACON(a6)
+
+; how fast is this machine? Lines on the screen that it takes to do the same work: about 125 on an A500
+	lea	other_memory(pc),a0
+	moveq	#20,d0
+.top:
+	btst	#0,VPOSR+1(a6)			; line 20, and not 276
+	bne.s	.top
+	cmp.b	VHPOSR(a6),d0
+	bne.s	.top
+	move.w	#700-1,d1
+.work:
+	move.l	(a0),d2
+	add.l	d2,d3
+	mulu	d1,d2
+	dbra	d1,.work
+	moveq	#0,d1
+	move.b	VHPOSR(a6),d1
+	sub.w	d0,d1
+	bpl.s	.this_frame
+	add.w	#256,d1				; (the end of the screen is not far beyond, and this is not fast anyway)
+.this_frame:
+	move.w	d1,machine_time
 	move.w	#$2000,sr			; let interrupts in, once display_on allows one
 	bra	run_game

@@ -58,6 +58,8 @@ for game in ${*:-$(ls games)}; do
     sed '$d' "$out/memory.txt"
     python3 $TOOLS/build_disk.py build/boot.bin "$out/$game.bin" $(tail -1 "$out/memory.txt") "$out/$TITLE.adf" $sets
     python3 engine/tests/test_boot.py "$out/$TITLE.adf" "$out/$game.hunks"
-    if [ -f "games/$game/play_race.py" ]; then python3 "games/$game/play_race.py" "$out/$TITLE.adf" "$out/$game.hunks" "$out/main.lst" 2; fi
+    if [ -f "games/$game/play_race.py" ]; then
+        for machine in plain expanded fast; do MACHINE=$machine python3 "games/$game/play_race.py" "$out/$TITLE.adf" "$out/$game.hunks" "$out/main.lst" 2; done
+    fi
     if [ -n "$KEEP" ]; then cp "$out/$TITLE.adf" disk/; fi
 done

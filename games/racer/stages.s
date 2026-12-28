@@ -6,6 +6,8 @@
 ; across the line, and the picture on the horizon is changed while it is the same colour as the sky. The scenery starts again when all of it is there. If the disk
 ; is slow there is an empty road for longer, and nothing else happens.
 ;
+; Machines with memory to spare then load more of the scenery, and fast ones some large things as well: tiers_wanted. Those have patterns of their own, with everything in them.
+;
 ; In the middle of a stage the scenery changes too: a set has two patterns. That takes no loading.
 ;
 ; phase:	PHASE_TITLE	the camera goes along the first stage by itself, back to its start before the end of it
@@ -36,6 +38,30 @@ MSG_CHECKPOINT	equ	0				; frames of words.png
 MSG_LATE	equ	1
 MSG_FINISH	equ	2
 BACKDROP_BYTES	equ	64				; a line of a plane in a set. On the screen it is there twice
+
+; is there memory for more scenery, and is the machine fast enough for large things? Called at the start. Changes d0-d1
+find_spare_memory:
+	move.l	spare_chip,d0
+	addq.l	#7,d0
+	and.w	#$fff8,d0
+	move.l	d0,more_area
+	add.l	#MORE_SIZE,d0
+	move.l	d0,huge_area
+	moveq	#0,d1
+	move.l	spare_chip+4,d0
+	subq.l	#8,d0
+	cmp.l	#MORE_SIZE,d0
+	blt	.known
+	moveq	#1,d1
+	cmp.w	#FAST_MACHINE,machine_time
+	bge	.known
+	move.l	#UNPACK*4,unpack_now
+	cmp.l	#MORE_SIZE+HUGE_SIZE,d0
+	blt	.known
+	moveq	#2,d1
+.known:
+	move.w	d1,tiers_wanted
+	rts
 
 ; back to the start. d0.w = phase. Changes d0-d2/a0-a2
 stages_reset:
@@ -183,6 +209,10 @@ stages_update:
 	moveq	#PHASE_TITLE,d0
 	bsr	stages_reset
 .go_on:
+	tst.w	tiers_wanted
+	bpl	.memory_known
+	bsr	find_spare_memory
+.memory_known:
 	bsr	fork_update
 	bsr	find_road_x
 	bsr	split_update
@@ -236,7 +266,7 @@ load_sets:
 	move.w	next_place,d2			; (fork_update has just seen to that)
 .this_one:
 	cmp.w	set_loaded,d2
-	beq	.service
+	beq	.any_more
 	cmp.w	set_loading,d2
 	beq	.service
 	tst.w	fade_step			; the old one may still be needed for its picture
@@ -253,20 +283,51 @@ load_sets:
 	move.w	#-1,(a1)+
 	lea	OBJECT(a0),a0
 	dbra	d0,.hide
+	clr.w	tiers_loaded
+	clr.w	tier_loading
+	lea	set_places(pc),a1
+	lea	set_area,a2
+.load:
 	move.w	d2,d0
 	lsl.w	#4,d0
-	lea	set_places(pc),a1
 	add.w	d0,a1
 	move.l	a1,set_place
 	move.w	(a1),d0
 	move.w	sp_tracks(a1),d1
-	move.l	sp_to(a1),a0
+	move.l	a2,a0
+	add.l	sp_to(a1),a0
 	bsr	disk_load
-	move.l	sp_from(a1),a0
+	move.l	a2,loading_to
+	move.l	a2,a0
+	add.l	sp_from(a1),a0
 	move.l	sp_size(a1),d0
 	move.l	d0,set_left
-	lea	set_area,a1
+	move.l	a2,a1
 	bsr	unpack_start
+	bra	.service
+
+; the set for this place is there. Is there memory for more of its scenery, and is that there as well?
+.any_more:
+	tst.w	set_loading
+	bpl	.service
+	move.w	tiers_loaded,d0
+	cmp.w	tiers_wanted,d0
+	bge	.service
+	lea	more_places(pc),a1
+	move.l	more_area,a2
+	tst.w	d0
+	beq	.first_tier
+	lea	huge_places(pc),a1
+	move.l	huge_area,a2
+.first_tier:
+	move.w	d2,d1
+	lsl.w	#4,d1
+	tst.w	sp_tracks(a1,d1.w)
+	beq	.service			; not for this one
+	addq.w	#1,d0
+	move.w	d0,tier_loading
+	move.w	d2,set_loading
+	bra	.load
 .service:
 	bsr	disk_service
 	tst.w	set_loading
@@ -275,7 +336,7 @@ load_sets:
 	bne	.done
 	tst.l	set_left
 	beq	.unpacked
-	move.l	#UNPACK,d7
+	move.l	unpack_now,d7
 	bsr	unpack_some
 	move.l	d0,set_left
 .unpacked:
@@ -295,7 +356,7 @@ load_sets:
 .rest:
 	tst.l	set_left
 	bne	.done
-	lea	set_area,a0			; all there. The images' addresses are from the start of the set
+	move.l	loading_to,a0			; all there. The images' addresses are from the start of the set
 	move.l	a0,d1
 	move.w	set_entries(a0),d0
 	subq.w	#1,d0
@@ -307,7 +368,9 @@ load_sets:
 	dbra	d0,.address
 	move.w	set_loading,set_loaded
 	move.w	#-1,set_loading
-	bsr	pattern_start
+	move.w	tier_loading,tiers_loaded
+	beq	pattern_start
+	bra	pattern_again
 .done:
 	rts
 
@@ -315,13 +378,24 @@ load_sets:
 	rsreset
 sp_track	rs.w	1
 sp_tracks	rs.w	1
-sp_to		rs.l	1			; where it is loaded to: the end is the end of set_area
+sp_to		rs.l	1			; where it is loaded to, from the start of its memory: its end is the end of that
 sp_from		rs.l	1			; where it begins there. It is not a whole number of tracks
 sp_size		rs.l	1			; and how long it is unpacked
 set_places:
 	SET_PLACES
+more_places:
+	MORE_PLACES
+huge_places:
+	HUGE_PLACES
 set_place:	dc.l	set_places
 set_left:	dc.l	0				; bytes still to unpack
+loading_to:	dc.l	set_area
+tier_loading:	dc.w	0				; 0: a set, 1: more scenery for it, 2: large things
+tiers_loaded:	dc.w	0				; for set_loaded
+tiers_wanted:	dc.w	-1				; as much as this machine can take. -1: not looked yet
+more_area:	dc.l	0				; MORE_SIZE bytes of spare chip memory,
+huge_area:	dc.l	0				; and HUGE_SIZE
+unpack_now:	dc.l	UNPACK
 
 ; --- the colours
 
@@ -408,6 +482,8 @@ mix_colours:
 	dbra	d3,.line
 	lea	colours_mixed,a0
 	rts
+EXTRA		equ	64				; in patterns: a picture from the first of the two that are for more memory,
+HUGE		equ	128				; or from the second
 SKY_BEHIND	equ	(HORIZON-FLOOR_FIRST-BACKDROP_LINES)*2	; the sky's first line with the picture in it
 
 ; a0 = SCREEN_COLOURS. Changes a0
@@ -518,6 +594,13 @@ pattern_again:
 	lea	set_area,a2
 	tst.w	set_loaded
 	bmi	.none
+	tst.w	tiers_loaded			; the last that was loaded has everything in its patterns
+	beq	.its_own
+	move.l	more_area,a2
+	cmp.w	#1,tiers_loaded
+	beq	.its_own
+	move.l	huge_area,a2
+.its_own:
 	tst.b	second_half
 	beq	.first
 	add.l	set_pattern2(a2),a2
@@ -540,9 +623,19 @@ new_scenery:
 	move.w	(a2)+,d0
 	move.w	(a2)+,moves-hit_half(a1)
 	move.l	a2,pattern_at
+	lea	set_area,a2
+	cmp.w	#EXTRA,d0
+	blt	.of_the_set
+	sub.w	#EXTRA,d0
+	move.l	more_area,a2
+	cmp.w	#HUGE-EXTRA,d0
+	blt	.of_the_set
+	sub.w	#HUGE-EXTRA,d0
+	move.l	huge_area,a2
+.of_the_set:
 	mulu	#STEPS*LADDER_ENTRY,d0
-	add.l	set_area+set_ladders,d0
-	add.l	#set_area,d0
+	add.l	set_ladders(a2),d0
+	add.l	a2,d0
 	move.l	d0,ob_ladder(a0)
 	rts
 

@@ -89,10 +89,13 @@ def boot(adf, hunks, unit, chip, slow_end):
     adf = bytearray(adf); address = 0x400; at = struct.unpack_from('>L', adf, 0x408)[0]
     struct.pack_into('>L', adf, 0x600 + PARAMETERS + 8, STOP); mem.w16(STOP, 0x60fe)     # stop where the game would start
     drive = Drive(mem, bytes(adf), unit, unit)
+    if chip < 0x200000:                         # nothing there
+        mem.set_special_range_read_funcs(chip, (0x200000 - chip) >> 16, lambda a: 0xff, lambda a: 0xffff, lambda a: 0xffffffff); mem.set_special_range_write_funcs(chip, (0x200000 - chip) >> 16, *[lambda a, v: None] * 3)
     # a little of exec: OpenDevice, SuperState, the chip memory's size and the list of memory
     mem.w_block(EXEC - 0x1bc, bytes.fromhex('4ef9%08x' % CODE)); mem.w_block(EXEC - 0x96, bytes.fromhex('4e75'))
     mem.w_block(CODE, bytes.fromhex('2200e9890681%08x2341001870004e75' % UNITS))
-    mem.w32(EXEC + 0x3e, chip); chip_node, small, slow, tail = (EXEC + 0x200 + 0x40 * i for i in range(4))
+    mem.w32(EXEC + 0x3e, chip if unit else 0);            # (some Kickstarts do not say)
+    chip_node, small, slow, tail = (EXEC + 0x200 + 0x40 * i for i in range(4))
     nodes = [(small, 1, 0xd80000, 0xd90000)] + ([(slow, 1, 0xc00020, slow_end)] if slow_end else []) + [(chip_node, 3, 0x420, chip)]; mem.w32(EXEC + 0x142, small)
     for (node, kind, low, high), after in zip(nodes, [n[0] for n in nodes[1:]] + [tail]):
         mem.w32(node, after); mem.w16(node + 14, kind); mem.w32(node + 0x14, low); mem.w32(node + 0x18, high)
