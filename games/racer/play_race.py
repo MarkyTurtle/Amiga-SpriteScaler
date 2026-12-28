@@ -53,7 +53,7 @@ class Chips(Drive):
         g = self.regs; words, lines = v & 63 or 64, v >> 6 or 1024; to = g[0x54] << 16 | g[0x56]; mod = (g[0x66] + 32768 & 65535) - 32768; end = to + (lines - 1) * (words * 2 + mod) + words * 2; self.finish()
         name = 'a blit of %d x %d to $%x-$%x: ' % (words, lines, to, end)
         assert not self.running, name + 'another was running'
-        k = next((i for i, s in enumerate(screens) if s - SPARE <= to and end <= s + screen + SPARE), None)
+        k = max((i for i, s in enumerate(screens) if s - SPARE <= to and end <= s + screen + SPARE), key=lambda i: self.shown != coppers[i], default=None)          # (a line at the end of one could be the first of the next)
         assert k is not None and mod >= 0, name + 'outside the screens'
         assert self.shown != coppers[k], name + 'on the screen that is being shown'
         self.running = True; time = words * lines * (8 if g[0x40] & 0x0e00 else 4); self.busy = self.now + time
@@ -62,7 +62,7 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0; walls = strange = 0; looks = set()
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races:
@@ -87,6 +87,12 @@ try:
             mem.w16(label['fork_kinds'] + 2, 0xffff)                    # the second fork is a branch, to try both kinds
             if phase == 2 and get('stage') not in stages: stages.append(get('stage'))
             if phase == 2 and len(ended) % 2 and get('place') not in ways: ways.append(get('place'))
+            if phase == 2:                                              # the other colours come and go with what they are for
+                on, storm, look = get('tunnel_on'), mem.r8(label['storm_on']), get('look_shown'); looks.add((get('place'), 'tunnel' if on == 2 else 'storm' if storm else None, look)); strange = strange + 1 if look != get('look_wanted') else 0
+                assert strange < 150 and not (look and get('place') != get('set_loaded')), 'the wrong colours'
+                assert on != 2 or abs(get('camera_x')) <= 200 and get('weather') == 0, 'through the wall, or snow in the tunnel'
+                if len(ended) % 2 and on == 1 and mem.r32s(label['tunnel_z']) < 420 and get('speed') > 25 and not get('crash'): mem.w32(label['across'], 195 * 256); mem.w16(label['camera_x'], 195); walls = 1
+                if walls == 1 and on == 2 and mem.r32s(label['tunnel_z']) < 40: assert get('crash'), 'no crash into the wall beside the tunnel'; walls = 2
             if get('fork_on'): forks.add((get('stage'), get('fork_taken') or int(get('split_side') > 0)))
             elif not get('fork_ending'): assert get('centre_x') == 160, 'the view has not been put back'
             if phase == 0 and over: ended.append(('finished' if over > 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0
@@ -100,6 +106,7 @@ if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
     assert ways in ([0, 1, 7, 3, 2, 5, 6], [0, 1, 7, 3, 4, 5, 6]) and {(0, 1), (1, 0), (2, 1)} <= forks, 'not the way he meant to go: %s %s' % (ways, forks)
     most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
+    assert walls == 2 and {(1, 'storm', 1), (1, None, 0)} <= looks and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel or the storm is not right: %d %s' % (walls, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
 print('race on a%s machine: %s; %d seconds, stages %s, %d blits' % ({'plain': ' plain', 'expanded': 'n expanded', 'fast': ' fast'}[machine], ', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))

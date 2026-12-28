@@ -68,9 +68,10 @@ def pack(row, planes): return b''.join(np.packbits((row >> p) & 1 == 1).tobytes(
 
 def rgb(c): return np.array([c >> 8, c >> 4 & 15, c & 15], float)
 def word(v): r, g, b = np.clip(np.floor(np.asarray(v) + 0.5 + 1e-9), 0, 15).astype(int); return r << 8 | g << 4 | b
+HAZE_LINES = 22                                     # the road is lost in it at the horizon, and clear from this line on
 def fade(line, c, other):
     """Colours that alternate blend together with distance, then into the haze."""
-    contrast = np.clip((line - 12) / 24, 0, 1); haze = np.clip(1 - line / 22, 0, 1)
+    contrast = np.clip((line - 12) / 24, 0, 1); haze = np.clip(1 - line / HAZE_LINES, 0, 1)
     return word((((rgb(c) + rgb(other)) + (rgb(c) - rgb(other)) * contrast) / 2) * (1 - haze) + rgb(HAZE) * haze)
 
 GRASS, RED, WHITE = (0x4a2, 0x392), 0xc22, 0xeee

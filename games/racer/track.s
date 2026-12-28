@@ -159,11 +159,13 @@ track_1:
 	ROAD	7168,0,0
 	ROAD	4608,-6300,0
 	ROAD	3584,6000,0
+STORM_AT	equ	ROAD_LENGTH				; a sandstorm, over the next sections (storm.s)
 	ROAD	3840,0,0
 	ROAD	6400,3000,200
 	ROAD	3840,-1600,0
 	ROAD	6400,-2400,-120
 	ROAD	5120,0,350
+STORM_LENGTH	equ	ROAD_LENGTH-STORM_AT
 	ROAD	5120,2800,0
 	ROAD	10240,0,0
 	STAGE_END	STAGE_2
@@ -182,6 +184,11 @@ track_2:
 	ROAD	3072,0,560				; a hairpin just over the top
 	ROAD	5120,6400,300
 	ROAD	3840,-2000,0
+	ROAD	6656,0,0				; and a tunnel: flat from where its mouth can be seen to beyond its end
+TUNNEL_3_AT	equ	ROAD_LENGTH-128
+	ROAD	3584,1500,0
+	ROAD	5120,-1200,0
+TUNNEL_3_LENGTH	equ	ROAD_LENGTH-TUNNEL_3_AT
 	ROAD	5120,-3600,0
 	ROAD	5120,1600,300
 	ROAD	10240,0,0
@@ -212,7 +219,11 @@ track_4:
 	ROAD	2560,0,200
 	ROAD	5120,4400,0
 	ROAD	2560,-3200,0
-	ROAD	3840,0,0
+	ROAD	6656,0,0				; an underpass
+TUNNEL_5_AT	equ	ROAD_LENGTH-128
+	ROAD	3584,-2200,0
+	ROAD	4096,2200,0
+TUNNEL_5_LENGTH	equ	ROAD_LENGTH-TUNNEL_5_AT
 	ROAD	5120,-4400,0
 	ROAD	2560,3600,0
 	ROAD	2560,-3600,0
@@ -284,7 +295,7 @@ track_tail:
 track_starts:
 	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_tail
 
-; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 40, 40, 37, 42, 47 and 14, and Wales 44
+; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 40, 47, 37, 47, 47 and 14, and Wales 44
 STAGE_TIME	macro
 	dc.l	\1
 	dc.w	(\2)*50
@@ -292,9 +303,9 @@ STAGE_TIME	macro
 stage_table:
 	STAGE_TIME	STAGE_1,51
 	STAGE_TIME	STAGE_2,45
-	STAGE_TIME	STAGE_3,45
+	STAGE_TIME	STAGE_3,52
 	STAGE_TIME	STAGE_4,39
-	STAGE_TIME	STAGE_5,45
+	STAGE_TIME	STAGE_5,50
 	STAGE_TIME	STAGE_6,48
 	STAGE_TIME	STAGE_7,15
 	STAGE_TIME	STAGE_8,49

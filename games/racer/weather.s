@@ -1,4 +1,4 @@
-; weather.s - rain and snow, in the hardware sprites that show the bike
+; weather.s - rain, snow and sand, in the hardware sprites that show the bike
 ;
 ; They have nothing to do between the panel at the top and the top of the bike. A sprite can be used again below the last line of its picture: its data goes on with
 ; the place of the next one. So each of the six has a chain of WEATHER_DROPS small pictures and then the bike. Two sprites together have the bike's fifteen colours,
@@ -8,11 +8,14 @@
 ; What falls keeps its column all the way down. Rows are ROW_SPACE apart, and every one that leaves at the bottom is replaced at the top.
 ; Only the places are worked out each time; the pictures stay. The bike's is copied when it changes.
 ;
+; Sand is blown across as well: every column moves to the left, and comes back at the right.
+;
 ; Rain also makes the road wet: DRAG_WET.
 
 WEATHER_NONE	equ	0				; in weather_kinds
 WEATHER_SNOW	equ	2
 WEATHER_RAIN	equ	4
+WEATHER_SAND	equ	6				; while there is a storm: storm.s
 WEATHER_DROPS	equ	9
 DROP_LINES	equ	10
 DROP		equ	4+DROP_LINES*4			; two words that say where, then the picture
@@ -33,10 +36,22 @@ weather_update:
 	cmp.w	set_loaded,d1			; only while the set is there, as the chains are in its memory
 	bne	.is
 	tst.w	fade_step
-	bne	.is
+	beq	.shown
+	tst.b	fade_look
+	beq	.is
+.shown:
 	add.w	d1,d1
 	lea	weather_kinds(pc),a0
 	move.w	(a0,d1.w),d0
+	tst.b	storm_on
+	beq	.no_storm
+	moveq	#WEATHER_SAND,d0
+.no_storm:
+	tst.w	look_shown			; not in a tunnel
+	beq	.is
+	cmp.w	#WEATHER_SAND,d0
+	beq	.is
+	moveq	#0,d0
 .is:
 	cmp.w	weather(pc),d0
 	beq	.same
@@ -60,6 +75,19 @@ weather_update:
 	sub.w	#ROW_SPACE*WEATHER_COLUMNS*4,d0
 .in_table:
 	move.w	d0,fallen
+	cmp.w	#WEATHER_SAND,weather
+	bne	.done
+	move.w	gust,d0				; faster in a gust
+	lsr.w	#7,d0
+	addq.w	#7,d0
+	mulu	ticks,d0
+	add.w	blown(pc),d0
+	cmp.w	#BLOWN_WIDE,d0
+	blt	.not_round
+	sub.w	#BLOWN_WIDE,d0
+.not_round:
+	move.w	d0,blown
+	bsr	dusty
 .done:
 	rts
 
@@ -67,6 +95,9 @@ weather_update:
 make_drops:
 	lea	snow_picture(pc),a1
 	cmp.w	#WEATHER_SNOW,d0
+	beq	.snow
+	lea	sand_picture(pc),a1
+	cmp.w	#WEATHER_SAND,d0
 	beq	.snow
 	lea	rain_picture(pc),a1
 .snow:
@@ -198,6 +229,10 @@ weather_player:
 	and.w	#(WEATHER_COLUMNS-1)*2,d6	; d6 = where the first row's columns are
 	move.w	d7,d5
 	lsr.w	#2,d5				; d5 = how far it has gone to the left, for the slant
+	cmp.w	#WEATHER_SAND,weather
+	bne	.slant
+	add.w	blown(pc),d5
+.slant:
 	add.w	#WEATHER_TOP+$2c,d7
 	lsl.w	#8,d7				; d7 = its line, in the high byte
 	lea	weather_columns(pc),a3
@@ -212,6 +247,9 @@ weather_player:
 	addq.w	#2,d6
 	and.w	#(WEATHER_COLUMNS-1)*2,d6
 	sub.w	d5,d1
+	cmp.w	#$4b,d1
+	bge.s	*+6
+	add.w	#BLOWN_WIDE,d1
 	move.w	d3,d2
 	lsr.w	#1,d1
 	bcc.s	*+4
@@ -246,10 +284,32 @@ weather_player:
 	dbra	d2,.start
 	rts
 
+; the bike and the rider a little nearer to the colour of the sand. Changes d0-d2/d7/a0-a1
+dusty:
+	move.l	player_colours,a0
+	lea	dusty_colours(pc),a1
+	cmp.l	a0,a1
+	beq	.done
+	move.l	a1,player_colours
+	move.l	#$0eee0eee,d7
+	moveq	#8-1,d0
+.pair:
+	move.l	#$0c960c96,d1
+	MIDDLE_OF	(a0),d1
+	MIDDLE_OF	(a0),d1
+	addq.l	#4,a0
+	move.l	d1,(a1)+
+	dbra	d0,.pair
+.done:
+	rts
+dusty_colours:	ds.w	16
+
 weather_kinds:	dc.w	0,0,WEATHER_SNOW,0,0,0,0,WEATHER_RAIN	; for each place
-fall_speeds:	dc.w	0,1,11				; lines a fiftieth. Not a whole number of rows, or it would seem to stand still
+fall_speeds:	dc.w	0,1,11,2				; lines a fiftieth. Not a whole number of rows, or it would seem to stand still
 weather:	dc.w	0
 fallen:		dc.w	0
+BLOWN_WIDE	equ	356				; as weather_columns
+blown:		dc.w	0				; how far to the left
 drag_now:	dc.w	DRAG*256
 bikes_shown:	dc.l	-1,-1,-1			; whose picture is in each buffer's chains
 ; each line: planes 1 and 2 for the first sprite of a pair, 3 and 4 for the second. Rain is colours 10 and 11, snow 12 and 11
@@ -281,6 +341,17 @@ snow_picture:
 	FLAKE	0,%0000000000000000
 	FLAKE	0,%0000000000000110
 	FLAKE	0,%0000000000000110
+sand_picture:						; colours 11 and 10
+	DROPLET	0,%0000000001100000
+	DROPLET	%0000000111111110,%0000000000011110
+	DROPLET	0,0
+	DROPLET	%0111111000000000,%0000011000000000
+	DROPLET	0,%0000000000000010
+	DROPLET	%0000111111111111,%0000000011111111
+	DROPLET	0,0
+	DROPLET	0,%0010000000000000
+	DROPLET	%1111111100000000,%0000111100000000
+	DROPLET	%0000000000011111,0
 WEATHER_COLUMNS	equ	64				; a power of 2
 weather_columns:						; $70 is the first that can be seen. Some are to the right of the screen, as they go to the left
 COLUMN	set	177

@@ -289,6 +289,7 @@ def flag():
     wave_ = lambda p: np.maximum(np.abs(p[:, 2] - 1.2 * np.sin(p[:, 0] * 0.22)) - 0.8, np.maximum(np.abs(p[:, 0] - 1) - 20, np.abs(p[:, 1] - 64 - 1.4 * np.sin(p[:, 0] * 0.22)) - 12)) * 0.7
     return [Part(rod((-20, -4, 0), (-20, 80, 0), 1.3), 'c8c8d0', 0.3), Part(ball((-20, 81, 0), 2.2), 'c8c8d0', 0.4), Part(wave_, 'ffffff', tag=cloth)]
 def traffic_cone(): return [Part(cone((0, 1, 0), (0, 24, 0), 7.5, 1.6), 'f05030', tag=lambda p: np.where((p[:, 1] > 9) & (p[:, 1] < 15), 4, 7)), Part(box((0, 0.4, 0), (10, 1.5, 8), 0.6), '303038', tag=1)]
+def drift(): return [Part(rough(blend(4, ball((-6, -7, 0), (28, 17, 12)), ball((14, -8, -3), (20, 14, 10))), 0.7, 5), 'e8cc90', 0.02, tag=lambda p: np.where(np.sin(p[:, 1] * 1.5 + p[:, 0] * 0.22) > 0.62, 3, 4))]
 def roadblock():
     stripes = lambda p: np.where(np.floor((p[:, 0] + p[:, 1] * 0.8 + 80) / 8) % 2 == 0, 7, 4)
     f = [Part(box((0, y, 0), (29, 4.6, 1.4), 0.4), 'ffffff', tag=stripes) for y in (13, 28)]
@@ -297,6 +298,7 @@ def roadblock():
 #        name: (stage, figure, width, height, scale)
 SCENERY = {
     'cactus': ('desert', cactus, 48, 72, 0.98), 'mesa': ('desert', spire, 64, 92, 0.98), 'sandstone': ('desert', lambda: boulder(5, 'b88860', 'dcb890'), 64, 40, 0.98), 'skull': ('desert', skull, 32, 26, 0.95),
+    'drift': ('desert', drift, 80, 24, 0.98),
     'pine': ('snow', pine, 64, 96, 0.98), 'icerock': ('snow', lambda: boulder(8, '7890b0', 'f4faff'), 64, 40, 0.98), 'cabin': ('snow', cabin, 64, 62, 0.98), 'snowman': ('snow', snowman, 32, 48, 0.94),
     'block': ('city', block, 64, 112, 0.98), 'lamp': ('city', lamp, 48, 84, 0.98), 'neon': ('city', neon, 48, 60, 0.98),
     'deadtree': ('volcano', dead_tree, 64, 78, 0.98), 'obsidian': ('volcano', lambda: spire(True), 64, 92, 0.98), 'lavarock': ('volcano', lava, 64, 40, 0.98), 'vent': ('volcano', vent, 48, 50, 0.98),

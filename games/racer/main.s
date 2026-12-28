@@ -24,6 +24,7 @@ START_SPEED	equ	20				; of the camera, before there is a race
 MUSIC		equ	1
 WEATHER		equ	1				; weather.s
 SECOND_ROAD	equ	1				; fork.s
+EXTRA_CLEARS	equ	26				; tunnel.s
 
 	include	"engine.s"
 
@@ -211,13 +212,16 @@ game_update:
 	ext.l	d0
 	sub.l	d0,d2
 .no_drag:
-	cmp.l	#MAX_X*256,d2
+	add.l	side_wind,d2
+	move.l	max_across,d0
+	cmp.l	d0,d2
 	ble.s	.not_right
-	move.l	#MAX_X*256,d2
+	move.l	d0,d2
 .not_right:
-	cmp.l	#-MAX_X*256,d2
+	neg.l	d0
+	cmp.l	d0,d2
 	bge.s	.moved
-	move.l	#-MAX_X*256,d2
+	move.l	d0,d2
 .moved:
 	dbra	d5,.move
 	move.l	d2,across
@@ -338,6 +342,8 @@ throttle:	dc.b	0				; is it open?
 skids:		dc.b	0				; the back tyre: see smoke.s
 	even
 across:	dc.l	0				; camera_x, in 1/256
+max_across:	dc.l	MAX_X*256			; how far it can go to each side
+side_wind:	dc.l	0				; added to it every fiftieth
 rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,player_palette_brake_roll
 
 	include	"track.s"
@@ -349,6 +355,8 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 	include	"fork.s"
 	include	"weather.s"
 	include	"works.s"
+	include	"tunnel.s"
+	include	"storm.s"
 	include	"ceremony.s"
 	include	"sound.s"
 

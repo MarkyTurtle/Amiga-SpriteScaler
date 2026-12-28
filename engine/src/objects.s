@@ -89,9 +89,11 @@ draw_objects:
 	move.l	(a5)+,a1
 	move.l	ob_ladder(a1),d1
 	beq	.nothing
+	move.w	ob_z(a1),d2
+	cmp.w	view_far,d2
+	bgt	.nothing
 	move.w	d0,-(sp)
 	move.l	d1,a0
-	move.w	ob_z(a1),d2
 	sub.w	#Z_GONE,d2
 	lsr.w	#Z_SHIFT,d2
 	add.w	d2,d2

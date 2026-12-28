@@ -218,6 +218,12 @@ stages_update:
 	bsr	split_update
 	movem.w	(sp),d4-d5
 	bsr	works_update
+	clr.w	look_wanted			; tunnel.s and storm.s change these, if there is one
+	move.w	#Z_FAR,view_far
+	move.l	#MAX_X*256,max_across
+	sf	no_scenery
+	bsr	tunnel_update
+	bsr	storm_update
 	bsr	load_sets
 	bsr	change_colours
 	bsr	weather_update
@@ -271,6 +277,12 @@ load_sets:
 	beq	.service
 	tst.w	fade_step			; the old one may still be needed for its picture
 	bne	.service
+	tst.w	look_shown			; and the set's other colours are about to go
+	beq	.main_look
+	clr.w	look_shown
+	lea	colours_new,a0
+	bsr	use_colours
+.main_look:
 	move.w	d2,set_loading
 	move.w	#-1,set_loaded
 	sf	colours_here
@@ -430,12 +442,12 @@ MIDDLE_OF	macro
 	add.l	d2,\2
 	endm
 
-; what is on the way from the old colours to the new ones: a quarter, half, or three quarters. in: d0.w = 1 to 3. out: a0 = colours_mixed. Changes d0-d7/a0-a4
+; what is on the way from the colours at fade_from to those at fade_to: a quarter, half, or three quarters. in: d0.w = 1 to 3. out: a0 = colours_mixed. Changes d0-d7/a0-a4
 mix_colours:
 	move.l	#$0eee0eee,d7
 	move.w	d0,d4
-	lea	colours_old,a0
-	lea	colours_new,a1
+	move.l	fade_from,a0
+	move.l	fade_to,a1
 	lea	colours_mixed,a2
 	move.w	#SCREEN_COLOURS/4-1,d3
 .colours:
@@ -453,6 +465,8 @@ mix_colours:
 .mixed:
 	move.l	d1,(a2)+
 	dbra	d3,.colours
+	tst.b	fade_look			; (the same picture in both)
+	bne	.same_picture
 ; but the picture on the horizon disappears into the sky, and the new one comes out of it, so that it can be changed in between
 	lea	colours_mixed+sc_backdrop,a2
 	lea	colours_old+sc_backdrop,a3
@@ -480,6 +494,7 @@ mix_colours:
 	move.w	d0,(a2)+
 	dbra	d6,.colour
 	dbra	d3,.line
+.same_picture:
 	lea	colours_mixed,a0
 	rts
 EXTRA		equ	64				; in patterns: a picture from the first of the two that are for more memory,
@@ -523,7 +538,8 @@ change_colours:
 	cmp.w	colours_of,d0
 	bne	.done
 	cmp.w	colours_shown,d0
-	beq	.done
+	beq	.look
+	clr.w	look_shown
 	tst.w	d0
 	bne	.start
 	lea	colours_new,a0			; back to the first: at once
@@ -531,16 +547,46 @@ change_colours:
 	clr.w	colours_shown
 	move.w	#BACKDROP_LINES,picture_left
 	bra	.picture
+
+; a set can have other colours as well, for a part of its stage: from the ones to the others, or back, at once or slowly
+.look:
+	cmp.w	set_loaded,d0
+	bne	.done
+	move.w	look_wanted,d1
+	cmp.w	look_shown,d1
+	beq	.done
+	lea	set_area,a1
+	tst.l	set_look(a1)
+	beq	.done
+	add.l	set_look(a1),a1
+	lea	colours_new,a0
+	move.w	d1,look_shown
+	bne	.there
+	exg	a0,a1
+.there:
+	move.l	a0,fade_from
+	move.l	a1,fade_to
+	move.l	a1,a0
+	move.w	look_time,fade_time
+	beq	use_colours
+	st	fade_look
+	bra	.first_step
+
 .start:
+	move.l	#colours_old,fade_from
+	move.l	#colours_new,fade_to
+	move.w	#FADE_TIME,fade_time
+	sf	fade_look
+.first_step:
 	clr.w	fade_wait
 	moveq	#1,d0
 	move.w	d0,fade_step
 .fading:
 	sub.w	d5,fade_wait
 	bgt	.done
-	move.w	#FADE_TIME,fade_wait
+	move.w	fade_time,fade_wait
 	move.w	d0,-(sp)
-	lea	colours_new,a0
+	move.l	fade_to,a0
 	cmp.w	#FADE_STEPS,d0
 	beq	.the_last
 	bsr	mix_colours
@@ -553,6 +599,8 @@ change_colours:
 	move.w	place,colours_shown
 .not_last:
 	move.w	d0,fade_step
+	tst.b	fade_look
+	bne	.same_picture
 	cmp.w	#FADE_STEPS/2+1,d0
 	bne	.same_picture
 	move.w	#BACKDROP_LINES,picture_left	; now it does not show
@@ -670,6 +718,10 @@ place_scenery:
 	blt	.known
 	moveq	#1,d3
 .known:
+	tst.b	no_scenery
+	beq	.outside
+	moveq	#0,d3
+.outside:
 	lea	objects,a0
 	lea	hit_half,a1
 	moveq	#SCENERY-1,d2
@@ -734,6 +786,14 @@ colours_shown:	dc.w	0				; the engine starts with those of the first stage
 fade_step:	dc.w	0				; the next, or 0
 fade_wait:	dc.w	0
 picture_left:	dc.w	0
+fade_from:	dc.l	colours_old
+fade_to:	dc.l	colours_new
+fade_time:	dc.w	0				; fiftieths for each step
+look_wanted:	dc.w	0				; 1: the set's other colours, set_look
+look_shown:	dc.w	0				; what there is, or is on the way
+look_time:	dc.w	0				; how slowly to change to what is wanted. 0: at once
+fade_look:	dc.b	0
+no_scenery:	dc.b	0				; nothing new beside the road for now
 colours_here:	dc.b	0
 colours_ours:	dc.b	0
 second_half:	dc.b	0

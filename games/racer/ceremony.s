@@ -213,6 +213,9 @@ place_signs:
 	neg.l	d6				; d6 = how far to the start of the section
 	moveq	#LINE_OBJECTS,d7		; d7 = objects left
 	bsr	place_fork_sign
+	bsr	place_drifts
+	tst.w	d7
+	ble	.done
 	tst.b	works_on
 	bne	place_works
 .section:

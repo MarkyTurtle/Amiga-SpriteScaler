@@ -873,7 +873,7 @@ KERB_PART	macro
 ; the second road, before anything else is drawn. in: a1 = screen buffer, a4 = its clear list. The blitter must have finished. out: a4 moved on. Changes d0-d7/a0/a2-a3/a5
 draw_second_road:
 	tst.w	fork_on
-	beq	.none
+	beq	draw_tunnel			; (never both)
 	movem.l	a1/a4/a6,-(sp)
 	lea	first_masks(pc),a4
 	move.w	#SCREEN_WORDS,least_word

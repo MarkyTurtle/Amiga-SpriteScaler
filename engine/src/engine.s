@@ -128,6 +128,7 @@ hill:		dc.w	0
 pan:		dc.w	0
 centre_x:	dc.w	SCREEN_W/2		; screen column of what is straight ahead
 distance:	dc.w	0			; travelled since the last update
+view_far:	dc.w	Z_FAR			; objects further away than this are not drawn: fog, or something in the way
 floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants another for them
 
 	include	"display.s"
@@ -158,10 +159,13 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	include	"music.i"
 	endc
 
+	ifnd	EXTRA_CLEARS
+EXTRA_CLEARS	equ	0				; how many more rectangles a game draws by itself
+	endc
 	section	lists,bss
-clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2)
-clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2)
-clear_list_c:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2)
+clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2+EXTRA_CLEARS)
+clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2+EXTRA_CLEARS)
+clear_list_c:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2+EXTRA_CLEARS)
 draw_order:	ds.l	OBJECTS
 object_starts:	ds.w	OBJECTS
 floor_seen:	ds.l	FLOOR_ROWS*2

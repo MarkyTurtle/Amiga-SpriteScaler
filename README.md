@@ -26,6 +26,15 @@ Wales, where it rains, the road is wet and a lane is closed; and snow showers in
 
 ![Wales](docs/wales.png)
 
+A tunnel through a mountain in the snow, and an underpass in the city. The front playfield is a mask over the road, all rectangles filled by the blitter
+(`games/racer/tunnel.s`):
+
+![Tunnel](docs/tunnel.png)
+
+And a sandstorm that builds and clears partway through the desert, with side wind and drifts on the road (`games/racer/storm.s`):
+
+![Storm](docs/storm.png)
+
 Machines with more memory show more. With 512K of expansion memory there are two more kinds of things beside the road in each stage. A fast machine with plenty of chip memory,
 such as an A1200, has a landmark in each as well:
 

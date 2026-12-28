@@ -21,17 +21,20 @@ Kept up to date as the project goes on.
       London at night, the Australian outback
 - [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
 - [ ] Spray from the wheels in the rain
+- [x] Weather that changes within a stage: a sandstorm in the desert, with side wind and drifts on the road. A stage can have a second set of colours, changed to slowly or at once
 - [ ] Weather to suit each place. It could come and go within a stage, not only between them:
-      - desert: sand dunes on the horizon and beside the road, and a sandstorm: sand blown across in the sprites, a thick tan haze, side wind, and drifts on the road that slow the bike
       - snow: a blizzard, with a short view and ice on the road
       - twilight: fog banks, and lightning
       - city: rain at night, with the lights reflected in the road
       - beach: a sea wind with palm leaves in it, or a tropical downpour
       - meadows: a summer shower, then a rainbow; autumn leaves
-- [ ] Fog (a shorter haze, and nothing drawn beyond it), lightning (a flash of colours)
+- [ ] Fog (the storm's colours and `view_far` would do for it), lightning (a flash of colours)
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
-- [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic, side wind. Rivals have to avoid them too
-- [ ] Bridges over water and causeways, with a barrier in place of grass; tunnels
+- [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
+- [ ] Bridges over water and causeways, with a barrier in place of grass
+- [x] Tunnels: through a mountain in the snow, and under the city. Riding into the wall beside the mouth is a crash
+- [ ] Coming up to a tunnel runs at about 25 frames a second for a second and a half on an A500
+- [ ] An echo in the tunnels: the engine's sound again, a little later
 
 ## Engine
 
