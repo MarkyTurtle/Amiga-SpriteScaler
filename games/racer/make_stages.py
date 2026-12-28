@@ -20,7 +20,7 @@ TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632, 30         # SET_SIZE: the memor
 RESIZE = {'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
 SKY_COLOURS = 112                                # more than there can ever be lines of sky from FLOOR_FIRST
 FADE = 4
-WEATHER = {'snow', 'wales', 'desert'}                      # these leave WEATHER_SIZE at the end of the memory for a set, for weather.s
+WEATHER = {'snow', 'wales', 'desert', 'twilight'}                      # these leave WEATHER_SIZE at the end of the memory for a set, for weather.s
 WEATHER_SIZE = 12800
 
 #       half the width of what can be hit, and the column of the image that stands at its place, if not the middle
@@ -54,7 +54,7 @@ STAGES = [
     dict(palette='snow', backdrop='peaks', look=dict(palette=['112', '434', '876', 'fec', '842', 'fd6', 'd43'], haze=0x112, sky=[(41, 0x545), (60, 0x434), (84, 0x223), (100, 0x112)], top=(0x434, 0x545, 0x545), grass=(0x434, 0x323), kerb=(0x742, 0xba8), tarmac=(0x555, 0x444), lane=0xdb5, hide=1, reach=42), haze=0xdef, sky=[(41, 0x69c), (60, 0x8bd), (80, 0xace), (100, 0xdef)], top=(0x359, 0x46a, 0x58b), grass=(0xeff, 0xcde), kerb=(0x24a, 0xeef), tarmac=(0x99a, 0x778), lane=None,
          scenery=[('pine', -240), ('pine', 250), ('icerock', -300), ('pine', 380), ('cabin', -280), ('pine', -430), ('snowman', 232), ('pine', 300), ('pine', -240), ('icerock', 260), ('pine', -560), ('cabin', 420)],
          scenery2=[('penguins', -245), ('icerock', 300), ('igloo', 270), ('penguins', 250), ('pine', -400), ('snowman', -235), ('igloo', -300), ('penguins', 330), ('icerock', -260), ('snowman', 240), ('penguins', -480)]),
-    dict(palette='twilight', backdrop='dusk', haze=0xa58, sky=[(41, 0x213), (60, 0x427), (80, 0x739), (100, 0xa58)], top=(0x102, 0x113, 0x213), grass=(0x243, 0x132), kerb=(0xe62, 0xcad), tarmac=(0x447, 0x335), lane=0xfc4,
+    dict(palette='twilight', backdrop='dusk', look=dict(palette=['436', '657', '87a', 'cbd', '465', 'da7', 'c65'], haze=0x98b, sky=[(41, 0x436), (66, 0x657), (100, 0x98b)], top=(0x325, 0x335, 0x436), grass=(0x576, 0x465), kerb=(0xb76, 0xbad), tarmac=(0x658, 0x547), lane=0xca8, hide=0.85, reach=50), haze=0xa58, sky=[(41, 0x213), (60, 0x427), (80, 0x739), (100, 0xa58)], top=(0x102, 0x113, 0x213), grass=(0x243, 0x132), kerb=(0xe62, 0xcad), tarmac=(0x447, 0x335), lane=0xfc4,
          scenery=[('baretree', -240), ('tombs', 260), ('pumpkin', -245), ('baretree', 300), ('tombs', -300), ('baretree', 240), ('ghost', -240), ('tombs', 420), ('baretree', -380), ('pumpkin', 245)],
          scenery2=[('haunted', -290), ('pumpkin', 240), ('ghost', 260), ('pumpkin', -240), ('baretree', 330), ('ghost', -250), ('haunted', 300), ('baretree', -260), ('pumpkin', 250), ('ghost', -420)]),
     dict(palette='city', backdrop='skyline', look=dict(palette=['112', '436', '86a', 'ddf', '26a', 'fd5', 'e35'], haze=0x102, sky=[(41, 0x437), (60, 0x326), (84, 0x214), (100, 0x102)], top=(0x326, 0x437, 0x437), grass=(0x326, 0x215), kerb=(0xe39, 0xccd), tarmac=(0x446, 0x335), lane=0x4ce, hide=1, reach=42), haze=0x436, sky=[(41, 0x013), (64, 0x114), (84, 0x225), (100, 0x436)], top=(0x001, 0x002, 0x012), grass=(0x224, 0x113), kerb=(0xe39, 0xccd), tarmac=(0x446, 0x334), lane=0xccd,

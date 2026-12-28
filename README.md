@@ -35,6 +35,10 @@ And a sandstorm that builds and clears partway through the desert, with side win
 
 ![Storm](docs/storm.png)
 
+The twilight stage has a fog bank, and then a thunderstorm (`games/racer/fog.s`). It flashes twice for each strike of lightning, with seconds between them:
+
+![Twilight](docs/twilight.png)
+
 Machines with more memory show more. With 512K of expansion memory there are two more kinds of things beside the road in each stage. A fast machine with plenty of chip memory,
 such as an A1200, has a landmark in each as well:
 

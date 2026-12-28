@@ -24,11 +24,12 @@ Kept up to date as the project goes on.
 - [x] Weather that changes within a stage: a sandstorm in the desert, with side wind and drifts on the road. A stage can have a second set of colours, changed to slowly or at once
 - [ ] Weather to suit each place. It could come and go within a stage, not only between them:
       - snow: a blizzard, with a short view and ice on the road
-      - twilight: fog banks, and lightning
       - city: rain at night, with the lights reflected in the road
       - beach: a sea wind with palm leaves in it, or a tropical downpour
       - meadows: a summer shower, then a rainbow; autumn leaves
-- [ ] Fog (the storm's colours and `view_far` would do for it), lightning (a flash of colours)
+- [x] Fog, and a thunderstorm with rain, lightning and thunder, in the twilight stage
+- [ ] A setting that turns the lightning's flashes off
+- [ ] The twilight stage misses about 110 updates on an A500, 70 more than before the storm, most of them probably in the flashes
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
 - [ ] Bridges over water and causeways, with a barrier in place of grass
@@ -38,6 +39,7 @@ Kept up to date as the project goes on.
 
 ## Engine
 
+- [x] Hill tables in half the memory: 8K more for games on a 512K A500. The racer has about 11K left
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper

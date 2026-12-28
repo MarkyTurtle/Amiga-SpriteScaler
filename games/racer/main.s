@@ -357,6 +357,7 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 	include	"works.s"
 	include	"tunnel.s"
 	include	"storm.s"
+	include	"fog.s"
 	include	"ceremony.s"
 	include	"sound.s"
 

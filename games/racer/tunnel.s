@@ -118,7 +118,7 @@ tunnel_update:
 ; before the objects, in place of a second road. in: a1 = screen buffer, a4 = its clear list. The blitter must have finished. out: a4 moved on. Changes d0-d7/a0/a2-a3/a5
 draw_tunnel:
 	move.w	tunnel_on(pc),d0
-	beq	.nothing
+	beq	draw_bolt			; (never in the same place)
 	subq.w	#1,d0
 	bne	.inside
 

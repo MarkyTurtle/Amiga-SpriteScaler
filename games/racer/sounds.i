@@ -38,6 +38,11 @@ fx_late:	dc.w	4
 fx_go:	dc.w	5
 	dc.w	0,212,60,260,45,0
 	dc.w	-1
+fx_thunder:	dc.w	3
+	dc.w	24,380,58,900,7,40
+	dc.w	24,640,52,200,34,9
+	dc.w	24,860,46,170,55,3
+	dc.w	-1
 fx_boom:	dc.w	2
 	dc.w	24,700,50,420,30,14
 	dc.w	-1

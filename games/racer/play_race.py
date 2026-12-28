@@ -62,7 +62,7 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0; walls = strange = 0; looks = set()
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0; walls = strange = 0; looks = set(); flashes = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races:
@@ -89,6 +89,7 @@ try:
             if phase == 2 and len(ended) % 2 and get('place') not in ways: ways.append(get('place'))
             if phase == 2:                                              # the other colours come and go with what they are for
                 on, storm, look = get('tunnel_on'), mem.r8(label['storm_on']), get('look_shown'); looks.add((get('place'), 'tunnel' if on == 2 else 'storm' if storm else None, look)); strange = strange + 1 if look != get('look_wanted') else 0
+                flashes += mem.r8(label['flash_on']) > 0; assert not mem.r8(label['flash_on']) or get('place') == 3, 'lightning somewhere else'
                 assert strange < 150 and not (look and get('place') != get('set_loaded')), 'the wrong colours'
                 assert on != 2 or abs(get('camera_x')) <= 200 and get('weather') == 0, 'through the wall, or snow in the tunnel'
                 if len(ended) % 2 and on == 1 and mem.r32s(label['tunnel_z']) < 420 and get('speed') > 25 and not get('crash'): mem.w32(label['across'], 195 * 256); mem.w16(label['camera_x'], 195); walls = 1
@@ -104,9 +105,11 @@ except (AssertionError, Exception) as e:
     print('after %.1f seconds, stage %d, at %s' % (frames / 50, get('stage') + 1, at(cpu.r_pc())), {n: get(n) for n in ('camera_x', 'speed', 'bend', 'hill', 'phase', 'crash')}); raise
 if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
-    assert ways in ([0, 1, 7, 3, 2, 5, 6], [0, 1, 7, 3, 4, 5, 6]) and {(0, 1), (1, 0), (2, 1)} <= forks, 'not the way he meant to go: %s %s' % (ways, forks)
+    assert ways[0] == 0 and ways[-2:] == [5, 6] and len(set(ways)) == len(ways) == 7 and any(t == 1 for _, t in forks) and any(t == 0 for _, t in forks), 'not a way through the race, or never the second road: %s %s' % (ways, forks)          # (a rival can push him onto the other road)
     most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
-    assert walls == 2 and {(1, 'storm', 1), (1, None, 0)} <= looks and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel or the storm is not right: %d %s' % (walls, looks)
+    if {2, 4} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
+    if 1 in ways: assert {(1, 'storm', 1), (1, None, 0)} <= looks, 'no sandstorm: %s' % looks
+    if 3 in ways: assert {(3, None, 1), (3, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
 print('race on a%s machine: %s; %d seconds, stages %s, %d blits' % ({'plain': ' plain', 'expanded': 'n expanded', 'fast': ' fast'}[machine], ', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))

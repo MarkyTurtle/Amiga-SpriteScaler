@@ -218,12 +218,13 @@ stages_update:
 	bsr	split_update
 	movem.w	(sp),d4-d5
 	bsr	works_update
-	clr.w	look_wanted			; tunnel.s and storm.s change these, if there is one
+	clr.w	look_wanted			; tunnel.s, storm.s and fog.s change these, if there is one
 	move.w	#Z_FAR,view_far
 	move.l	#MAX_X*256,max_across
 	sf	no_scenery
 	bsr	tunnel_update
 	bsr	storm_update
+	bsr	fog_update
 	bsr	load_sets
 	bsr	change_colours
 	bsr	weather_update

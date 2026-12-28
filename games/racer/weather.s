@@ -43,6 +43,10 @@ weather_update:
 	add.w	d1,d1
 	lea	weather_kinds(pc),a0
 	move.w	(a0,d1.w),d0
+	tst.b	rain_on				; (fog.s)
+	beq	.no_rain
+	moveq	#WEATHER_RAIN,d0
+.no_rain:
 	tst.b	storm_on
 	beq	.no_storm
 	moveq	#WEATHER_SAND,d0

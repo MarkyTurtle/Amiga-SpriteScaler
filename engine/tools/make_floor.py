@@ -140,15 +140,16 @@ def main(build, backdrop, *names):
     strip = b''.join(pack(row, 2) for row in picture) + bytes(512)
     out = ['; made by engine/tools/make_floor.py: do not edit', '',
            'FLOOR_BAND_BIT\tequ\t%d' % int(np.log2(BAND)), 'COLUMN_MIN\tequ\t%d' % COLUMN_MIN,
-           'FLOOR_MAP\tequ\t%d\t\t; lines in a map' % (MAP - MAP_FIRST), 'MAP_FIRST\tequ\t%d\t\t; the first of them' % MAP_FIRST, '',
+           'FLOOR_MAP\tequ\t%d\t\t; lines in a map' % (MAP - MAP_FIRST + -(MAP - MAP_FIRST) % 10), 'MAP_FIRST\tequ\t%d\t\t; the first of them' % MAP_FIRST, '',
            'floor_columns:'] + ['\tdc.w\t%d,%d' % column(x) for x in range(COLUMN_MIN, COLUMN_MAX + 1)]
-    brows = []; out += ['', 'floor_maps:\t\t; row * 8, from %d lines above the horizon' % MAP_ABOVE]
+    pad = -(MAP - MAP_FIRST) % 10              # floor.s unpacks ten lines at a time
+    brows = []; out += ['', 'floor_maps:\t\t; rows, from %d lines above the horizon' % MAP_ABOVE]
     for hill in range(HILL_MIN, HILL_MAX + 1, HILL_STEP):
         m = hill_map(hill); first = m.index(next(r for r in m if r is not None))
         assert None not in m[first:]
         brows.append('\tdc.w\t%d,%d' % (first, round(4096 / np.sqrt(hill)) if hill > 0 else 0))
-        out.append('\tdc.w\t%s\t; hill %d' % (','.join(str((r or 0) * 8) for r in m[MAP_FIRST:]), hill))
-    out += ['', 'floor_brows:'] + brows
+        assert max(r or 0 for r in m) < 256; out.append('\tdc.b\t%s\t; hill %d' % (','.join(str(r or 0) for r in m[MAP_FIRST:] + [0] * pad), hill))
+    out += ['\teven', '', 'floor_brows:'] + brows
     out += ['', 'sky_colours:'] + ['\tdc.w\t$%03x' % sky(FLOOR_FIRST + i) for i in range(LINES)]
     out += ['', 'backdrop_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % word(c) for c in line) for line in shades]
     gfx = []

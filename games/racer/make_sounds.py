@@ -37,6 +37,7 @@ def main():
         script('checkpoint', 4, *((BRASS, period(n), 44, 300, 5, 0) for n in ('G5', 'C6')), (BRASS, period('E5'), 44, 300, 5, 0), (BRASS, period('C6'), 48, 420, 28, 0)),
         script('late', 4, *((BRASS, period(n), 44, 250, 9, 0) for n in ('G4', 'E4', 'C4')), (BRASS, period('G3'), 48, 300, 40, 2)),
         script('go', 5, (BRASS, period('C6'), 60, 260, 45, 0)),
+        script('thunder', 3, (NOISE, 380, 58, 900, 7, 40), (NOISE, 640, 52, 200, 34, 9), (NOISE, 860, 46, 170, 55, 3)),
         script('boom', 2, (NOISE, 700, 50, 420, 30, 14)),
     ]
     open(os.path.join(HERE, 'sounds.i'), 'w').write('; made by games/racer/make_sounds.py: do not edit\n; for each speed, the period of an engine\nengine_periods:\n' + line('w', engines, 12) +
