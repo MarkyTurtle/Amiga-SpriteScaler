@@ -29,7 +29,7 @@ smoke_update:
 	beq.s	.no_skid
 	cmp.w	#SMOKE_SPEED,speed
 	blt.s	.no_skid
-	move.w	camera_x,d0			; not on the grass
+	move.w	road_x,d0			; not on the grass
 	bpl.s	.right
 	neg.w	d0
 .right:

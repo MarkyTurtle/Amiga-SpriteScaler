@@ -9,6 +9,9 @@ fc_colour0	rs.l	1
 fc_colour9	rs.l	1
 fc_colour10	rs.l	1
 fc_colour11	rs.l	1
+	ifd	SECOND_ROAD
+fc_second	rs.l	1			; a colour of the front playfield, or nothing
+	endc
 FLOOR_COPPER	rs.b	0
 
 FIRST_MODULO	equ	fc_modulo+2-FLOOR_COPPER
@@ -21,4 +24,8 @@ BACKDROP_SHIFT	rs.w	1			; its BPLCON1
 BACKDROP_AT	rs.w	1			; the backdrop's first line. 0: there is none yet
 FLOOR_COLOURS	rs.l	1			; checkerboard: the colours it was last set up with (fl_colours)
 BAND_LINES	rs.l	16			; checkerboard: first line and line after the last of each band, by band number
+	ifd	SECOND_ROAD
+SECOND_SHOWN	rs.w	1			; not 0: fc_second is in use
+		rs.w	1
+	endc
 FLOOR_STATE_END	rs.b	0

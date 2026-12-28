@@ -24,5 +24,6 @@ phase:		dc.w	2
 PHASE_FINISHED	equ	4
 camera_x:	dc.w	0
 crash:		dc.w	0
+rival_other:	ds.w	RIVALS
 objects:	ds.b	OBJECT*(SCENERY+FLAGS+RIVALS)
 rival_ladder:

@@ -13,6 +13,11 @@ The racer's start, its six stages and the finish:
 
 ![Stages](docs/stages.png)
 
+The road forks near the end of the first three stages, and each way leads somewhere else. The names at the top say where. All stages come up in the end, but there are eight
+ways through them:
+
+![Fork](docs/fork.png)
+
 Signs before the sharp bends, and a banner at each checkpoint:
 
 ![Signs](docs/signs.png)

@@ -396,7 +396,7 @@ other_sounds:
 .no_skid:
 	cmp.w	#4,speed
 	blt.s	.no_grass
-	move.w	camera_x,d0
+	move.w	road_x,d0
 	bpl.s	.right
 	neg.w	d0
 .right:

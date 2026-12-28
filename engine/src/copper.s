@@ -69,6 +69,9 @@ build_copper:
 	move.l	#(COLOR00+18)<<16,(a2)+
 	move.l	#(COLOR00+20)<<16,(a2)+
 	move.l	#(COLOR00+22)<<16,(a2)+
+	ifd	SECOND_ROAD
+	move.l	#$1fe<<16,(a2)+
+	endc
 	add.w	#$100,d1
 	dbra	d0,.line
 	move.w	d1,(a2)+

@@ -5,8 +5,7 @@
   stages.i       where things are in it, and on the disk
 Prints track:file for each, for build_disk.py.
 
-Each set starts with the colours of the whole screen, in four steps from the stage before to this one, and the picture on the
-horizon. Those are needed first, so they fill the first two tracks. Then come the scenery patterns, and the images.
+Each set starts with the colours of the whole screen, and the picture on the horizon. Those are needed first, so they fill the first two tracks. Then come the scenery patterns, and the images.
 """
 import os, struct, sys
 import numpy as np
@@ -54,7 +53,7 @@ STAGES = [
     dict(palette='city', backdrop='skyline', haze=0x436, sky=[(41, 0x013), (64, 0x114), (84, 0x225), (100, 0x436)], top=(0x001, 0x002, 0x012), grass=(0x224, 0x113), kerb=(0xe39, 0xccd), tarmac=(0x446, 0x334), lane=0xccd,
          scenery=[('lamp', -222), ('block', 330), ('block', -340), ('neon', 250), ('lamp', -222), ('block', 480), ('slots', -240), ('lamp', -222), ('neon', -250), ('block', 300), ('lamp', -222), ('slots', 245)],
          scenery2=[('casino', -275), ('slots', 240), ('dice', -245), ('casino', 290), ('lamp', -222), ('dice', 250), ('slots', -240), ('casino', 330), ('lamp', -222), ('casino', -290), ('slots', 245)]),
-    dict(palette='beach', backdrop='sea', haze=0xfec, sky=[(41, 0x29e), (60, 0x4be), (80, 0x7df), (100, 0xbef)], top=(0x06c, 0x17d, 0x18d), grass=(0xfd9, 0xec8), kerb=(0x0ab, 0xfff), tarmac=(0xa98, 0x886), lane=None,
+    dict(palette='beach', backdrop='sea', haze=0xfec, sky=[(41, 0x29e), (60, 0x4be), (80, 0x7df), (100, 0xbef)], top=(0x06c, 0x17d, 0x18d), grass=(0xfd9, 0xec8), kerb=(0x0ab, 0xfff), tarmac=(0xa98, 0x987), lane=None,
          scenery=[('palm', -245), ('parasol', 260), ('castle', -260), ('palm', 250), ('parasol', -290), ('boards', 240), ('palm', -380), ('castle', 330), ('parasol', -250), ('palm', 400)],
          scenery2=[('hut', -245), ('hut', 250), ('icecream', -270), ('palm', 260), ('boards', -240), ('parasol', 290), ('hut', -300), ('icecream', 270), ('palm', -250), ('parasol', 420)]),
     dict(palette='finale', backdrop='sunset', haze=0xb65, sky=[(41, 0x114), (58, 0x325), (76, 0x735), (100, 0xc64)], top=(0x002, 0x013, 0x113), grass=(0xa76, 0x965), kerb=(0xc34, 0xfdb), tarmac=(0x656, 0x545), lane=0xfdb,
@@ -70,15 +69,6 @@ def colours(stage):
     sky = [mf.sky(mf.FLOOR_FIRST + i) for i in range(SKY_COLOURS)]
     road = [mf.road_colours(i) for i in range(mf.FAR_ROWS + 3)]; assert all(c[1] == c[5] for c in road)
     return picture, [np.array([int(c, 16) for c in PALETTES[stage['palette']][1:]] + list(stage['top'])), np.array(sky), np.array([mf.word(c) for line in shades for c in line]), np.array(road).ravel()]
-
-def mix(a, b, t): return np.array([mf.word(mf.rgb(int(p)) * (1 - t) + mf.rgb(int(q)) * t) for p, q in zip(a, b)])
-def steps(old, new):
-    """The way from one to the other. The backdrop disappears into the sky, and the new one comes out of it, so that the picture can be changed in between."""
-    first = mf.HORIZON - mf.FLOOR_FIRST - mf.BACKDROP_LINES; out = []
-    for k in range(1, FADE + 1):
-        t = k / FADE; part = [mix(a, b, t) for a, b in zip(old, new)]; behind = part[1][first:first + mf.BACKDROP_LINES].repeat(3)
-        part[2] = mix(old[2], behind, t * 2) if t <= 0.5 else mix(behind, new[2], t * 2 - 1); out.append(np.concatenate(part))
-    return out
 
 def picture_of(name):
     path = os.path.join(HERE, 'assets/stages/%s.png' % name); return path if os.path.exists(path) else os.path.join(HERE, '../../assets/%s.png' % name)
@@ -111,11 +101,11 @@ class Pictures:
 
 def main(build):
     looks = [colours(s) for s in STAGES]; size = len(np.concatenate(looks[0][1])) * 2
-    at_colours = 20; at_picture = at_colours + FADE * size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES; assert at_rest <= 2 * TRACK
+    at_colours = 20; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES; assert at_rest <= 2 * TRACK
     names = []; places = []
     for n, stage in enumerate(STAGES):
-        picture, new = looks[n]; old = looks[n - 1][1]
-        early = b''.join(c.astype('>u2').tobytes() for c in steps(old, new)) + b''.join(mf.pack(row, 2) for row in picture)
+        picture, new = looks[n]
+        early = b''.join(c.astype('>u2').tobytes() for c in new) + b''.join(mf.pack(row, 2) for row in picture)
         for k in np.arange(1, 0.7, -0.01):          # everything beside the road a little smaller, until it fits
             used = []; pictures = Pictures(); found = []
             for i, _ in stage['scenery'] + stage['scenery2']:
@@ -151,7 +141,7 @@ set_entries	rs.w	1			; LADDER_ENTRYs, STEPS for each image,
 set_ladders	rs.l	1			; and where they are, from the start of the set. The same goes for the images in them
 set_pattern	rs.l	1			; the scenery of the first half: for each x, half its width, which, and how far its second picture is
 set_pattern2	rs.l	1			; and of the second
-set_colours	rs.b	%d*%d			; FADE_STEPS times SCREEN_COLOURS
+set_colours	rs.b	%d			; SCREEN_COLOURS
 set_picture	rs.b	%d			; the backdrop: a line of each plane in turn, 512 pixels wide
 FADE_STEPS	equ	%d
 ; the colours of the whole screen
@@ -167,7 +157,7 @@ SCREEN_COLOURS	rs.b	0
 	endc
 ; what else there is in the sets: from set_ladders of the set with the number at the end of the name
 %s
-''' % (len(STAGES), FIRST_TRACK, SET_TRACKS, TRACK, FADE, size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
+''' % (len(STAGES), FIRST_TRACK, SET_TRACKS, TRACK, size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
     print(*names)
 
 if __name__ == '__main__': main(sys.argv[1])

@@ -40,6 +40,10 @@ BACKDROP_BYTES	equ	64				; a line of a plane in a set. On the screen it is there
 stages_reset:
 	move.w	d0,phase
 	clr.w	stage
+	clr.w	place
+	move.w	#1,visited
+	clr.w	turned_before
+	bsr	fork_reset
 	clr.l	travelled
 	clr.l	race_time
 	clr.w	message_time
@@ -128,6 +132,12 @@ stages_update:
 .next_stage:
 	addq.w	#1,d0
 	move.w	d0,stage
+	sf	fork_passed
+	move.w	next_place,d0
+	move.w	d0,place
+	move.w	visited,d1
+	bset	d0,d1
+	move.w	d1,visited
 	mulu	#6,d0
 	lea	stage_table,a0
 	add.w	d0,a0
@@ -171,6 +181,8 @@ stages_update:
 	moveq	#PHASE_TITLE,d0
 	bsr	stages_reset
 .go_on:
+	bsr	fork_update
+	bsr	find_road_x
 	bsr	load_sets
 	bsr	change_colours
 	movem.w	(sp),d4-d5
@@ -206,16 +218,16 @@ show_message:
 
 ; which set should there be, and is it? Changes d0-d7/a0-a3
 load_sets:
-	move.w	stage,d2
+	move.w	place,d2
 	tst.w	phase
 	beq	.this_one
-	cmp.w	#STAGES-1,d2
+	cmp.w	#FINAL_STAGE,d2
 	beq	.this_one
 	move.l	checkpoint,d0
 	sub.l	#QUIET,d0
 	cmp.l	travelled,d0
 	bgt	.this_one
-	addq.w	#1,d2
+	move.w	next_place,d2			; (fork_update has just seen to that)
 .this_one:
 	cmp.w	set_loaded,d2
 	beq	.service
@@ -276,27 +288,90 @@ load_sets:
 
 ; --- the colours
 
-; copy the new set's colours to where they will not be loaded over. The screen may be using the last of the old ones from there.
-; Changes d0/a0-a1
+; copy the new set's colours to where they will not be loaded over. Changes d0/a0-a1
 keep_colours:
-	lea	colours_kept+(FADE_STEPS-1)*SCREEN_COLOURS,a0
-	lea	colours_now,a1
+	lea	colours_new,a0
+	lea	colours_old,a1
 	move.w	#SCREEN_COLOURS/4-1,d0
 .old:
 	move.l	(a0)+,(a1)+
 	dbra	d0,.old
 	tst.b	colours_ours			; at first the engine's are still in use
 	beq	.copy
-	lea	colours_now,a0
+	lea	colours_old,a0
 	bsr	point_at_colours
 .copy:
 	lea	set_area+set_colours,a0
-	lea	colours_kept,a1
-	move.w	#FADE_STEPS*SCREEN_COLOURS/4-1,d0
+	lea	colours_new,a1
+	move.w	#SCREEN_COLOURS/4-1,d0
 .new:
 	move.l	(a0)+,(a1)+
 	dbra	d0,.new
 	rts
+
+; two colours at once: \2 becomes the middle between \1 and \2. d7 = $0eee0eee. Changes d2
+MIDDLE_OF	macro
+	move.l	\1,d2
+	eor.l	\2,d2
+	and.l	d7,d2
+	lsr.l	#1,d2
+	and.l	\1,\2
+	add.l	d2,\2
+	endm
+
+; what is on the way from the old colours to the new ones: a quarter, half, or three quarters. in: d0.w = 1 to 3. out: a0 = colours_mixed. Changes d0-d7/a0-a4
+mix_colours:
+	move.l	#$0eee0eee,d7
+	move.w	d0,d4
+	lea	colours_old,a0
+	lea	colours_new,a1
+	lea	colours_mixed,a2
+	move.w	#SCREEN_COLOURS/4-1,d3
+.colours:
+	move.l	(a0)+,d0
+	move.l	(a1)+,d1
+	move.l	d1,d5
+	MIDDLE_OF	d0,d1
+	cmp.w	#2,d4
+	beq.s	.mixed
+	bgt.s	.later
+	MIDDLE_OF	d0,d1
+	bra.s	.mixed
+.later:
+	MIDDLE_OF	d5,d1
+.mixed:
+	move.l	d1,(a2)+
+	dbra	d3,.colours
+; but the picture on the horizon disappears into the sky, and the new one comes out of it, so that it can be changed in between
+	lea	colours_mixed+sc_backdrop,a2
+	lea	colours_old+sc_backdrop,a3
+	cmp.w	#3,d4
+	bne.s	.from_old
+	lea	colours_new+sc_backdrop,a3
+.from_old:
+	lea	colours_old+sc_sky+SKY_BEHIND,a0
+	lea	colours_new+sc_sky+SKY_BEHIND,a1
+	moveq	#BACKDROP_LINES-1,d3
+.line:
+	moveq	#0,d1
+	move.w	(a0)+,d0
+	move.w	(a1)+,d1
+	MIDDLE_OF	d0,d1
+	moveq	#3-1,d6
+.colour:
+	move.w	(a3)+,d5
+	move.w	d1,d0
+	cmp.w	#2,d4
+	beq.s	.hidden
+	MIDDLE_OF	d5,d0
+	and.w	#$fff,d0
+.hidden:
+	move.w	d0,(a2)+
+	dbra	d6,.colour
+	dbra	d3,.line
+	lea	colours_mixed,a0
+	rts
+SKY_BEHIND	equ	(HORIZON-FLOOR_FIRST-BACKDROP_LINES)*2	; the sky's first line with the picture in it
 
 ; a0 = SCREEN_COLOURS. Changes a0
 point_at_colours:
@@ -312,6 +387,7 @@ point_at_colours:
 ; the whole screen in these colours. a0 = SCREEN_COLOURS. Changes d0/a0-a2
 use_colours:
 	move.l	a0,-(sp)
+	move.l	a0,palette_at
 	lea	COLOR00+2(a6),a1
 	moveq	#7-1,d0
 .palette:
@@ -322,7 +398,7 @@ use_colours:
 	bsr	point_at_colours
 	bra	colours_changed
 
-; go on with the change to a new stage's colours. in: d5.w = fiftieths. Changes d0-d7/a0-a2
+; go on with the change to a new stage's colours. in: d5.w = fiftieths. Changes d0-d7/a0-a4
 change_colours:
 	tst.w	picture_left
 	bne	.picture
@@ -330,18 +406,16 @@ change_colours:
 	bne	.fading
 	tst.b	colours_here
 	beq	.done
-	move.w	stage,d0
+	move.w	place,d0
 	cmp.w	colours_of,d0
 	bne	.done
-	move.w	colours_shown,d1
-	cmp.w	d0,d1
+	cmp.w	colours_shown,d0
 	beq	.done
-	addq.w	#1,d1
-	cmp.w	d0,d1
-	beq	.start
-	lea	colours_kept+(FADE_STEPS-1)*SCREEN_COLOURS,a0	; not the next one, but back to the first: at once
+	tst.w	d0
+	bne	.start
+	lea	colours_new,a0			; back to the first: at once
 	bsr	use_colours
-	move.w	stage,colours_shown
+	clr.w	colours_shown
 	move.w	#BACKDROP_LINES,picture_left
 	bra	.picture
 .start:
@@ -352,16 +426,18 @@ change_colours:
 	sub.w	d5,fade_wait
 	bgt	.done
 	move.w	#FADE_TIME,fade_wait
-	move.w	d0,d1
-	subq.w	#1,d1
-	mulu	#SCREEN_COLOURS,d1
-	lea	colours_kept,a0
-	add.l	d1,a0
+	move.w	d0,-(sp)
+	lea	colours_new,a0
+	cmp.w	#FADE_STEPS,d0
+	beq	.the_last
+	bsr	mix_colours
+.the_last:
+	move.w	(sp)+,d0
 	addq.w	#1,d0
 	cmp.w	#FADE_STEPS,d0
 	ble	.not_last
 	moveq	#0,d0
-	move.w	stage,colours_shown
+	move.w	place,colours_shown
 .not_last:
 	move.w	d0,fade_step
 	cmp.w	#FADE_STEPS/2+1,d0
@@ -441,7 +517,7 @@ place_scenery:
 	bmi	.known
 	move.l	travelled,d0
 	add.l	#Z_FAR,d0
-	cmp.w	stage,d1
+	cmp.w	place,d1
 	bne	.next_stage
 	tst.b	second_half
 	bne	.same_half
@@ -508,7 +584,8 @@ move_scenery:
 	rts
 
 phase:		dc.w	PHASE_TITLE
-stage:		dc.w	0				; 0 to STAGES-1
+stage:		dc.w	0				; how many are behind the player: 0 to STAGES-1
+place:		dc.w	0				; which of the sets, tracks and times this one has. The order depends on the way taken: fork.s
 travelled:	dc.l	0				; from the start of the race
 checkpoint:	dc.l	STAGE_1				; where the stage ends,
 half_way:	dc.l	STAGE_1/2			; and its middle
@@ -522,7 +599,7 @@ result_time:	dc.l	0
 set_loaded:	dc.w	-1
 set_loading:	dc.w	-1
 pattern_at:	dc.l	set_area
-colours_of:	dc.w	-1				; the set that colours_kept is from
+colours_of:	dc.w	-1				; the set that colours_new is from
 colours_shown:	dc.w	0				; the engine starts with those of the first stage
 fade_step:	dc.w	0				; the next, or 0
 fade_wait:	dc.w	0
@@ -534,10 +611,12 @@ second_half:	dc.b	0
 hit_half:	dcb.w	HITS,-1			; half the width of what can be hit of each object,
 moves:		dcb.w	SCENERY,0			; and how far from its picture the other one is, if it has two
 move_wait:	dc.w	0
+palette_at:	dc.l	palette+2			; the seven colours in use
 
 	section	sets,bss
-colours_kept:	ds.b	FADE_STEPS*SCREEN_COLOURS
-colours_now:	ds.b	SCREEN_COLOURS
+colours_old:	ds.b	SCREEN_COLOURS
+colours_new:	ds.b	SCREEN_COLOURS
+colours_mixed:	ds.b	SCREEN_COLOURS
 	section	set_area,bss_c
 set_area:	ds.b	SET_SIZE
 	section	program,code

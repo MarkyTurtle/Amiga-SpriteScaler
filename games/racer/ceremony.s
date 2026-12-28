@@ -212,6 +212,7 @@ place_signs:
 	move.w	along,d6
 	neg.l	d6				; d6 = how far to the start of the section
 	moveq	#LINE_OBJECTS,d7		; d7 = objects left
+	bsr	place_fork_sign
 .section:
 	cmp.l	#Z_FAR+4*SIGN_SPACE,d6
 	bge	.done

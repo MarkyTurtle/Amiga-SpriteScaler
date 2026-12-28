@@ -423,6 +423,11 @@ rivals_touch:
 	lea	rivals(pc),a2
 	moveq	#RIVALS-1,d7
 .rival:
+	move.w	d7,d0				; not on the same road: see fork.s
+	add.w	d0,d0
+	lea	rival_other(pc),a0
+	tst.w	(a0,d0.w)
+	bne	.next
 	move.l	(a2),d3
 	asr.l	#8,d3				; d3 = distance
 	move.w	rv_ahead(a2),d2			; d2 = was it in front?

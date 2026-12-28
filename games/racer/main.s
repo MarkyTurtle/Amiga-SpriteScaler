@@ -22,6 +22,7 @@ FULL_LEAN	equ	20				; the least speed for leaning right over
 START_SPEED	equ	20				; of the camera, before there is a race
 
 MUSIC		equ	1
+SECOND_ROAD	equ	1				; fork.s
 
 	include	"engine.s"
 
@@ -103,9 +104,9 @@ game_update:
 .move:
 	cmp.w	#GRASS_SPEED,d3
 	ble.s	.on_road
-	cmp.l	#ROAD_EDGE*256,d2
+	cmp.w	#ROAD_EDGE,road_x
 	bgt.s	.grass
-	cmp.l	#-ROAD_EDGE*256,d2
+	cmp.w	#-ROAD_EDGE,road_x
 	bge.s	.on_road
 .grass:
 	subq.w	#1,grass_time			; the throttle is no help here
@@ -245,7 +246,7 @@ game_update:
 	move.w	d7,player_image
 	move.w	#SCREEN_W/2,player_x
 	move.w	#SCREEN_H-10,player_y
-	move.w	camera_x,d0			; the grass is bumpy
+	move.w	road_x,d0			; the grass is bumpy
 	bpl.s	.right_side
 	neg.w	d0
 .right_side:
@@ -265,6 +266,9 @@ game_update:
 	moveq	#0,d5
 .they_go:
 	bsr	rivals_update
+	movem.l	d4,-(sp)
+	bsr	fork_rivals
+	movem.l	(sp)+,d4
 	cmp.w	#PHASE_FINISHED,phase
 	bge.s	.no_touch
 	tst.b	playing
@@ -278,7 +282,11 @@ game_update:
 	move.w	d4,distance
 	add.w	d4,camera_z
 	move.w	d4,d0
-	bra	track_advance
+	bsr	track_advance
+	move.w	turned_before,d0		; the backdrop turns at a fork, too
+	add.w	fork_turned,d0
+	add.w	d0,pan
+	rts
 
 ; everything back to where it was when the program started, so that every race is the same. Changes d0/a0-a1
 start_race:
@@ -334,6 +342,7 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 	include	"rivals.s"
 	include	"stages.i"
 	include	"stages.s"
+	include	"fork.s"
 	include	"ceremony.s"
 	include	"sound.s"
 
@@ -343,7 +352,14 @@ show_hud:
 	addq.b	#1,hud_turn
 	moveq	#3,d0
 	and.b	hud_turn,d0
+	bne.s	.not_statistics
+	tst.b	names_shown			; before a fork: where the left road goes
 	beq	show_statistics
+	move.l	name_left,a0
+	moveq	#2,d0
+	moveq	#0,d1
+	bra	hud_print
+.not_statistics:
 	subq.b	#1,d0
 	beq.s	.time
 	subq.b	#1,d0
@@ -354,6 +370,14 @@ show_hud:
 	moveq	#0,d0
 	moveq	#0,d1
 	bsr	hud_print
+	tst.b	names_shown			; and the right one
+	beq.s	.stage
+	move.l	name_right,a0
+	moveq	#2,d0
+	moveq	#6,d1
+	bsr	hud_print
+	bra.s	.seconds
+.stage:
 	lea	text_stage(pc),a0
 	moveq	#2,d0
 	moveq	#6,d1
@@ -365,6 +389,7 @@ show_hud:
 	moveq	#11,d1
 	moveq	#1,d3
 	bsr	hud_number
+.seconds:
 	moveq	#0,d2
 	move.w	time_left,d2
 	add.w	#49,d2

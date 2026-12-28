@@ -125,7 +125,7 @@ draw_objects:
 	swap	d1
 	add.w	d1,d0
 .straight:
-	add.w	#SCREEN_W/2,d0
+	add.w	centre_x,d0
 	sub.w	le_hotx(a0),d0
 	move.w	camera_height,d1
 	sub.w	ob_y(a1),d1

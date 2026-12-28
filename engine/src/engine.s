@@ -7,6 +7,8 @@
 ;	game_update	called once per update with d0.w = fiftieths of a second since the last one, a6 = CUSTOM.
 ;			Sets the camera variables below, and distance. May change any register but a6
 ; It has music on two channels if it sets MUSIC, before the include: see music.s.
+; It can draw something behind the objects, with a colour that changes from line to line, if it sets SECOND_ROAD: then it provides
+; draw_second_road (a1 = screen buffer, a4 = its clear list, to be moved on) and second_road_colour (see the racer's fork.s).
 ; It shows a player by setting the variables at the top of player.s.
 ; The build provides player.i (engine/tools/make_sprites.py), tables.i (images, engine/tools/make_ladder.py) and floor.i (engine/tools/make_floor.py).
 ; Modules hold code and have no sections of their own, so that tests can include them singly.
@@ -53,11 +55,17 @@ run_game:
 	bsr	start_clear			; goes on while the CPU does the rest
 	bsr	update_player
 	bsr	update_floor
+	ifd	SECOND_ROAD
+	bsr	second_road_colour
+	endc
 	bsr	move_objects
 	bsr	sort_objects
 	bsr	wait_for_clear
 	move.l	back_buffer,a1
 	move.l	back_clear,a4
+	ifd	SECOND_ROAD
+	bsr	draw_second_road
+	endc
 	bsr	draw_objects
 	move.w	d0,images_drawn
 	WAITBLIT
@@ -101,7 +109,7 @@ show_statistics:
 statistics_turn: dc.b	0
 	even
 	ifd	NO_IMAGE_COUNT
-statistics:	dc.b	'FPS',0
+statistics:	dc.b	'FPS ',0
 	else
 statistics:	dc.b	'FPS     N   ',0
 	endc
@@ -117,6 +125,7 @@ horizon:	dc.w	HORIZON
 bend:		dc.w	0
 hill:		dc.w	0
 pan:		dc.w	0
+centre_x:	dc.w	SCREEN_W/2		; screen column of what is straight ahead
 distance:	dc.w	0			; travelled since the last update
 floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants another for them
 
@@ -148,9 +157,9 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	endc
 
 	section	lists,bss
-clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
-clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
-clear_list_c:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+1)
+clear_list_a:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2)
+clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2)
+clear_list_c:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2)
 draw_order:	ds.l	OBJECTS
 object_starts:	ds.w	OBJECTS
 floor_seen:	ds.l	FLOOR_ROWS*2

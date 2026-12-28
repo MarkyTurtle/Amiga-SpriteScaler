@@ -61,7 +61,11 @@ track_advance:
 	lea	SECTION(a0),a0
 	tst.w	ts_length(a0)
 	bne.s	.next
-	lea	track_tail,a0				; straight on for ever
+	move.w	next_place,d0			; the end of a stage
+	add.w	d0,d0
+	add.w	d0,d0
+	lea	track_starts,a0
+	move.l	(a0,d0.w),a0
 	bra.s	.next
 .here:
 	move.l	a0,at_section
@@ -123,11 +127,13 @@ ROAD_LENGTH	set	ROAD_LENGTH+\1
 ROAD_LENGTH	set	0
 ; the end of a stage: \1 = name for its length
 STAGE_END	macro
+	dc.w	0
 \1	equ	ROAD_LENGTH
 ROAD_LENGTH	set	0
 	endm
 
-; the road from start to finish. Each stage starts and ends straight and flat, for at least as long as nothing stands beside it
+; the road, stage by stage. They come in any order that begins with the first and ends with the last two: next_place says which is next. Each starts and ends
+; straight and flat, for at least as long as nothing stands beside it. Those that can be before a fork (see fork.s) are so from where it can be seen
 track:
 ; meadows: easy bends, low hills, and one S to learn on
 	ROAD	5120,0,0
@@ -142,8 +148,9 @@ track:
 	ROAD	5120,0,0
 	ROAD	6400,-2000,-60
 	ROAD	5120,800,0
-	ROAD	7168,0,0
+	ROAD	10240,0,0
 	STAGE_END	STAGE_1
+track_1:
 ; desert: long, fast sweepers over dunes, and a double bend after the longest straight
 	ROAD	5120,0,0
 	ROAD	7680,2400,0
@@ -158,8 +165,9 @@ track:
 	ROAD	6400,-2400,-120
 	ROAD	5120,0,350
 	ROAD	5120,2800,0
-	ROAD	5120,0,0
+	ROAD	10240,0,0
 	STAGE_END	STAGE_2
+track_2:
 ; snow: steep hills, and bends that start on them
 	ROAD	5120,0,0
 	ROAD	5120,2400,-200
@@ -176,8 +184,9 @@ track:
 	ROAD	3840,-2000,0
 	ROAD	5120,-3600,0
 	ROAD	5120,1600,300
-	ROAD	5120,0,0
+	ROAD	10240,0,0
 	STAGE_END	STAGE_3
+track_3:
 ; twilight: winding, up and down, with an S that turns three times
 	ROAD	5120,0,0
 	ROAD	5120,3200,-120
@@ -192,8 +201,9 @@ track:
 	ROAD	5120,0,592
 	ROAD	5120,-4200,350
 	ROAD	3840,2400,-150
-	ROAD	5120,0,0
+	ROAD	10240,0,0
 	STAGE_END	STAGE_4
+track_4:
 ; city: flat, with sharp corners one after another
 	ROAD	5120,0,0
 	ROAD	3840,4000,0
@@ -213,8 +223,9 @@ track:
 	ROAD	5120,4200,0
 	ROAD	2560,0,0
 	ROAD	3840,-4000,0
-	ROAD	5120,0,0
+	ROAD	10240,0,0
 	STAGE_END	STAGE_5
+track_5:
 ; beach: dunes to jump over, most bends hidden behind them, and the sharpest of all
 	ROAD	5120,0,0
 	ROAD	3840,0,592
@@ -236,6 +247,7 @@ track:
 	ROAD	3840,0,-208
 	ROAD	5120,0,0
 	STAGE_END	STAGE_6
+track_6:
 ; and the run to the finish. The people are there as soon as they are loaded
 	ROAD	5120,0,0
 	ROAD	5120,1400,0
@@ -246,17 +258,19 @@ track:
 track_tail:
 	ROAD	16384,0,0
 	dc.w	0
+track_starts:
+	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_tail
 
-; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 38, 38, 35, 40, 47 and 14
+; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 40, 40, 37, 42, 47 and 14
 STAGE_TIME	macro
 	dc.l	\1
 	dc.w	(\2)*50
 	endm
 stage_table:
-	STAGE_TIME	STAGE_1,50
-	STAGE_TIME	STAGE_2,43
-	STAGE_TIME	STAGE_3,43
-	STAGE_TIME	STAGE_4,37
-	STAGE_TIME	STAGE_5,43
+	STAGE_TIME	STAGE_1,51
+	STAGE_TIME	STAGE_2,45
+	STAGE_TIME	STAGE_3,45
+	STAGE_TIME	STAGE_4,39
+	STAGE_TIME	STAGE_5,45
 	STAGE_TIME	STAGE_6,48
 	STAGE_TIME	STAGE_7,15

@@ -69,6 +69,9 @@ Kept up to date as the project goes on.
 - [ ] Best times. Position in the race
 - [x] Chevron signs before sharp bends, on the outside: three, or five where the bike has to brake
 - [x] A banner at each checkpoint
+- [x] Two shades of tarmac, and lane lines of different colours or none, from stage to stage
+- [x] A fork near the end of the first three stages, with a choice of the next: eight ways through the race. The second road is on the front playfield
+- [ ] The fork runs at about 25 frames a second for half a second where the two roads part
 - [ ] Recorded races: store the joystick for each fiftieth, and play it back
 
 ## Shooter
