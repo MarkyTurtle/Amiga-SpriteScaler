@@ -152,6 +152,12 @@ draw_objects:
 	bsr	cull_test
 	bne.s	.hidden
 	move.l	6(sp),a1
+	tst.w	le_words(a0)
+	bne.s	.one_image
+	move.l	-4(a5),a2			; made of several: compose.s
+	bsr	draw_parts
+	bra.s	.hidden
+.one_image:
 	bsr	draw_image
 .hidden:
 	move.w	(sp)+,d0

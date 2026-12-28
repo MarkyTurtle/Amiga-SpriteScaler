@@ -88,6 +88,21 @@ rivals_update:
 	blt	.racing_still
 	clr.w	rivals_now
 .racing_still:
+	move.w	bend,d0				; slower in bends: by almost 6 in one that the player can only just take at full speed,
+	bpl.s	.to_the_right
+	neg.w	d0
+.to_the_right:
+	move.w	#$7fff,d2
+	cmp.w	#SHARP,d0			; and in those that nobody can, at most this
+	ble.s	.not_so_sharp
+	move.w	#SHARP_SPEED*256,d2
+.not_so_sharp:
+	move.w	d2,bend_most
+	lsr.w	#2,d0
+	move.w	d0,d1
+	lsr.w	#2,d1
+	add.w	d1,d0
+	move.w	d0,bend_slows
 	lea	rivals(pc),a2
 	lea	objects+OBJECT*(SCENERY+FLAGS),a3
 	moveq	#RIVALS-1,d7
@@ -112,22 +127,11 @@ rivals_update:
 	move.w	rv_speed(a2),d0
 	add.l	d0,(a2)
 
-	move.w	bend,d0				; slower in bends: by almost 6 in one that the player can only just take at full speed,
-	bpl	.to_the_right
-	neg.w	d0
-.to_the_right:
-	move.w	d0,d2
-	lsr.w	#2,d0
-	move.w	d0,d1
-	lsr.w	#2,d1
-	add.w	d1,d0
 	move.w	rv_base(a2),d1
-	sub.w	d0,d1
-	cmp.w	#SHARP,d2			; and in those that nobody can, at most this
-	ble	.not_sharp
-	cmp.w	#SHARP_SPEED*256,d1
-	ble	.not_sharp
-	move.w	#SHARP_SPEED*256,d1
+	sub.w	bend_slows(pc),d1
+	cmp.w	bend_most(pc),d1
+	ble.s	.not_sharp
+	move.w	bend_most(pc),d1
 .not_sharp:
 	move.w	rv_speed(a2),d0
 	cmp.w	d1,d0
@@ -524,6 +528,8 @@ rivals_start:
 rivals:
 	GRID
 rival_numbers:	dc.w	4,5,6,6,7,8,4			; how many in each stage
+bend_slows:	dc.w	0				; what the bend here takes off their speed,
+bend_most:	dc.w	0				; and the most that it allows
 rivals_now:	dc.w	0
 seed:		dc.w	1985
 bump_time:	dc.w	0				; the player's wobble after a touch: how much longer,

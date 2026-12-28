@@ -17,8 +17,9 @@ BACKDROP_LINES	equ	48			; height of the backdrop, which ends at the horizon
 BACKDROP_WRAP	equ	512			; it repeats after this many pixels
 FLOOR_LINES	equ	SCREEN_H-FLOOR_FIRST
 FLOOR_ROWS	equ	260-HORIZON		; rows in the road's bitmap
-HILL_MIN	equ	-208
-HILL_MAX	equ	592
+HILL_MIN	equ	-224
+HILL_MAX	equ	608
+HILL_STEP	equ	32			; there is a map for every so many
 FLOOR_ROW	equ	1024/8			; bytes in one plane's row of the floor bitmap
 FLOOR_PLANES	equ	2
 FAR_ROWS	equ	36			; rows whose colours are fading into the haze

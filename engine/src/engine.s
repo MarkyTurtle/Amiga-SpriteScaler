@@ -46,10 +46,8 @@ run_game:
 	sub.w	d0,vblanks_late			; (one more may come in between)
 	addq.w	#1,d0
 	move.w	d0,elapsed
-	cmp.w	slowest,d0
-	ble.s	.not_slowest
-	move.w	d0,slowest
-.not_slowest:
+	add.w	d0,shown_time
+	addq.w	#1,shown_updates
 
 	bsr	game_update
 	move.l	back_clear,a4
@@ -62,6 +60,7 @@ run_game:
 	bsr	move_objects
 	bsr	sort_objects
 	bsr	wait_for_clear
+	move.w	#$8400,DMACON(a6)		; from here on the CPU mostly waits for the blitter: let it have the memory first
 	move.l	back_buffer,a1
 	move.l	back_clear,a4
 	ifd	SECOND_ROAD
@@ -70,15 +69,17 @@ run_game:
 	bsr	draw_objects
 	move.w	d0,images_drawn
 	WAITBLIT
+	move.w	#$0400,DMACON(a6)
 	bsr	show_back_buffer
 
 	bra	.frame
 
 elapsed:	dc.w	0
-slowest:	dc.w	1			; the longest since show_statistics was last called
+shown_time:	dc.w	0			; fiftieths, and updates in them, since show_statistics last showed them
+shown_updates:	dc.w	0
 images_drawn:	dc.w	0
 
-; for games that want it: updates per second, going by the slowest since they were last shown, and images drawn, in the top panel's third row. Changes d0-d4/a0-a3
+; for games that want it: updates per second, on average since they were last shown, and images drawn, in the top panel's third row. Changes d0-d4/a0-a3
 show_statistics:
 	addq.b	#1,statistics_turn
 	and.b	#7,statistics_turn
@@ -87,10 +88,12 @@ show_statistics:
 	moveq	#2,d0
 	moveq	#0,d1
 	bsr	hud_print
-	moveq	#50,d2
-	divu	slowest,d2
-	move.w	#1,slowest
-	ext.l	d2
+	move.w	shown_updates,d2
+	mulu	#50,d2
+	divu	shown_time,d2
+	and.l	#$ffff,d2
+	clr.w	shown_time
+	clr.w	shown_updates
 	moveq	#2,d0
 	moveq	#4,d1
 	moveq	#2,d3

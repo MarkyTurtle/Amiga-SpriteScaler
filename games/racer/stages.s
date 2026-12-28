@@ -6,7 +6,8 @@
 ; across the line, and the picture on the horizon is changed while it is the same colour as the sky. The scenery starts again when all of it is there. If the disk
 ; is slow there is an empty road for longer, and nothing else happens.
 ;
-; Machines with memory to spare then load more of the scenery, and fast ones some large things as well: tiers_wanted. Those have patterns of their own, with everything in them.
+; Machines with memory to spare then load more of the scenery, and a kit of blocks for large things: tiers_wanted. Those have patterns of their own, with everything in them. A gateway
+; across the road is made from the kit (over.s), and on fast machines a landmark beside it too. Some sets have the blocks for the gateway themselves.
 ;
 ; In the middle of a stage the scenery changes too: a set has two patterns. That takes no loading.
 ;
@@ -54,8 +55,10 @@ find_spare_memory:
 	blt	.known
 	moveq	#1,d1
 	cmp.w	#FAST_MACHINE,machine_time
-	bge	.known
+	bge	.not_fast
 	move.l	#UNPACK*4,unpack_now
+	st	big_things
+.not_fast:
 	cmp.l	#MORE_SIZE+HUGE_SIZE,d0
 	blt	.known
 	moveq	#2,d1
@@ -300,6 +303,7 @@ load_sets:
 	dbra	d0,.hide
 	clr.w	tiers_loaded
 	clr.w	tier_loading
+	clr.l	over_ladder
 	lea	set_places(pc),a1
 	lea	set_area,a2
 .load:
@@ -381,6 +385,14 @@ load_sets:
 	add.l	d1,le_mask(a0)
 	lea	LADDER_ENTRY(a0),a0
 	dbra	d0,.address
+	move.l	loading_to,a0
+	move.l	set_over(a0),d0			; the gateway
+	beq	.no_gateway
+	tst.l	over_ladder
+	bne	.no_gateway
+	add.l	a0,d0
+	move.l	d0,over_ladder
+.no_gateway:
 	move.w	set_loading,set_loaded
 	move.w	#-1,set_loading
 	move.w	tier_loading,tiers_loaded
@@ -409,7 +421,7 @@ tier_loading:	dc.w	0				; 0: a set, 1: more scenery for it, 2: large things
 tiers_loaded:	dc.w	0				; for set_loaded
 tiers_wanted:	dc.w	-1				; as much as this machine can take. -1: not looked yet
 more_area:	dc.l	0				; MORE_SIZE bytes of spare chip memory,
-huge_area:	dc.l	0				; and HUGE_SIZE
+huge_area:	dc.l	0				; and HUGE_SIZE for the blocks
 unpack_now:	dc.l	UNPACK
 
 ; --- the colours
@@ -669,6 +681,14 @@ new_scenery:
 	bpl	.there
 	bsr	pattern_again
 .there:
+	cmp.w	#HUGE,4(a2)			; a landmark: only if the machine is fast
+	blt	.this_one
+	tst.b	big_things
+	bne	.this_one
+	addq.l	#8,a2
+	move.l	a2,pattern_at
+	bra	new_scenery
+.this_one:
 	move.w	(a2)+,ob_x(a0)
 	move.w	(a2)+,(a1)
 	move.w	(a2)+,d0
@@ -796,7 +816,9 @@ look_wanted:	dc.w	0				; 1: the set's other colours, set_look
 look_shown:	dc.w	0				; what there is, or is on the way
 look_time:	dc.w	0				; how slowly to change to what is wanted. 0: at once
 fade_look:	dc.b	0
+big_things:	dc.b	0				; is the machine fast enough for landmarks?
 no_scenery:	dc.b	0				; nothing new beside the road for now
+	even
 colours_here:	dc.b	0
 colours_ours:	dc.b	0
 second_half:	dc.b	0

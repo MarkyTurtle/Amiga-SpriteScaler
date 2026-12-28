@@ -24,7 +24,7 @@ START_SPEED	equ	20				; of the camera, before there is a race
 MUSIC		equ	1
 WEATHER		equ	1				; weather.s
 SECOND_ROAD	equ	1				; fork.s
-EXTRA_CLEARS	equ	26				; tunnel.s
+EXTRA_CLEARS	equ	40				; tunnel.s, and the parts of what compose.s draws
 
 	include	"engine.s"
 
@@ -403,6 +403,7 @@ wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES
 	include	"tunnel.s"
 	include	"storm.s"
 	include	"fog.s"
+	include	"over.s"
 	include	"ceremony.s"
 	include	"sound.s"
 

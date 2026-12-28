@@ -278,9 +278,10 @@ floor_update:
 	ble.s	.not_high
 	move.w	#HILL_MAX-HILL_MIN,d0
 .not_high:
-	lsr.w	#4,d0				; d0 = map number
+	add.w	#HILL_STEP/2,d0			; the nearest
+	lsr.w	#5,d0				; (HILL_STEP) d0 = map number
 	move.w	d0,d1
-	lsl.w	#4,d1
+	lsl.w	#5,d1
 	add.w	#HILL_MIN,d1
 	ext.l	d1
 	lsl.l	#8,d1
@@ -298,36 +299,8 @@ floor_update:
 	move.w	#$7fff,d2			; no brow
 .brow:
 	move.w	d2,brow_z
-	cmp.w	map_here(pc),d0			; the maps have a byte for each line, to save memory. This one is needed as row * 8,
-	beq	.same_map			; and mostly it was last time as well
-	move.w	d0,map_here
-	mulu	#FLOOR_MAP,d0
-	add.l	#floor_maps,d0
-	move.l	d0,a1
-	lea	map_rows(pc),a4
-	move.w	(a3),d0				; only from its first line with floor, or a little before
-	sub.w	#MAP_FIRST,d0
-	bpl.s	.not_first
-	moveq	#0,d0
-.not_first:
-	ext.l	d0
-	divu	#10,d0
-	moveq	#FLOOR_MAP/10-1,d1
-	sub.w	d0,d1
-	mulu	#10,d0
-	add.w	d0,a1
-	add.w	d0,d0
-	add.w	d0,a4
-.ten:
-	rept	10
-	moveq	#0,d0
-	move.b	(a1)+,d0
-	lsl.w	#3,d0
-	move.w	d0,(a4)+
-	endr
-	dbra	d1,.ten
-.same_map:
-	move.l	#map_rows-MAP_FIRST*2,d0
+	mulu	#FLOOR_MAP*2,d0
+	add.l	#floor_maps-MAP_FIRST*2,d0
 	move.w	#MAX_HORIZON,d1
 	sub.w	vw_horizon(a2),d1		; d1 = where in the map the first copper line is
 	move.w	(a3),d7
@@ -418,8 +391,6 @@ floor_update:
 	move.l	(sp)+,a6
 	rts
 
-map_rows:	ds.w	FLOOR_MAP		; the hill's map: for each line, row * 8
-map_here:	dc.w	-1			; and which one it is
 hill_slope:	dc.w	0			; objects at distance z move down by hill_slope * z / 65536 lines
 brow_line:	dc.w	0			; and those further away than brow_z
 brow_z:		dc.w	0			; are hidden from this line down

@@ -12,7 +12,7 @@ Kept up to date as the project goes on.
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 67K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
-- [ ] Bigger music in what is left: about 38K with a 512K expansion, more than 400K with 1M of chip memory
+- [ ] Bigger music: only about 4K is left with a 512K expansion, now that the blocks are there. More than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 650K of the disk is free, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
@@ -39,7 +39,7 @@ Kept up to date as the project goes on.
 
 ## Engine
 
-- [x] Hill tables in half the memory: 8K more for games on a 512K A500. The racer has about 11K left
+- [x] Hill tables in half the memory, by a coarser step from one hill to the next. The racer has about 8K left on a 512K A500
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
@@ -56,7 +56,7 @@ Kept up to date as the project goes on.
 - [x] Faster floor: both bands in the bitmap, so that few colours change
 - [ ] Sky colours that follow the horizon. On a steep climb the pale far ground meets dark sky
 - [ ] Culling (`cull.s`): 16 x 16 cell grid, near-to-far pass, skip what is hidden
-- [ ] Structures (`compose.s`): buildings and rock formations made of several cached images
+- [x] Structures (`compose.s`): things made of several cached images, each used many times. The racer's gateways and landmarks
 - [ ] Rotation (`rotate.s`): exact positions, images at 16 angles
 - [ ] Run-time cache (`cache.s`): sizes and angles made when needed, for sets too big to hold
 - [ ] A picture logo in the middle panel: 96 pixels wide in 3 colours, or 48 in 15 with attached sprites
@@ -73,6 +73,9 @@ Kept up to date as the project goes on.
 
 ## Racer
 
+- [x] A mode without a time limit, for testing
+- [ ] Wales on an A500 with chip memory only runs at 38 to 50 frames a second. An update takes about 340 lines of the 313 in a frame, half of that for the road.
+      Ideas: one pass instead of two where the road is flat; the blitter to copy the bike when it rains
 - [x] Bending, hilly road, steering, speed, scenery beside the road
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera
@@ -126,8 +129,8 @@ Kept up to date as the project goes on.
 
 ## Not tested yet
 
-- Real hardware, and an A1200 in WinUAE. Tested so far: an A500 in WinUAE (Mark, 26 December 2026), and an A500 with 512K and
-  an A1200 in FS-UAE with the AROS ROM
+- Real hardware. Tested so far: an A500 and an A1200 in WinUAE (Mark, 28 December 2026), and both in FS-UAE with the AROS ROM. FS-UAE gives an A500 with that ROM 512K
+  of other memory, whatever it is told, which makes the game faster than on a real one with chip memory only: measure with that ignored
 - 68040 and 68060
 
 ## Known limits

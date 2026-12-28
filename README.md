@@ -39,8 +39,12 @@ The twilight stage has a fog bank, and then a thunderstorm (`games/racer/fog.s`)
 
 ![Twilight](docs/twilight.png)
 
-Machines with more memory show more. With 512K of expansion memory there are two more kinds of things beside the road in each stage. A fast machine with plenty of chip memory,
-such as an A1200, has a landmark in each as well:
+Gateways stand across the road. They, and the landmarks beside it, are built from a few small blocks that are used many times (`games/racer/blocks.py`, `engine/src/compose.s`):
+
+![Gateways](docs/gateways.png)
+
+Machines with more memory show more. With 512K of expansion memory there are two more kinds of things beside the road in each stage, and a gateway in every stage: a plain A500 has them in
+the desert, the snow and on the beach. A fast machine, such as an A1200, has a landmark in each as well. All of them, as built from their blocks:
 
 ![Landmarks](docs/landmarks.png)
 
@@ -48,7 +52,7 @@ Signs before the sharp bends, and a banner at each checkpoint:
 
 ![Signs](docs/signs.png)
 
-Joystick in port 2. Racer: wait for the green lights, then left and right lean, up is faster, down brakes. Brake for the sharpest bends; reach each checkpoint before the time runs out, and leave the disk in. Shooter: fly left, right, up
+Joystick in port 2. Racer: wait for the green lights, then left and right lean, up is faster, down brakes. Brake for the sharpest bends; reach each checkpoint before the time runs out, and leave the disk in. For testing, hold the joystick down (backwards) while pressing fire on the title: then there is no time limit, and fire moves the bike on by part of a stage. Shooter: fly left, right, up
 and down. Fire starts. The
 games take the whole machine: reset to leave. Both are early: there is nothing to shoot yet.
 

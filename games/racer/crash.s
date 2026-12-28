@@ -67,8 +67,14 @@ crash_check:
 	bpl.s	.right
 	neg.w	d1
 .right:
-	cmp.w	(a1),d1				; -1 if there is nothing
+	move.w	(a1),d3
+	cmp.w	d3,d1				; -1 if there is nothing
 	ble.s	crash_start
+	addq.w	#1,d3				; less than that: something with an opening, and the bike has to be inside
+	bpl.s	.next
+	neg.w	d3
+	cmp.w	d3,d1
+	bge.s	crash_start
 .next:
 	addq.l	#2,a1
 	lea	OBJECT(a0),a0

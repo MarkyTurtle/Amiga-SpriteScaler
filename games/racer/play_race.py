@@ -62,7 +62,7 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0; walls = strange = 0; looks = set(); flashes = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0; walls = strange = 0; looks = set(); flashes = 0; gates = set(); legs = gone = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races:
@@ -92,7 +92,16 @@ try:
                 flashes += mem.r8(label['flash_on']) > 0; assert not mem.r8(label['flash_on']) or get('place') == 3, 'lightning somewhere else'
                 assert strange < 150 and not (look and get('place') != get('set_loaded')), 'the wrong colours'
                 assert on != 2 or abs(get('camera_x')) <= 200 and get('weather') == 0, 'through the wall, or snow in the tunnel'
-                if len(ended) % 2 and on == 1 and mem.r32s(label['tunnel_z']) < 420 and get('speed') > 25 and not get('crash'): mem.w32(label['across'], 195 * 256); mem.w16(label['camera_x'], 195); walls = 1
+                gate = next((k for k in range(13, 22) if mem.r16s(label['hit_half'] + 2 * k) < -1), None)          # a gateway across the road
+                busy = False
+                if gate is not None: it = min(mem.r32(label['draw_order'] + 4 * k) for k in range(30)) + 10 * gate; far = mem.r16s(it + 4); busy = mem.r32(it + 6) != mem.r32(label['over_ladder'])          # (in the middle of an update)
+                if gate is not None and not busy:
+                    gates.add(get('place'))
+                    if legs < 2 and len(ended) % 2 and 150 < far < 330 and get('speed') > 3 and not get('crash'): mem.w32(label['across'], 200 * 256); mem.w16(label['camera_x'], 200); legs = 1
+                gone = gone + 1 if legs == 1 and gate is None else 0
+                if legs == 1 and get('crash'): legs = 2
+                assert gone < 15, 'no crash into the leg of a gateway'
+                if len(ended) % 2 and on == 1 and mem.r32s(label['tunnel_z']) < 420 and get('speed') > 3 and not get('crash'): mem.w32(label['across'], 195 * 256); mem.w16(label['camera_x'], 195); walls = 1
                 if walls == 1 and on == 2 and mem.r32s(label['tunnel_z']) < 40: assert get('crash'), 'no crash into the wall beside the tunnel'; walls = 2
             if get('fork_on'): forks.add((get('stage'), get('fork_taken') or int(get('split_side') > 0)))
             elif not get('fork_ending'): assert get('centre_x') == 160, 'the view has not been put back'
@@ -106,8 +115,9 @@ except (AssertionError, Exception) as e:
 if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
     assert ways[0] == 0 and ways[-2:] == [5, 6] and len(set(ways)) == len(ways) == 7 and any(t == 1 for _, t in forks) and any(t == 0 for _, t in forks), 'not a way through the race, or never the second road: %s %s' % (ways, forks)          # (a rival can push him onto the other road)
-    most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
+    most = {'plain': 0, 'expanded': 2, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
+    has = {1, 2, 5} if machine == 'plain' else {0, 1, 2, 3, 4, 5, 7}; assert legs == 2 and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
     if 1 in ways: assert {(1, 'storm', 1), (1, None, 0)} <= looks, 'no sandstorm: %s' % looks
     if 3 in ways: assert {(3, None, 1), (3, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
