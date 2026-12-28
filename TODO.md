@@ -8,6 +8,19 @@ Kept up to date as the project goes on.
    them in the last stages, with seven or eight rivals
 2. [ ] **Racer: balance**: the times, bends and rivals of the seven stages, by playing them
 
+## Ideas for the racer, not decided yet
+
+- [ ] More memory. The boot block already reports it. With 512K of any other kind, code, tables and variables (about 86K) can leave chip memory. With 1M of chip memory: more
+      kinds of scenery in a stage, and bigger music. A plain 512K machine keeps the game as it is
+- [ ] Compressed stages. With zlib the seven sets are 10K to 18K instead of 50K to 84K, so a disk would hold many more, and they would load sooner
+- [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
+- [ ] Themes: Welsh mountains in the rain, Alpine pass, Japan in blossom, Monaco harbour, Route 66, Norway under northern lights, Egypt, Brazilian jungle, Iceland, autumn in New England,
+      London at night, the Australian outback
+- [ ] Rain and snow in hardware sprites. The six that show the bike are unused between the score and the top of the bike, and can be used several times on the way down
+- [ ] Fog (a shorter haze, and nothing drawn beyond it), lightning (a flash of colours), a wet road (colours, less grip)
+- [ ] Hazards: closed lanes with cones and signs, oil, puddles, ice, fallen rocks, animals, slow traffic, side wind. Rivals have to avoid them too
+- [ ] Bridges over water and causeways, with a barrier in place of grass; tunnels
+
 ## Engine
 
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
