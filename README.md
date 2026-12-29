@@ -6,13 +6,13 @@ every size of every image is made in advance, and each frame only picks sizes an
 | `games/racer` | `games/shooter` |
 |---|---|
 | ![Racer](docs/racer.png) | ![Shooter](docs/shooter.png) |
-| In the style of Pole Position, Hang-On and OutRun | In the style of Space Harrier |
+| **Into the Red**: in the style of Pole Position, Hang-On and OutRun | In the style of Space Harrier |
 | Disk: `disk/Racer.adf` | Disk: `disk/Shooter.adf` |
 
 Both start from their own boot block on a PAL Amiga with 512K of chip memory, and take over the whole machine: reset to leave. The racer is a complete race. The shooter is early: one can fly
 through it, but there is nothing to shoot yet.
 
-## The racer
+## The racer: Into the Red
 
 Joystick in port 2. Press fire, wait for the green lights, then:
 
@@ -24,7 +24,7 @@ Joystick in port 2. Press fire, wait for the green lights, then:
 
 ![The title](docs/title.png)
 
-The game is called **Into the Red**. At the top of the screen are the score, the time left and the time for this stage (SPLIT); at the bottom the speed, with its power band, and the stage. The time flashes red for
+At the top of the screen are the score, the time left and the time for this stage (SPLIT); at the bottom the speed, with its power band, and the stage. The time flashes red for
 the last ten seconds. Points: the distance, 1000 for each bike passed (lost again if it comes back past), 100 for each second left at a checkpoint, and 10000 for the finish.
 
 Reach each checkpoint before the time runs out, and leave the disk in: the next stage loads while you ride.

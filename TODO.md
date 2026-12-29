@@ -4,15 +4,15 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 630 updates in a race of 12,000, most of
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 700 updates in a race of 12,000, most of
    them in the last stages, with seven or eight rivals
 2. [ ] **Racer: balance**: the times, bends and rivals of the seven stages, by playing them
 
 ## Ideas for the racer, not decided yet
 
-- [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 67K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
+- [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
-- [ ] Bigger music: about 17K is left with a 512K expansion (2K beside the blocks, and what every A500 has), and more than 400K with 1M of chip memory
+- [ ] Bigger music: about 17K is left with a 512K expansion (9K beside the blocks, and the 8K that every A500 has), and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 490K of the disk is free, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages

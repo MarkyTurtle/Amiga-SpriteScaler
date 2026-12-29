@@ -203,7 +203,7 @@ out, which is how a rival behind the player or too far ahead is hidden.
 The other way to use them would be side by side: 96 pixels wide, but 3 colours, which the copper could change on each line. That
 would suit something wide, such as a car. For a figure 48 is enough, and 15 colours anywhere are better than 3 a line.
 
-While there is no player the copper gives the sprites the HUD's middle panel instead: five rows for titles, messages and tables.
+While there is no player, and the game has no panel of its own, the copper gives the sprites the HUD's middle panel instead: five rows for titles, messages and tables.
 
 `make_sprites.py` turns `player.png` (frames 48 wide, side by side, 16 colours) into sprite data. The pictures come from each game's
 `make_player.py`, which builds the figure from 3D shapes that flow into one another, and renders it in each pose with light, shadow and shine
@@ -225,7 +225,7 @@ first part goes there, which leaves its place in chip memory free (`spare_chip`)
 | Racer | 498K | 8K |
 | Shooter | 428K | 78K |
 
-(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 63K more of chip memory, and uses 61K of it for scenery.
+(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 70K more of chip memory, and uses 61K of it for scenery.
 
 ## Sound (`music.s`)
 

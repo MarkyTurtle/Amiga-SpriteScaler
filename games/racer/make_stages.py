@@ -19,7 +19,7 @@ from blocks import KITS
 
 TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632, 30         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
-SKY_COLOURS = 112                                # more than there can ever be lines of sky from FLOOR_FIRST
+SKY_COLOURS = 130                                # not less than there can be lines of sky from FLOOR_FIRST, over the steepest brow: the build checks. An even number
 FADE = 4
 WEATHER = {'snow', 'wales', 'desert', 'twilight'}                      # these leave WEATHER_SIZE at the end of the memory for a set, for weather.s
 WEATHER_SIZE = 12800
@@ -153,6 +153,8 @@ class Pictures:
     def pack(self, at_gfx, at_lists): return b''.join(struct.pack('>2L12H', at_lists - 1 - e[0] if e[0] < 0 else e[0] + at_gfx, 0 if e[0] < 0 else e[1] + at_gfx, *e[2:]) for e in self.entries)
 
 def main(build):
+    lines = max(next(i for i, row in enumerate(mf.hill_map(hill)) if row is not None) for hill in range(mf.HILL_MIN, mf.HILL_MAX + 1, mf.HILL_STEP)) - (mf.MAX_HORIZON - mf.HORIZON)
+    assert lines <= SKY_COLOURS, 'over a brow %d lines are sky, more than SKY_COLOURS' % lines
     looks = [colours(s) for s in STAGES]; others = [b''.join(c.astype('>u2').tobytes() for c in colours(s, s['look'])[1]) if 'look' in s else b'' for s in STAGES]; size = len(np.concatenate(looks[0][1])) * 2
     at_colours = 28; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES
     names = []; table = []; extra = []; places = []; track = FIRST_TRACK
