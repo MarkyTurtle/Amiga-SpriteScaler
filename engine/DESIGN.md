@@ -150,18 +150,18 @@ horizon moves, so do the strip and its colours. Over the brow of a hill the back
 In the racer it turns with the road: `track.s` adds up the bend over the distance, so the mountains are in the same place each
 time a point on the track is reached. In the shooter it moves a quarter as far as the ground does.
 
-The pictures are drawn by `engine/tools/make_backdrop.py`: `alps`, `crags` and four more for the racer's stages. A game's `game.cfg` names the one it uses.
+The pictures are drawn by `engine/tools/make_backdrop.py`: `alps`, `crags` and one for each of the racer's other places. A game's `game.cfg` names the one it uses.
 
 ## Hardware sprites: the player and the text
 
 Six of the eight sprites are free. The other two are lost because scrolling the floor needs one more word fetched at the left of
-each line, in their place. The six are used twice on the way down the screen.
+each line, in their place. The six are used at least twice on the way down the screen.
 
 **The HUD** (`hud.s`) has the top 33 lines: 12 characters across, in three rows, half at each side. Only characters that change
 are drawn.
 
 **The player** (`player.s`) has the rest: the sprites are joined in three attached pairs, 48 pixels wide in 15 colours. The copper
-makes the change on line 34, giving each sprite a pointer, a position and a control word, and all of them other colours: 39 moves,
+makes the change on line 34 (39 in the racer, whose own panel is taller), giving each sprite a pointer, a position and a control word, and all of them other colours: 39 moves,
 in the gap above the backdrop. Showing another frame is only a change of pointers, so nothing is copied or blitted, and nothing
 has to be cleared or sorted. Another palette costs nothing either: the racer's brake light, the tread that moves as its wheel
 turns, and the flicker of the pilot's jets are all palettes. The parts that change have palette numbers of their own (`tag`
@@ -175,8 +175,17 @@ The smoke from the back tyre in a sharp bend (`games/racer/smoke.s`) is two over
 
 ### The racer's panels (`games/racer/panel.s`)
 
-A game can have a panel of its own in place of `hud.s` (`OWN_HUD`). The racer uses each of the six sprites five times on the way down: two rows with score and split at the top, three sprites each, in the letters of the title; the time and small letters under that; the bike, or before a race the logo;
-and from line 234 the speed and the stage. The bike stands 14 lines higher than the screen would allow, to leave room.
+A game can have a panel of its own in place of `hud.s` (`OWN_HUD`). The racer uses each of the six sprites six times on the way down, so there is always an empty line between two uses:
+
+| Lines | |
+|---|---|
+| 2-9 | The words SCORE and SPLIT, three sprites each, in the letters of the high scores. Before a fork LEFT and RIGHT, on the title SCORE and BEST |
+| 11-18 | The numbers in the same way, or the names of the two places |
+| 20-37 | The time left, a sprite for each digit, and the FPS in small letters at the left |
+| 42-231 | The bike, with rain or snow above it, or before a race the logo or the high scores |
+| 234-255 | The power band and a row of small words, and under those the speed and the stage |
+
+It cannot be any taller at the top: the copper hands the sprites over on lines 39 and 40, and on line 41 the list for the road begins. The bike stands 14 lines higher than the screen would allow, to leave room.
 
 Everything there has four colours, and the copper changes them from line to line. At the top there is room for that in the list. Further down the list is the road's, with a fixed number of moves on
 each line. But the road's colour 9 is the same on all near lines, so from `PANEL_LINE` (232) on, the move that sets it is free, and it is the last on its line. On the first such line it is a jump to
@@ -232,10 +241,10 @@ first part goes there, which leaves its place in chip memory free (`spare_chip`)
 
 | | Memory in use | Free in 512K |
 |---|---|---|
-| Racer | 503K | 4K |
-| Shooter | 428K | 78K |
+| Racer | 507K | 0.1K |
+| Shooter | 432K | 75K |
 
-(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 75K more of chip memory, and uses 61K of it for scenery.
+(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 80K more of chip memory. It uses 31K of that for scenery, or 68K on a fast machine.
 
 ## Sound (`music.s`)
 
@@ -251,7 +260,7 @@ one image, which halves the memory. That makes room for two lots of scenery in e
 loading anything, and for second pictures of what moves: windmill sails, casino lamps, cheering people. The first set also has the start banner and
 lights, and the last the finish banner, podium, cup and fireworks (`games/racer/ceremony.s`), and frames for the player's sprites.
 
-The racer has sixteen places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to six of them. They are packed to between 12K and 25K. The next is loaded over the last around the
+The racer has sixteen places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to six of them. They are packed to between 12K and 23K. The next is loaded over the last around the
 checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
 without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
 draw. A set is loaded into the end of the memory that it is unpacked to, a kilobyte at a time. The bike never waits: until everything has arrived there is just nothing beside the road.
@@ -260,15 +269,15 @@ The colours and the horizon come first. The changeover is in four steps that wer
 to those of the sky behind it, the picture is changed while it cannot be seen, and the new one appears. All images use seven colours
 in the same roles (`make_scenery.py`), so the rivals and the wreck suit every stage's palette.
 
-### The map
+### The route map
 
 The places are a tree (`TREE` in `make_stages.py`), and `make_map.py` makes a picture of it from the horizon, colours and scenery of each: 320 x 256 in 5 planes, with 22 colours of its own for each row of the tree. After a
-race it is loaded as the next set would be, in the background, and then shown in place of the game's screens with a copper list of its own (`map.s`). It needs no memory of its own. The bike is two sprites, one over the other.
+race it is loaded as the next set would be, in the background, while the title's camera goes along an empty road, and then shown in place of the game's screens with a copper list of its own (`map.s`). It needs no memory of its own. The bike is two sprites, one over the other.
 
 ### More on bigger machines
 
-After the set, a machine with memory for it loads another part of 30K (`tiers_wanted` in `stages.s`), with two more kinds of things for beside the road, and if it is fast one of 36K, with the blocks for gateways and landmarks. Each comes with patterns of its own, that say what stands where. Both
-were too many images for a slow machine. On those some places also have a few objects less at a time (`thin`).
+After the set, a machine with memory for it loads another part of 30K (`tiers_wanted` in `stages.s`), with two more kinds of things for beside the road, and if it is fast one of 36K, with the blocks for gateways and landmarks. Each comes with patterns of its own, that say what stands where.
+Gateways and landmarks are too many images for a slow machine, so that does not load them. On those machines some places also have a few objects less at a time (`thin`).
 
 ### Colours that change on the way
 

@@ -4,22 +4,24 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer misses about 640 updates in a race of 12,000, most of
-   them in the last stages, with seven or eight rivals
-2. [ ] **Racer: balance**: the times, bends and rivals of the seven stages, by playing them
+1. [ ] **Racer: memory on a plain A500**. 104 bytes are left, so nothing of any size can be added before some is freed. Some ways: a smaller `SET_SIZE` (84K). The city,
+   the Alps and Egypt fill it, and so do the places with weather, which keep 13K of it for that: their scenery would have to be drawn a little smaller. Smaller hill tables. And the FPS figure can go when the testing is over
+2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer missed about 640 updates in a race of 12,000 when that was last measured, most of
+   them in the last stages, with seven or eight rivals. Since then it has lost its gateways on an A500 and gained bridges: measure again
+3. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places and the finish, by playing them
 
 ## Ideas for the racer, not decided yet
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
-- [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
-- [ ] Bigger music: about 10K is left with a 512K expansion (8K beside the blocks, and the 1K that every A500 has), and more than 400K with 1M of chip memory
+- [x] More scenery in each stage where there is memory for it, and if the machine is fast too a large landmark, and gateways
+- [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 124K of the disk is free, and they load three to five times sooner
+- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 147K of the disk is free, and they load three to five times sooner
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
       smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
 - [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
-- [x] A map of the way taken, after a race: a picture of the tree, with a bike that rides along it (`map.s`, `make_map.py`)
-- [ ] A sixth row: six more places, about 240K packed as they are now, and 124K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500 (0.9K left)
+- [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
+- [ ] A sixth row: six more places, about 240K packed as they are now, and 147K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
@@ -37,7 +39,7 @@ Kept up to date as the project goes on.
 - [ ] A setting that turns the lightning's flashes off
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
-- [x] Bridges over water, with a railing in place of grass: in the valley, in Japan and by the beach
+- [x] Bridges over water, with a railing in place of grass: in the valley, Japan, Norway and London, and by the beach
 - [ ] Other kinds of bridge: a causeway just above the water, an iron railway bridge, a wooden one in the jungle
 - [ ] Bridges at 50 frames a second on an A500: 30 to 40 now, for three seconds
 - [x] Tunnels: through a mountain in the snow, and under the city. Riding into the wall beside the mouth is a crash
@@ -47,7 +49,7 @@ Kept up to date as the project goes on.
 
 - [x] Smooth hills: over ninety shapes, a line apart at the horizon, that start and end slowly
 - [x] The processor (from Kickstart), the chips and the memory, on the title
-- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 1K left on a 512K A500
+- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. That freed 4K on a 512K A500, which is in use again
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
@@ -67,7 +69,7 @@ Kept up to date as the project goes on.
 - [x] Structures (`compose.s`): things made of several cached images, each used many times. The racer's gateways and landmarks
 - [ ] Rotation (`rotate.s`): exact positions, images at 16 angles
 - [ ] Run-time cache (`cache.s`): sizes and angles made when needed, for sets too big to hold
-- [x] Racer: a name and a logo, Into the Red, in sprites over the road; a panel with score, large timer, split, power band, digital speed and stage, with copper colours
+- [x] Racer: a name and a logo, Into the Red, in sprites over the road; a panel with score, large timer, split, power band, digital speed and stage, with copper colours. Score and split, with the words above them, are in the letters of the high scores
 - [x] High-score table with initials, saved to the disk
 - [x] Backdrop: mountains and clouds, turning with the bends and moving with the player
 - [ ] Clouds that drift on their own
@@ -83,8 +85,8 @@ Kept up to date as the project goes on.
 
 - [x] A mode without a time limit, for testing
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel, and 640 since the tunnels are drawn faster)
-- [x] A little less scenery on slow machines in the snow, on the beach, in Wales, the city and twilight (`thin` in `stages.s`)
-- [ ] What is left on an A500, in late updates: the snow (110 to 140, by how many rivals there are: 27 of them at the tunnel), the valley (80), twilight (75, most of them probably in the flashes), and about 30 each time the road divides
+- [x] A little less scenery on slow machines in the snow, on the beach, in the city, twilight and most of the newer places (`thin` in `stages.s`)
+- [ ] What is left on an A500, in late updates when last measured: the snow (110 to 140, by how many rivals there are: 27 of them at the tunnel), the valley (80), twilight (75, most of them probably in the flashes), and about 30 each time the road divides
 - [x] Bending, hilly road, steering, speed, scenery beside the road
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera
@@ -102,7 +104,7 @@ Kept up to date as the project goes on.
 - [x] The grass slows it down, and is bumpy
 - [x] The track is data: sections with a length, a bend and a hill, that depend only on distance
 - [x] The car moves in steps of a fiftieth, so it handles the same at any frame rate, and every race starts the same
-- [x] A race through six stages and a finish, each with its own look, scenery and road, against the clock, with checkpoints
+- [x] A race through five stages and a finish, each with its own look, scenery and road, against the clock, with checkpoints
 - [x] A start with a banner and traffic lights
 - [x] A finish with crowds, a podium, a cup, fireworks and a fanfare
 - [x] Different scenery in each half of a stage

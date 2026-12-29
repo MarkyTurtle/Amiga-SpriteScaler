@@ -24,28 +24,29 @@ Joystick in port 2. Press fire, wait for the green lights, then:
 
 ![The title](docs/title.png)
 
-At the top of the screen are the score, the time left and the time for this stage (SPLIT); at the bottom the speed, with its power band, and the stage. The time flashes red for
+At the top of the screen are the score, the time left in large digits, and the time for this stage so far (SPLIT); at the bottom the speed, with its power band, and the stage. Shortly before a fork the names of the two places
+are there, in place of the score and the split. The time flashes red for
 the last ten seconds. Points: the distance, 1000 for each bike passed (lost again if it comes back past), 100 for each second left at a checkpoint, and 10000 for the finish.
 
 Reach each checkpoint before the time runs out, and leave the disk in: the next stage loads while you ride.
 
 ![High scores](docs/scores.png)
 
-After a race comes the map, and a small bike rides along the way that you took. Fire skips it.
+After a race comes the route map, on which a small bike rides along the way that you took. It takes a few seconds to load. Fire skips it.
 
-![Map](docs/map.png)
+![Route map](docs/map.png)
 
 The five best scores are on the disk. If yours is one of them, choose three letters: up and down change a letter, left and right move, fire goes on to the next. After the third they are saved, so the
 disk (or the ADF, in an emulator) must not be write-protected: otherwise it says NOT SAVED, and the scores last until the machine is turned off. A race without a time limit does not count.
 
-**For testing**, hold the joystick down (backwards) while pressing fire on the title. Then there is no time limit: the panel says FREE in place of TIME. Fire during the race moves the bike on by part of the
+**For testing**, hold the joystick down (backwards) while pressing fire on the title. Then there is no time limit: the panel says FREE in place of SCORE, and there are two dashes for the time. Fire during the race moves the bike on by part of the
 stage, up to where the next fork comes into view.
 
 ### The stages
 
 ![Stages](docs/stages.png)
 
-The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is five stages and the run to the finish, so it goes to five of the fifteen places. There are sixteen ways through.
+The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is five stages and the run to the finish, so it goes to five of the fifteen places. There are sixteen ways through. The names in the game are shorter than some of these: MEADOW, NIGHT for twilight, ALPS.
 
 | | What is there |
 |---|---|
@@ -70,15 +71,15 @@ The race is a tree, as in OutRun. It begins in the meadows, and from each place 
 
 ### On the way
 
-* **Forks.** The road divides near the end of the first four stages, and each way leads to another place in the tree. The names at the top say where. `TREE` in `games/racer/make_stages.py` says which place is where.s` says what each fork offers. The engine has a second kind,
-  where the road goes straight on and another leaves it to one side: `fork_kinds`.
+* **Forks.** The road divides near the end of the first four stages, and each way leads to another place in the tree (`TREE` in `games/racer/make_stages.py`). The names at the top, LEFT and RIGHT, say where. There is a second kind of fork, not used at present,
+  where the road goes straight on and another leaves it to one side: `fork_kinds` in `fork.s`.
 
   ![Fork](docs/fork.png)
 
 * **Rivals**, from four in the first stage to eight in the last. They take the inside line, lean, slow down for bends, give way to each other and pass a slow player. A touch is a wobble, a hard hit a crash.
 * **Handling.** Bends push the bike outwards, by their sharpness and the square of the speed, and more so in the wet. The tyre smokes, the grass is slow and bumpy. Every stage has a bend that nobody gets round at full speed.
 * **Crashes** in three degrees, by speed: a knock, a slide, and over the top with the bike tumbling after.
-* **Gateways** across the road, one kind for each place, on a fast machine. The opening is wide enough, but riding into a leg is a crash.
+* **Gateways** across the road, one kind for each place. Only on a fast machine: they are many images at once, and looked jumpy on an A500. The opening is wide enough, but riding into a leg is a crash.
 
   ![Gateways](docs/gateways.png)
 
@@ -141,23 +142,24 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `music.s` | A ProTracker module on two channels, which leaves the other two for sound effects |
 | `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
 | `unpack_boot.s`, `startup.s` | The first thing the boot block starts: looks at the machine, unpacks the game and places it. Then the game's own start |
-| `disk.s`, `unpack.s` | Loading and unpacking while a game runs |
+| `disk.s`, `disk_write.s`, `unpack.s` | Loading, saving and unpacking while a game runs |
 | `display.s`, `input.s` | Triple buffering, joystick |
 | `cull.s`, `cache.s`, `rotate.s` | Placeholders: each says what will go there |
 
 | `games/racer/` | |
 |---|---|
-| `main.s` | The bike: steering, speed, the panel, and the mode for testing |
+| `main.s` | The bike: steering, speed, and the mode for testing |
 | `track.s` | The road of every stage, as data, and the times |
 | `stages.s` | From stage to stage: loading, colours, scenery |
-| `fork.s` | Forks, and the second road |
+| `fork.s` | Forks, the second road, and which place comes next |
+| `map.s`, `make_map.py` | The route map after a race, and what the title says about the machine |
 | `rivals.s`, `crash.s`, `smoke.s` | The other bikes, crashes, tyre smoke |
 | `panel.s`, `make_panel.py` | Score, times and speed, and the logo, in hardware sprites with copper colours |
 | `scores.s` | The best scores: the table, entering a name, saving |
 | `weather.s`, `storm.s`, `fog.s` | Rain, snow and sand in the sprites; the sandstorm; fog and lightning |
-| `tunnel.s`, `works.s`, `over.s` | Tunnels, roadworks, gateways |
+| `tunnel.s`, `bridge.s`, `works.s`, `over.s` | Tunnels, bridges, roadworks, gateways |
 | `ceremony.s`, `sound.s` | Start, banners, signs and finish; sounds |
-| `make_stages.py` | What each stage looks like, and the packing of it |
+| `make_stages.py` | What each place looks like, the tree they are in, and the packing of it all |
 | `make_scenery.py`, `make_landmarks.py`, `blocks.py` | The pictures beside the road; what gateways and landmarks are built from |
 | `make_player.py`, `make_ceremony.py`, `make_sounds.py` | The bikes and riders, the start and finish, the sounds |
 | `test_*`, `play_race.py` | Tests: see BUILDING.md |
