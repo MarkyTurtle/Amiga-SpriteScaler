@@ -103,7 +103,7 @@ bridge_update:
 ; the colour of the water. Called when a new copper list is complete. Changes d0-d3/d5-d7/a0-a2
 bridge_water:
 	tst.w	bridge_on
-	beq	.done
+	beq	tunnel_daylight			; (never both)
 	move.w	water_from(pc),d0
 	move.w	water_to(pc),d7
 	sub.w	d0,d7

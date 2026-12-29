@@ -14,13 +14,27 @@ through it, but there is nothing to shoot yet.
 
 ## The racer: Into the Red
 
-Joystick in port 2. Press fire, wait for the green lights, then:
+Press fire (or click the mouse), wait for the green lights, then:
+
+| | Joystick in port 2 | Mouse in port 1 |
+|---|---|---|
+| Lean, which steers. The faster, the slower the bike leans over | Left, right | Sideways: the further from the middle, the further he leans |
+| Throttle. Let go and it rolls on | Fire, or up | Left button |
+| Brake | Second button, or down | Right button |
+
+Push the joystick up on the title, or press the mouse's right button, for the options:
 
 | | |
 |---|---|
-| Left, right | Lean, which steers. The faster, the slower the bike leans over |
-| Up | Throttle. Let go and it rolls on |
-| Down | Brake |
+| JOYSTICK or MOUSE | What the bike is ridden with. A race that is started from the title with a click of the mouse uses the mouse |
+| TIME LIMIT or NO LIMIT | Without a limit the panel says FREE in place of SCORE, there are two dashes for the time, and the score does not count |
+| START RACE | |
+
+Up and down choose, and fire, left or right change. The mouse does the same. They last until the machine is turned off.
+
+![Options](docs/options.png)
+
+For the moment the title has a logo of its own: `LOGO_NOW` in `games/racer/make_panel.py` brings the real one back.
 
 ![The title](docs/title.png)
 
@@ -37,10 +51,7 @@ After a race comes the route map, on which a small bike rides along the way that
 ![Route map](docs/map.png)
 
 The five best scores are on the disk. If yours is one of them, choose three letters: up and down change a letter, left and right move, fire goes on to the next. After the third they are saved, so the
-disk (or the ADF, in an emulator) must not be write-protected: otherwise it says NOT SAVED, and the scores last until the machine is turned off. A race without a time limit does not count.
-
-**For testing**, hold the joystick down (backwards) while pressing fire on the title. Then there is no time limit: the panel says FREE in place of SCORE, and there are two dashes for the time. Fire during the race moves the bike on by part of the
-stage, up to where the next fork comes into view.
+disk (or the ADF, in an emulator) must not be write-protected: otherwise it says NOT SAVED, and the scores last until the machine is turned off.
 
 ### The stages
 
@@ -143,12 +154,13 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
 | `unpack_boot.s`, `startup.s` | The first thing the boot block starts: looks at the machine, unpacks the game and places it. Then the game's own start |
 | `disk.s`, `disk_write.s`, `unpack.s` | Loading, saving and unpacking while a game runs |
-| `display.s`, `input.s` | Triple buffering, joystick |
+| `display.s`, `input.s` | Triple buffering; joystick and mouse |
 | `cull.s`, `cache.s`, `rotate.s` | Placeholders: each says what will go there |
 
 | `games/racer/` | |
 |---|---|
-| `main.s` | The bike: steering, speed, and the mode for testing |
+| `main.s` | The bike: steering and speed |
+| `controls.s` | Joystick, mouse, and the options on the title |
 | `track.s` | The road of every stage, as data, and the times |
 | `stages.s` | From stage to stage: loading, colours, scenery |
 | `fork.s` | Forks, the second road, and which place comes next |

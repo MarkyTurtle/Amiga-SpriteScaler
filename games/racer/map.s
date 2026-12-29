@@ -217,7 +217,7 @@ map_frame:
 	rts
 ; has fire been pressed? out: Z not set if so. Changes d0-d3
 map_fire:
-	bsr	read_joystick
+	bsr	read_controls
 	move.b	fire_held,d3
 	move.b	d2,fire_held
 	not.b	d3

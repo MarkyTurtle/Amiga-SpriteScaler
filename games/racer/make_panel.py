@@ -84,6 +84,8 @@ def word(text, high, t, wides, gap):
         if ch == 'T': areas += [box(l, u, r, u + f), box((l + r - t) / 2, u, (l + r + t) / 2, b)]
         if ch == 'H': bar(l); bar(r - t); areas.append(box(l, m - f / 2, r, m + f / 2))
         if ch == 'E': bar(l); areas += [box(l, u, r, u + f), box(l, m - f / 2, r - t * .4, m + f / 2), box(l, b - f, r, b)]
+        if ch in 'C[]A': bar(r - t if ch == ']' else l); areas += [box(l, u, r, u + f), box(l, b - f, r, b) if ch != 'A' else box(l, m, r, m + f)]
+        if ch == 'A': bar(r - t)
         if ch == 'O': ring(l, u, r, b, False)
         if ch == 'D': ring(l, u, r, b, True)
         if ch == 'R': ring(l, u, r, u + high * .62, True); bar(l); areas.append([(l + w * .38, u + high * .55), (l + w * .38 + t * 1.2, u + high * .55), (r + t * .1, b), (r - t * 1.15, b)])
@@ -103,7 +105,17 @@ def fade(*stops):
     return ['$' + c for c in out + [stops[-1][1]]]
 
 GOLD = fade((0, 'fff'), (4, 'ff6'), (9, 'f90'), (10, 'a40'), (17, 'fd4')); LATE = fade((0, 'fff'), (4, 'f88'), (9, 'f11'), (10, '900'), (17, 'f55'))
-LOGO = fade((0, 'fff'), (3, 'ff8'), (7, 'fb0'), (8, 'b50'), (14, 'fe4')), fade((0, 'fff'), (4, 'f99'), (9, 'f33'), (16, 'e00'), (17, '700'), (30, 'f44'))
+
+# The logo: two lines, the colours of each line, and how far to the right they are. LOGO_NOW is the one in the game
+LOGO_NOW = 'redacted'
+def into_the_red(): return word('INTO THE', LOGO_LINES[0], 3.4, {'I': 3.4, 'N': 12, 'T': 10.5, 'O': 12, ' ': 3.5, 'H': 12, 'E': 10}, 1.7), word('RED', LOGO_LINES[1], 8.2, dict(R=26, E=23, D=26.5), 3.2)
+def redacted():
+    under = np.hstack([letter(c) for c in 'XMAS LEFTOVERS SLOP']); second = np.zeros((LOGO_LINES[1], LOGO_WIDE), int); second[:22] = word('RACER', 22, 5.4, dict(R=16, A=16, C=14, E=14), 2.2); second[24:, :under.shape[1]] = under
+    return word('[REDACTED]', LOGO_LINES[0], 2.5, {'[': 4, ']': 4, 'R': 7.8, 'E': 6.8, 'D': 8, 'A': 8, 'C': 6.8, 'T': 7.5}, 2), second
+GOLD_LINE = fade((0, 'fff'), (3, 'ff8'), (7, 'fb0'), (8, 'b50'), (14, 'fe4'))
+LOGOS = {'red': (into_the_red, (GOLD_LINE, fade((0, 'fff'), (4, 'f99'), (9, 'f33'), (16, 'e00'), (17, '700'), (30, 'f44'))), (92, 128)),
+         'redacted': (redacted, (GOLD_LINE, fade((0, 'fff'), (3, 'f99'), (7, 'f33'), (11, 'e00'), (12, '700'), (22, 'f44')) + ['$fff', '$fff', '$dff', '$bef', '$aef', '$9df', '$8df', '$8df']), (112, 112))}
+LOGO = LOGOS[LOGO_NOW][1]
 
 def logo_lines(first, words, rows):
     """The face's colour on every line of the title, by line from the first."""
@@ -146,7 +158,7 @@ def planes(a):
 def words(a): return ['\tdc.w\t' + ','.join('$%04x' % w for w in line) for line in planes(a)]
 
 def main(build, preview=None):
-    logo = [word('INTO THE', LOGO_LINES[0], 3.4, {'I': 3.4, 'N': 12, 'T': 10.5, 'O': 12, ' ': 3.5, 'H': 12, 'E': 10}, 1.7), word('RED', LOGO_LINES[1], 8.2, dict(R=26, E=23, D=26.5), 3.2)]
+    logo = LOGOS[LOGO_NOW][0]()
     timer = [coloured(digit(n, 15, TIMER_LINES, 4)) if n < 11 else np.zeros((TIMER_LINES, 16), int) for n in range(12)]
     speed = [coloured(digit(n, 10, SPEED_LINES, 2), False) if n < 11 else np.zeros((SPEED_LINES, 10), int) for n in range(12)]
     out = ['; made by games/racer/make_panel.py: do not edit', 'TIMER_LINES\tequ\t%d' % TIMER_LINES, 'SPEED_LINES\tequ\t%d' % SPEED_LINES, 'SMALL_LINES\tequ\t%d' % SMALL_LINES, 'LOGO_1_LINES\tequ\t%d' % LOGO_LINES[0], 'LOGO_2_LINES\tequ\t%d' % LOGO_LINES[1]]
@@ -156,7 +168,7 @@ def main(build, preview=None):
     dc = lambda name, l: out.extend([name + ':', '\tdc.w\t' + ','.join(l)])
     dc('timer_normal', GOLD); dc('timer_late', LATE); dc('timer_at', ['ch_timer%d-copper_head+2' % n for n in range(TIMER_LINES)])
     rows = dict(first=TITLE_AT, words=(TITLE_AT, TITLE_AT + 17), rows=(TITLE_AT + 60, TITLE_AT + 72)); dc('logo_colours', logo_lines(**rows)); dc('table_colours', table_lines()); assert len(table_lines()) == len(logo_lines(**rows)) and TABLE[0] == rows['first'] and len(TABLE) * 9 + 1 <= sum(LOGO_LINES) + 21; dc('table_lines', ['%d+$2c' % n for n in TABLE])
-    out += ['TITLE_FIRST\tequ\t%d' % rows['first'], 'LOGO_2\tequ\t%d' % rows['words'][1], 'TITLE_ROW_1\tequ\t%d' % rows['rows'][0], 'TITLE_ROW_2\tequ\t%d' % rows['rows'][1], 'TITLE_COLOURS\tequ\t%d' % len(logo_lines(**rows))]
+    out += ['TITLE_FIRST\tequ\t%d' % rows['first'], 'LOGO_2\tequ\t%d' % rows['words'][1], 'LOGO_1_X\tequ\t%d' % LOGOS[LOGO_NOW][2][0], 'LOGO_2_X\tequ\t%d' % LOGOS[LOGO_NOW][2][1], 'TITLE_ROW_1\tequ\t%d' % rows['rows'][0], 'TITLE_ROW_2\tequ\t%d' % rows['rows'][1], 'TITLE_COLOURS\tequ\t%d' % len(logo_lines(**rows))]
     dc('dash_colours', [x for r, c in DASH.items() for x in ('COLOR00+%d' % (r * 2), c)]); dc('dash_moves', [x for r, c in DASH_MOVES for x in ('COLOR00+%d' % (r * 2), c)])
     out += ['DASH_COLOURS\tequ\t%d' % len(DASH), 'DASH_MOVES\tequ\t%d' % len(DASH_MOVES), '']
     open(os.path.join(build, 'panel.i'), 'w').write('\n'.join(out)); open(os.path.join(build, 'panel_top.i'), 'w').write('\n'.join(['; made by games/racer/make_panel.py: do not edit'] + top_copper() + ['']))

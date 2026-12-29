@@ -1,6 +1,6 @@
 ; racer - a driving game in the style of Pole Position and Hang-On. A race through six stages against the clock, with other bikes to pass
 ;
-; Joystick in port 2: left and right lean, which steers when moving, up and down change speed: the brake light shows. Fire: start.
+; Joystick in port 2, or the mouse: controls.s. Leaning steers when moving. The brake light shows.
 
 SCENERY		equ	13
 RIVALS		equ	8				; the most at once: see rivals.s
@@ -39,8 +39,7 @@ game_update:
 	move.w	d0,-(sp)
 	move.w	d0,ticks
 	bsr	show_panel
-	bsr	read_joystick
-	move.w	d1,stick
+	bsr	read_controls
 	move.b	fire_held,d3			; only when it has just been pressed
 	move.b	d2,fire_held
 	not.b	d3
@@ -56,7 +55,10 @@ game_update:
 	bra.s	.swallow
 .no_map:
 	tst.w	entry_row			; the last race has a place in the table: whose is it?
-	bmi.s	.no_name
+	bpl.s	.a_name
+	bsr	menu_update
+	bra.s	.no_name
+.a_name:
 	bsr	scores_enter
 .swallow:
 	moveq	#0,d2
@@ -86,15 +88,8 @@ game_update:
 	tst.b	d2
 	beq.s	.no_fire
 	tst.b	playing
-	beq.s	.start
-	movem.l	d0-d1,-(sp)
-	bsr	hop
-	movem.l	(sp)+,d0-d1
-	bra.s	.no_fire
-.start:
+	bne.s	.no_fire
 	st	playing
-	tst.w	stick				; fire with the joystick held down: no time limit
-	sgt	cheat
 	movem.l	d0-d1,-(sp)
 	bsr	start_race
 	movem.l	(sp)+,d0-d1
@@ -105,6 +100,7 @@ game_update:
 	bsr	smoke_reset
 	bsr	crash_update
 	clr.w	lean
+	clr.w	steer_to
 	move.w	camera_x,d0
 	ext.l	d0
 	lsl.l	#8,d0
@@ -113,6 +109,14 @@ game_update:
 .no_crash:
 	move.w	d0,d6				; d6 = where the rider wants to lean
 	muls	#LEANS*256,d6
+	tst.b	use_mouse
+	beq.s	.no_mouse
+	cmp.w	#PHASE_RACE,phase
+	blt.s	.no_mouse
+	cmp.w	#PHASE_LATE,phase		; (from the finish on nobody steers)
+	bgt.s	.no_mouse
+	move.w	steer_to,d6
+.no_mouse:
 	moveq	#0,d3				; the tyre turns, and the brake light shows, by changing colours
 	btst	#5,camera_z+1
 	beq.s	.no_roll
@@ -323,36 +327,6 @@ game_update:
 	add.w	d0,bend
 	rts
 
-; for testing. In a race without a time limit, fire moves the bike on by a part of the stage, but not beyond where the next fork comes into view. Changes d0-d4/a0
-HOP		equ	12000
-hop:
-	tst.b	cheat
-	beq.s	.done
-	cmp.w	#PHASE_RACE,phase
-	bne.s	.done
-	tst.w	crash
-	bne.s	.done
-	move.w	place,d0			; only when everything for this stage is there
-	cmp.w	set_loaded,d0
-	bne.s	.done
-	tst.w	fade_step
-	bne.s	.done
-	move.l	checkpoint,d3
-	sub.l	#QUIET+FORK_SEEN+200,d3
-	sub.l	travelled,d3
-	ble.s	.done
-	cmp.l	#HOP,d3
-	ble.s	.near
-	move.l	#HOP,d3
-.near:
-	and.w	#$ff00,d3			; (so that the stripes stay where they are)
-	add.l	d3,travelled
-	add.w	d3,camera_z
-	move.w	d3,d0
-	bra	track_advance
-.done:
-	rts
-
 ; everything back to where it was when the program started, so that every race is the same. Changes d0/a0-a1
 start_race:
 	bsr	crash_reset
@@ -361,6 +335,7 @@ start_race:
 	bsr	end_music			; silence, for the starting signal
 	bsr	ceremony_reset
 	clr.w	lean
+	clr.w	steer_to
 	clr.w	grass_time
 	sf	speed_part
 	clr.w	camera_x
@@ -396,11 +371,10 @@ slowing:	dc.w	0
 speed_part:	dc.b	0				; of speed, in 1/256
 fire:		dc.b	0				; has fire been pressed since the last update?
 fire_held:	dc.b	0
-cheat:		dc.b	0				; no time limit: see hop
+cheat:		dc.b	0				; no time limit: one of the options
 throttle:	dc.b	0				; is it open?
 skids:		dc.b	0				; the back tyre: see smoke.s
 	even
-stick:		dc.w	0				; -1: up, 1: down
 across:	dc.l	0				; camera_x, in 1/256
 max_across:	dc.l	MAX_X*256			; how far it can go to each side
 side_wind:	dc.l	0				; added to it every fiftieth
@@ -410,6 +384,7 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 	section	program,code
 	include	"panel.i"
+	include	"controls.s"
 	include	"track.s"
 	include	"crash.s"
 	include	"smoke.s"

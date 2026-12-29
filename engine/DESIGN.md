@@ -287,7 +287,8 @@ A set can have a second set of colours, for everything on the screen, and the ga
 * fog (`fog.s`), and lightning, for which a pale version of the colours is worked out just before it strikes. The front playfield keeps its own, so things stand dark against the light. It flashes twice for each
   strike, with seconds in between, for the sake of those who are sensitive to it;
 * tunnels (`tunnel.s`). Outside, the front playfield is a rock face with a black mouth in it, which grows until it fills the screen. At that moment the colours change, and the sky is the roof. Inside, ribs and lamps come past. It is
-  all rectangles, filled by the blitter one plane at a time.
+  all rectangles, filled by the blitter one plane at a time. Through the far end the road beyond can be seen: from the horizon down to where the end stands, the copper list gets the outside's colours, as on a bridge, and two rectangles
+  are the walls beside the opening. The border of the screen has the ground's colour on those lines, so there is a bright mark at each side of the picture. The original chips have no way to turn that off.
 
 ### Bridges
 

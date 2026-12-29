@@ -17,7 +17,7 @@ from pack import pack
 from make_scenery import PALETTES
 from blocks import KITS
 
-TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
+TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 1024, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'spruce': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
 SKY_COLOURS = 130                                # not less than there can be lines of sky from FLOOR_FIRST, over the steepest brow: the build checks. An even number
 FADE = 4
@@ -55,7 +55,7 @@ STAGES = [
          scenery=[('cactus', -240), ('sandstone', 290), ('mesa', -430), ('cactus', 250), ('skull', -225), ('mesa', 300), ('cactus', -330), ('sandstone', -250), ('cactus', 420), ('mesa', 700), ('skull', 230), ('sandstone', -520)],
          scenery2=[('cactus', -240), ('ufo', 270), ('skull', -235), ('cactus', 300), ('mesa', -380), ('cactus', 240), ('ufo', -330), ('skull', 240), ('cactus', -280), ('mesa', 480)],
          extras=[('DRIFT', 'drift', 'far')]),
-    dict(palette='snow', backdrop='peaks', look=dict(palette=['112', '434', '876', 'fec', '842', 'fd6', 'd43'], haze=0x112, sky=[(41, 0x545), (60, 0x434), (84, 0x223), (100, 0x112)], top=(0x434, 0x545, 0x545), grass=(0x434, 0x323), kerb=(0x742, 0xba8), tarmac=(0x555, 0x444), lane=0xdb5, hide=1, reach=42), haze=0xdef, sky=[(41, 0x69c), (60, 0x8bd), (80, 0xace), (100, 0xdef)], top=(0x359, 0x46a, 0x58b), grass=(0xeff, 0xcde), kerb=(0x24a, 0xeef), tarmac=(0x99a, 0x778), lane=None,
+    dict(palette='snow', backdrop='peaks', look=dict(palette=['112', '434', '876', 'def', '842', 'fd6', 'd43'], haze=0x112, sky=[(41, 0x545), (60, 0x434), (84, 0x223), (100, 0x112)], top=(0x434, 0x545, 0x545), grass=(0x434, 0x323), kerb=(0x742, 0xba8), tarmac=(0x555, 0x444), lane=0xdb5, hide=1, reach=42), haze=0xdef, sky=[(41, 0x69c), (60, 0x8bd), (80, 0xace), (100, 0xdef)], top=(0x359, 0x46a, 0x58b), grass=(0xeff, 0xcde), kerb=(0x24a, 0xeef), tarmac=(0x99a, 0x778), lane=None,
          scenery=[('pine', -240), ('pine', 250), ('icerock', -300), ('pine', 380), ('cabin', -280), ('pine', -430), ('snowman', 232), ('pine', 300), ('pine', -240), ('icerock', 260), ('pine', -560), ('cabin', 420)],
          scenery2=[('penguins', -245), ('icerock', 300), ('igloo', 270), ('penguins', 250), ('pine', -400), ('snowman', -235), ('igloo', -300), ('penguins', 330), ('icerock', -260), ('snowman', 240), ('penguins', -480)]),
     dict(palette='twilight', backdrop='dusk', look=dict(palette=['436', '657', '87a', 'cbd', '465', 'da7', 'c65'], haze=0x98b, sky=[(41, 0x436), (66, 0x657), (100, 0x98b)], top=(0x325, 0x335, 0x436), grass=(0x576, 0x465), kerb=(0xb76, 0xbad), tarmac=(0x658, 0x547), lane=0xca8, hide=0.85, reach=50), haze=0xa58, sky=[(41, 0x213), (60, 0x427), (80, 0x739), (100, 0xa58)], top=(0x102, 0x113, 0x213), grass=(0x243, 0x132), kerb=(0xe62, 0xcad), tarmac=(0x447, 0x335), lane=0xfc4,
@@ -79,7 +79,7 @@ STAGES = [
     dict(palette='japan', backdrop='fuji', water=(0x37a, 0x269), haze=0xfde, sky=[(41, 0x58c), (60, 0x7ae), (80, 0xbce), (100, 0xfde)], top=(0x236, 0x347, 0x358), grass=(0x7b5, 0x6a4), kerb=(0xd33, 0xfff), tarmac=(0x777, 0x666), lane=0xeee,
          scenery=[('sakura', -245), ('bamboo', 260), ('stonelantern', -230), ('sakura', 250), ('teahouse', -290), ('sakura', 380), ('bamboo', -250), ('stonelantern', 232), ('sakura', -400), ('sakura', 250), ('teahouse', 300)],
          scenery2=[('koi', -240), ('sakura', 250), ('luckycat', -235), ('paperlamps', 250), ('sakura', -250), ('koi', 260), ('bamboo', -330), ('sakura', 400), ('paperlamps', -255), ('luckycat', 238)]),
-    dict(palette='alpine', backdrop='horn', look=dict(palette=['112', '434', '876', 'fec', '842', 'fd6', 'd43'], haze=0x112, sky=[(41, 0x545), (60, 0x434), (84, 0x223), (100, 0x112)], top=(0x434, 0x545, 0x545), grass=(0x434, 0x323), kerb=(0x742, 0xba8), tarmac=(0x555, 0x444), lane=0xdb5, hide=1, reach=42),
+    dict(palette='alpine', backdrop='horn', look=dict(palette=['112', '434', '876', 'cde', '842', 'fd6', 'd43'], haze=0x112, sky=[(41, 0x545), (60, 0x434), (84, 0x223), (100, 0x112)], top=(0x434, 0x545, 0x545), grass=(0x434, 0x323), kerb=(0x742, 0xba8), tarmac=(0x555, 0x444), lane=0xdb5, hide=1, reach=42),
          haze=0xcde, sky=[(41, 0x26b), (60, 0x48c), (80, 0x7ae), (100, 0xcde)], top=(0x137, 0x248, 0x259), grass=(0x6a4, 0x594), kerb=(0xc33, 0xeee), tarmac=(0x888, 0x777), lane=0xfc4,
          scenery=[('spruce', -240), ('chalet', 290), ('cow', -260), ('spruce', 250), ('bendsign', -228), ('spruce', -330), ('alphorn', 255), ('spruce', 380), ('chalet', -300), ('cow', 330), ('spruce', -245), ('spruce', 245)],
          scenery2=[('icerock', -260), ('ibex', 265), ('cross', -235), ('icerock', 300), ('bendsign', 228), ('ibex', -270), ('spruce', 260), ('icerock', -420), ('cross', 240), ('spruce', -250)]),

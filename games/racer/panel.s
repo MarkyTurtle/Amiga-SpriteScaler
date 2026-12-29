@@ -656,6 +656,19 @@ title_pages:
 .done:
 	rts
 .no_entry:
+	tst.w	menu_row
+	bmi	.no_menu
+	clr.w	title_time			; the options are in the table's sprites
+	move.w	ticks,d0
+	add.w	d0,menu_time
+	cmp.w	#MENU_TIME,menu_time
+	blt	.menu_stays
+	move.w	#-1,menu_row
+.menu_stays:
+	tst.b	title_page
+	bne	.done
+	bra	.change
+.no_menu:
 	move.w	ticks,d0
 	add.w	title_time(pc),d0
 	move.w	d0,title_time
@@ -669,6 +682,7 @@ title_pages:
 .logo:
 	cmp.w	#LOGO_TIME,d0
 	blt	.done
+.change:
 	move.w	#4,title_hidden			; (one more than there are lists)
 	rts
 
@@ -706,14 +720,14 @@ show_page:
 	moveq	#0,d7
 .sprite:
 	move.l	a3,a2
-	move.w	#92,d0
+	move.w	#LOGO_1_X,d0
 	move.w	#TITLE_FIRST+$2c,d1
 	moveq	#LOGO_1_LINES,d2
 	bsr	.place
 	move.l	a4,a0
 	moveq	#LOGO_1_LINES-1,d0
 	bsr	.word
-	move.w	#128,d0				; the second line is further to the right
+	move.w	#LOGO_2_X,d0
 	move.w	#LOGO_2+$2c,d1
 	moveq	#LOGO_2_LINES,d2
 	bsr	.place
@@ -776,8 +790,8 @@ show_words:
 	bne	.nothing
 	tst.b	title_page
 	bne	show_scores
-	lea	text_none(pc),a0
-	btst	#5,vblank_count+1
+	lea	text_options(pc),a0
+	btst	#6,vblank_count+1
 	bne	.off
 	lea	text_press(pc),a0
 .off:
@@ -892,6 +906,8 @@ print_letters:
 
 ; the table: one of its rows each time, and always the one where somebody is entering a name. Changes d0-d7/a0-a3
 show_scores:
+	tst.w	menu_row
+	bpl	show_menu
 	move.w	entry_row,d0
 	bmi	.no_entry
 	bsr	.score
@@ -1132,8 +1148,11 @@ panel_lines:
 	dbra	d0,.colours
 	tst.b	title_page
 	beq	.sweep
-	move.w	entry_row,d0			; whoever is entering a name does it in bright letters
+	move.w	entry_row,d0			; whoever is entering a name does it in bright letters. So is the option that can be changed
+	bpl	.lit
+	move.w	menu_row,d0
 	bmi	.no_light
+.lit:
 	add.w	d0,d0
 	lea	table_lines+2,a2
 	move.w	(a2,d0.w),d0
@@ -1204,6 +1223,7 @@ text_number:	dc.b	'000000'
 text_split_time: dc.b	'0:00.0'
 text_none:	dc.b	'            '
 text_press:	dc.b	' PRESS FIRE '
+text_options:	dc.b	'UP - OPTIONS'
 title_page:	dc.b	0				; not 0: the table
 text_scores:	dc.b	'HIGH SCORES '
 text_enter:	dc.b	'ENTER A NAME'

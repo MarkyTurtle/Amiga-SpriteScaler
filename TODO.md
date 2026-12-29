@@ -4,7 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Racer: memory on a plain A500**. 104 bytes are left, so nothing of any size can be added before some is freed. Some ways: a smaller `SET_SIZE` (84K). The city,
+1. [ ] **Racer: memory on a plain A500**. 272 bytes are left, so nothing of any size can be added before some is freed. Some ways: a smaller `SET_SIZE` (83K; it has given 1K already). The city,
    the Alps and Egypt fill it, and so do the places with weather, which keep 13K of it for that: their scenery would have to be drawn a little smaller. Smaller hill tables. And the FPS figure can go when the testing is over
 2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer missed about 640 updates in a race of 12,000 when that was last measured, most of
    them in the last stages, with seven or eight rivals. Since then it has lost its gateways on an A500 and gained bridges: measure again
@@ -83,7 +83,11 @@ Kept up to date as the project goes on.
 
 ## Racer
 
-- [x] A mode without a time limit, for testing
+- [x] A mode without a time limit: one of the options
+- [x] Fire is the throttle and a second button the brake; the mouse; options on the title (`controls.s`)
+- [ ] More options: sound, how quick the mouse is, a choice of buttons. And keep them on the disk with the high scores
+- [ ] The real logo again: `LOGO_NOW` in `make_panel.py`
+- [x] The road beyond a tunnel can be seen through its far end
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel, and 640 since the tunnels are drawn faster)
 - [x] A little less scenery on slow machines in the snow, on the beach, in the city, twilight and most of the newer places (`thin` in `stages.s`)
 - [ ] What is left on an A500, in late updates when last measured: the snow (110 to 140, by how many rivals there are: 27 of them at the tunnel), the valley (80), twilight (75, most of them probably in the flashes), and about 30 each time the road divides

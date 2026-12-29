@@ -29,7 +29,7 @@ for v in range(2, 64): mem.w32(v * 4, 0x300)
 class Chips(Drive):
     """The custom chips, as far as the game uses them."""
     def __init__(self):
-        super().__init__(mem, adf, 0, 5); self.regs = {}; self.requests = self.enabled = 0; self.now = self.busy = 0; self.joy = 0; self.fire = False; self.shown = None; self.blits = 0; self.running = False; self.sound = [{6: 0, 8: 0} for _ in range(4)]; self.heard = set()
+        super().__init__(mem, adf, 0, 5); self.regs = {}; self.requests = self.enabled = 0; self.now = self.busy = 0; self.joy = self.mouse = 0; self.button_2 = self.left = self.right = False; self.fire = False; self.shown = None; self.blits = 0; self.running = False; self.sound = [{6: 0, 8: 0} for _ in range(4)]; self.heard = set()
     def finish(self):
         if self.running and self.now >= self.busy: self.running = False; self.requests |= 0x40
     def r16(self, a):
@@ -37,6 +37,8 @@ class Chips(Drive):
         if r == 0x02: self.now += 10; self.finish(); return 0x4000 if self.running else 0          # (time goes by for a program that waits)
         if r in (4, 6): line = int((self.now - blank + FRAME) * 313 / FRAME); return line >> 8 if r == 4 else line << 8 & 0xffff
         if r == 0x1e: return self.requests & ~2 | (2 if self.done else 0)
+        if r == 0x0a: return self.mouse
+        if r == 0x16: return 0xff00 & ~(0x4000 if self.button_2 else 0) & ~(0x400 if self.right else 0)
         return self.joy if r == 0x0c else super().r16(a)
     def w16(self, a, v):
         r = a & 0x1fe; self.regs[r] = v; self.finish()
@@ -50,7 +52,9 @@ class Chips(Drive):
         if r == 0x86: self.shown = self.regs[0x84] << 16 | v
         if r == 0x58: self.blit(v)
         super().w16(a, v)
-    def c8(self, a): v = super().c8(a); return v & 0x7f if a == 0xbfe001 and self.fire else v
+    def c8(self, a):
+        if a == 0xdff016: return self.r16(a) >> 8
+        v = super().c8(a); return v & ~(0x80 if self.fire else 0) & ~(0x40 if self.left else 0) if a == 0xbfe001 else v
     def line(self, v):
         """Line mode: every pixel must be on the screen, and is something that has to be cleared again."""
         g = self.regs; to = g[0x54] << 16 | g[0x56]; long = v >> 6; assert v & 63 == 2 and g[0x40] >> 8 & 15 == 0xb and g[0x60] == g[0x66] == 126, 'not a line'
@@ -78,7 +82,7 @@ class Chips(Drive):
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 route = os.environ.get('ROUTE', 'LRLR'); second = range(4)          # left or right at each fork, in every second race. Between them, the routes in build.sh go everywhere
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 8], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 12, 5]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); idle = 0; unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
@@ -91,8 +95,19 @@ try:
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
             branch = len(ended) % 2 and phase == 2 and get('stage') < 4 and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600 and not mem.r8(label['fork_passed']); turn = 1 if branch and route[get('stage')] == 'R' else -1
             side = 0 if not branch else 90 * turn if get('split_shown') or turn == get('fork_side') else 0; aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
-            chips.joy = bits(left, up) << 8 | bits(right, down)
+            chips.joy = bits(left, up) << 8 | bits(right, down); chips.button_2 = chips.left = chips.right = False
+            if phase == 2: ridden.add(mem.r8(label['use_mouse']) > 0)
+            if phase == 2 and machine == 'expanded': chips.joy = bits(left, 0) << 8 | bits(right, 0); chips.fire, chips.button_2 = bool(up), bool(down)          # the buttons
+            if phase == 2 and mem.r8(label['use_mouse']):
+                want = max(-1000, min(1000, get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side))); chips.joy = 0; chips.left, chips.right = bool(up), bool(down); chips.mouse = chips.mouse + max(-60, min(60, round((want - get('steer_to')) / 16))) & 255
             if phase == 0: chips.joy = 0
+            if phase == 0 and machine == 'fast': chips.fire, chips.left = False, chips.fire and get('entry_row') < 0 and not unsaved()          # he starts with the mouse, and so he rides with it
+            idle = idle + 1 if phase == 0 and get('entry_row') < 0 and not mem.r8(label['map_wanted']) and not over and not unsaved() and frames > 400 else 0
+            if phase == 0 and machine == 'plain': chips.fire = False
+            if phase == 0 and machine == 'plain' and idle > 50:          # the options: the clock off and on again, then the last of them
+                step = (idle - 50) // 20 % 40; press = idle % 20 in range(10, 18); chips.fire = press and step in (2, 3, 5)
+                if press and step in (0, 1, 4): chips.joy = bits(0, 1)
+                if step in (2, 3) and not press: menu.add((get('menu_row'), mem.r8(label['cheat']) > 0))
             if phase == 0 and not over and get('entry_row') >= 0:                    # a name: M, A, R, each letter by the shortest way
                 row = get('entry_row'); at_letter = label['scores'] + 8 * row + get('entry_letter'); want = b'MAR'[min(2, get('entry_letter'))]; have = mem.r8(at_letter); typed.add(len(ended))
                 chips.fire = have == want and frames % 20 < 5; chips.joy = 0 if have == want or not mem.r8(label['entry_ready']) else bits(0, 1) << 8 if have < want else bits(0, 1)
@@ -158,6 +173,8 @@ if races > 1:
     for turn in route: k += turn == 'R'; row.append(ms_tree[len(row)][k])
     assert ways == row + [6], 'not the way he wanted to go: %s, not %s' % (ways, row)
     assert maps.get(2) == ways, 'no map after the race, or not the way it went: %s' % maps
+    assert ridden == {machine == 'fast'}, 'not with what he chose: %s' % ridden
+    assert machine != 'plain' or {(1, True), (1, False)} <= menu, 'the options do not work: %s' % menu
     assert typed and not unsaved(), 'no name was entered, or it was not saved: %s %s' % (typed, saved)
     most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4, 9} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)

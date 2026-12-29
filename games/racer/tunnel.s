@@ -2,7 +2,7 @@
 ;
 ; Outside, it is a rock face, or a wall, with a black mouth in it. It grows until the mouth fills the screen. At that moment the whole screen gets the set's other
 ; colours (stages.s, look_wanted), in which the sky is the roof and everything fades into darkness instead of haze. Inside, ribs come past: a bar at
-; each side, one along the roof, and two lamps. At the far end there is daylight, which grows in the same way, and the colours go back.
+; each side, one along the roof, and two lamps. At the far end there is the sky, and under it the road beyond, which grow in the same way, and the colours go back.
 ;
 ; It is all rectangles, filled by the blitter, one plane at a time. They are only ever added to what is there, so a colour costs as many blits as it has bits,
 ; and nothing is drawn twice, but for the ribs in front of the far end. Nothing beyond the mouth or the far end is shown (view_far), and nothing stands beside the road from one to the other.
@@ -41,7 +41,7 @@ tunnels:
 	dc.w	%100
 	dc.w	4					; and under the city
 	dc.l	STAGE_5-TUNNEL_5_AT,TUNNEL_5_LENGTH,face_wall
-	dc.w	%101
+	dc.w	%010
 	dc.w	9					; and the top of the pass
 	dc.l	STAGE_10-TUNNEL_10_AT,TUNNEL_10_LENGTH,face_mountain
 	dc.w	%100
@@ -254,27 +254,27 @@ draw_tunnel:
 ; --- inside
 .inside:
 	bsr	fill_ready
-	move.l	tunnel_end(pc),d0
-	cmp.l	#TUNNEL_SEEN,d0
-	bge	.no_end
-	bsr	tunnel_scale
-	move.w	middle(pc),d0			; not while it is behind the wall, around a bend
-	sub.w	centre_x,d0
-	bpl	.to_the_right
-	neg.w	d0
-.to_the_right:
-	cmp.w	#END_ASIDE,d0
-	bgt	.no_end
+	bsr	end_in_sight
+	bne	.no_end
 	move.w	#-TUNNEL_HALF,d0
 	move.w	#TUNNEL_HALF,d1
 	moveq	#0,d2
 	move.w	#TUNNEL_HIGH,d3
 	bsr	world_box
-	movem.w	d0-d3,-(sp)
-	bsr	clear_box
-	movem.w	(sp)+,d0-d3
+	movem.w	d0-d1,-(sp)
+	cmp.w	#DAYLIGHT_LINE,d3		; the sky. Below it is the road beyond the end, for which tunnel_daylight has changed whole lines:
+	ble	.sky
+	move.w	#DAYLIGHT_LINE,d3
+.sky:
 	move.w	light(pc),d4
-	bsr	fill_box
+	bsr	.bar
+	movem.w	(sp)+,d1/d7			; so the walls beside it have to be drawn
+	moveq	#%001,d4
+	moveq	#0,d0
+	bsr	.beside
+	move.w	d7,d0
+	move.w	#SCREEN_W,d1
+	bsr	.beside
 	st	over_light
 .no_end:
 	move.l	tunnel_z(pc),d5			; the first rib is the mouth itself
@@ -386,11 +386,84 @@ draw_tunnel:
 .done:
 	sf	over_light
 	rts
+.beside:
+	move.w	#DAYLIGHT_LINE,d2
+	move.w	end_ground(pc),d3
 .bar:
 	movem.w	d0-d3,-(sp)
 	bsr	clear_box
 	movem.w	(sp)+,d0-d3
 	bra	fill_box
+
+; is the far end near enough, and not behind the wall, around a bend? out: Z set if it can be seen, everything as from tunnel_scale, and end_ground. Changes d0-d1
+end_in_sight:
+	move.l	tunnel_end(pc),d0
+	cmp.l	#TUNNEL_SEEN,d0
+	bge	.not_seen
+	bsr	tunnel_scale
+	move.w	ground(pc),end_ground
+	move.w	middle(pc),d0
+	sub.w	centre_x,d0
+	bpl	.to_the_right
+	neg.w	d0
+.to_the_right:
+	cmp.w	#END_ASIDE,d0
+	bgt	.not_seen
+	moveq	#0,d0
+	rts
+.not_seen:
+	moveq	#1,d0
+	rts
+
+; the road beyond the far end has the colours that it has outside, from the horizon to where the end stands. Called when a new copper list is complete. Changes d0-d3/d7/a0-a3
+DAYLIGHT_LINE	equ	HORIZON+FIRST_ROW
+CLEARER		equ	14				; it has the colours of rows so much nearer, or it would be lost in the haze
+tunnel_daylight:
+	cmp.w	#2,tunnel_on
+	bne	.done
+	tst.w	look_shown
+	beq	.done
+	bsr	end_in_sight
+	bne	.done
+	move.w	end_ground(pc),d7
+	sub.w	#DAYLIGHT_LINE,d7		; d7 = lines
+	ble	.done
+	move.l	back_copper,a0
+	lea	copper_head_end-copper_head(a0),a0
+	move.w	d7,d0
+	add.w	#DAYLIGHT_LINE-FLOOR_FIRST,d0
+	cmp.w	COLOURS_WRONG(a0),d0		; floor.s will have to put them back
+	ble	.known
+	move.w	d0,COLOURS_WRONG(a0)
+.known:
+	lea	(DAYLIGHT_LINE-FLOOR_FIRST)*FLOOR_COPPER(a0),a0
+	lea	colours_new+sc_road+(FIRST_ROW+CLEARER)*FAR_COLOURS,a1
+	move.l	road_floor+fl_rows,a2
+	lea	FIRST_ROW*4(a2),a2
+	move.w	camera_z,d2
+	moveq	#FAR_ROWS-FIRST_ROW-CLEARER,d3		; rows with colours of their own
+	subq.w	#1,d7
+.row:
+	move.w	(a2),d0
+	addq.l	#4,a2
+	add.w	d2,d0
+	move.l	a1,a3
+	tst.b	d0				; the band, as in floor.s
+	bpl.s	.even
+	addq.l	#8,a3
+.even:
+	move.w	(a3)+,fc_colour0+2(a0)
+	move.w	(a3)+,fc_colour9+2(a0)
+	move.w	(a3)+,fc_colour10+2(a0)
+	move.w	(a3)+,fc_colour11+2(a0)
+	lea	FLOOR_COPPER(a0),a0
+	subq.w	#1,d3
+	bmi.s	.near
+	lea	FAR_COLOURS(a1),a1
+.near:
+	dbra	d7,.row
+.done:
+	rts
 
 ; two of them, at the distance of tunnel_scale. d4.w = planes. Changes d0-d3/d5-d6/a0/a2
 lamps:
@@ -652,6 +725,7 @@ fill_ready:
 	move.w	#$ffff,BLTADAT(a6)
 	rts
 
+end_ground:	dc.w	0				; the line where the far end stands
 row_bottom:	dc.w	0
 row_lines:	dc.w	0,0				; top and bottom of the row
 rib_middle:	dc.w	0

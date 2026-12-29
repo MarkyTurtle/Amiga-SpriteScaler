@@ -4,6 +4,7 @@ DMACONR		equ	$002
 VPOSR		equ	$004
 INTENAR		equ	$01c
 INTREQR		equ	$01e
+JOY0DAT		equ	$00a
 JOY1DAT		equ	$00c
 POTINP		equ	$016
 POTGO		equ	$034
