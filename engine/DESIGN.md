@@ -75,7 +75,7 @@ that did overwrite the program once.
 A floor is a bitmap 1,024 pixels wide with a row for each distance, already in perspective. It is drawn once, on the PC, and never
 changes. On each line the copper sets the modulo and `BPLCON1`, which between them choose a row and the part of it that is seen.
 Moving to the side is a different part of the same row; everything else is a different choice of rows or colours.
-The far rows of a road are stored half as wide, two side by side, as there is little road in them (`FAR_COLUMN`).
+The far rows of a road are stored half as wide, two side by side, as there is little road in them. Only for the farthest eight does `floor.s` have to make sure that it does not look at the one beside (`FAR_SAFE`).
 
 Colours fade into the haze over the 36 furthest rows. Nearer than that they do not depend on the row, so the copper list only
 needs them rewritten where they have changed. The road's near rows are worked out four at a time: shift and bend are straight lines
@@ -242,7 +242,7 @@ first part goes there, which leaves its place in chip memory free (`spare_chip`)
 
 | | Memory in use | Free in 512K |
 |---|---|---|
-| Racer | 486K | 20.5K |
+| Racer | 486K | 20.4K |
 | Shooter | 432K | 75K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 80K more of chip memory. It uses 31K of that for scenery, or 68K on a fast machine.

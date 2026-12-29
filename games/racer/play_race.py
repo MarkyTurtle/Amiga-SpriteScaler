@@ -129,7 +129,7 @@ try:
             if os.environ.get('ALONE'):                                 # no rivals: how long does each stage take?
                 for n in range(7): mem.w16(label['rival_numbers'] + 2 * n, 0)
                 if phase == 2 and get('stage') != last: print('stage', get('stage') + 1, 'reached after %.1f s, %d s left' % (mem.r32(label['race_time']) / 50, get('time_left') // 50)); last = get('stage')
-            if branch and side and get('crash'): mem.w32(label['across'], side * 256 & 0xffffffff); mem.w16(label['camera_x'], side & 0xffff)          # a rival has run into him at the fork: he still goes where he wanted to
+            if branch and side and get('crash') and get('speed'): mem.w32(label['across'], side * 256 & 0xffffffff); mem.w16(label['camera_x'], side & 0xffff)          # a rival has run into him at the fork: he still goes where he wanted to
             mem.w16(label['fork_kinds'] + 2, 0xffff)                    # the second fork is a branch, to try both kinds
             if phase == 2 and frames % 100 == 0 and 'score' in label:       # what the panel says
                 points, texts = mem.r32(label['score']), label['top_shown']; read = lambda f: bytes(mem.r_block(texts + 6 * f, 6)).decode()
@@ -156,6 +156,7 @@ try:
                 if legs == 1 and get('crash'): legs = 2
                 assert gone < 15, 'no crash into the leg of a gateway'
                 if len(ended) % 2 and on == 1 and mem.r32s(label['tunnel_z']) < 420 and get('speed') > 3 and not get('crash'): mem.w32(label['across'], 195 * 256); mem.w16(label['camera_x'], 195); walls = 1
+                if walls == 1 and get('crash'): walls = 0 if on == 1 else 2          # (something else can get him before the mouth: then once more when he is up again)
                 if walls == 1 and on == 2 and mem.r32s(label['tunnel_z']) < 40: assert get('crash'), 'no crash into the wall beside the tunnel'; walls = 2
             if get('fork_on'): forks.add((get('stage'), get('fork_taken') or int(get('split_side') > 0)))
             elif not get('fork_ending'): assert get('centre_x') == 160, 'the view has not been put back'

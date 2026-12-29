@@ -77,6 +77,56 @@ FOUR_COLOURS	macro
 .no_lanes\@:
 	endm
 
+; one far row, on as many lines as show it. d6 counts from FAR_LEFT. \1: could the road have gone out of sight to the side? Then, as in FAR_COLUMN, it stays there; with one comparison
+FAR_ROW	macro
+	move.w	(a1)+,d0			; distance
+	move.w	d0,d2
+	muls	d4,d0
+	swap	d0				; d0 = bend there
+	move.l	d6,d1
+	add.l	d5,d6
+	swap	d1
+	sub.w	d0,d1				; bitmap column at the left of the screen, from FAR_LEFT on
+	ifne	\1
+	cmp.w	#FAR_RIGHT-FAR_LEFT,d1
+	bhi.s	.far_aside
+.far_column:
+	endc
+	add.w	d1,d1
+	add.w	d1,d1
+	move.l	(a3,d1.w),d1			; BPLCON1 : byte offset
+	add.w	(a1)+,d1			; address
+	move.l	a5,a6
+	add.w	a4,d2
+	tst.b	d2				; bit 7 is the band
+	bpl.s	.far_even\@
+	add.w	#FAR_ODD,d1
+	addq.l	#8,a6
+.far_even\@:
+	lea	FAR_COLOURS(a5),a5
+	move.b	(a2)+,d0
+	beq.s	.far_unseen\@
+.far_line\@:
+	move.w	d1,d2
+	sub.w	d3,d2
+	move.w	d2,FIRST_MODULO(a0)
+	move.w	d1,d3
+	add.w	#FETCH_BYTES,d3
+	swap	d1
+	move.w	d1,fc_scroll+2(a0)
+	move.w	(a6)+,fc_colour0+2(a0)
+	move.w	(a6)+,fc_colour9+2(a0)
+	move.w	(a6)+,fc_colour10+2(a0)
+	move.w	(a6)+,fc_colour11+2(a0)
+	lea	FLOOR_COPPER(a0),a0
+	subq.b	#1,d0
+	beq.s	.far_unseen\@
+	swap	d1				; another line of the same
+	subq.l	#8,a6
+	bra.s	.far_line\@
+.far_unseen\@:
+	endm
+
 ; --- for a road that divides
 
 ; keep the bitmap column of a far row in \1 to where the road goes out of sight
@@ -334,50 +384,27 @@ floor_update:
 	move.w	d0,d7
 	add.w	#FETCH_BYTES,d3			; d3 = where the hardware is after the line before
 
+	sub.l	#FAR_LEFT<<16,d6
+	add.w	#FAR_LEFT*4,a3
+	sub.w	#FAR_ROWS-FAR_SAFE,d7		; d7 = rows that need a look, less 1
+	bmi.s	.all_safe
 .far_row:
-	move.w	(a1)+,d0			; distance
-	move.w	d0,d2
-	muls	d4,d0
-	swap	d0				; d0 = bend there
-	move.l	d6,d1
-	add.l	d5,d6
-	swap	d1
-	sub.w	d0,d1				; bitmap column at the left of the screen
-	FAR_COLUMN	d1
-	add.w	d1,d1
-	add.w	d1,d1
-	move.l	(a3,d1.w),d1			; BPLCON1 : byte offset
-	add.w	(a1)+,d1			; address
-	move.l	a5,a6
-	add.w	a4,d2
-	tst.b	d2				; bit 7 is the band
-	bpl.s	.far_even
-	add.w	#FAR_ODD,d1
-	addq.l	#8,a6
-.far_even:
-	lea	FAR_COLOURS(a5),a5
-	move.b	(a2)+,d0
-	beq.s	.far_unseen
-.far_line:
-	move.w	d1,d2
-	sub.w	d3,d2
-	move.w	d2,FIRST_MODULO(a0)
-	move.w	d1,d3
-	add.w	#FETCH_BYTES,d3
-	swap	d1
-	move.w	d1,fc_scroll+2(a0)
-	move.w	(a6)+,fc_colour0+2(a0)
-	move.w	(a6)+,fc_colour9+2(a0)
-	move.w	(a6)+,fc_colour10+2(a0)
-	move.w	(a6)+,fc_colour11+2(a0)
-	lea	FLOOR_COPPER(a0),a0
-	subq.b	#1,d0
-	beq.s	.far_unseen
-	swap	d1				; another line of the same
-	subq.l	#8,a6
-	bra.s	.far_line
-.far_unseen:
+	FAR_ROW	1
 	dbra	d7,.far_row
+	moveq	#FAR_ROWS-FAR_SAFE-1,d7
+	bra.s	.safe_row
+.far_aside:
+	spl	d1				; (0 or -1: too far to the left, or to the right)
+	ext.w	d1
+	and.w	#FAR_RIGHT-FAR_LEFT,d1
+	bra.s	.far_column
+.all_safe:
+	add.w	#FAR_ROWS-FAR_SAFE,d7
+.safe_row:
+	FAR_ROW	0
+	dbra	d7,.safe_row
+	add.l	#FAR_LEFT<<16,d6
+	sub.w	#FAR_LEFT*4,a3
 
 ; near rows. Both the shift and the bend are straight lines within four rows, to a fraction of a pixel, so there is one multiplication for the four.
 ; d3 counts from the address of the first of the four, in the even band

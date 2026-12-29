@@ -48,6 +48,7 @@ HAZE = 0xbcb
 SKY = [(41, 0x269), (54, 0x37a), (64, 0x48b), (70, 0x59b), (82, 0x8ac), (92, 0xabc), (100, HAZE)]
 Z_MAX = 4096                                        # further than this, distance stops counting
 BESIDE = 160                                        # see column
+FAR_SAFE, MOST_ASIDE, SHARPEST = 12, 320, 6400       # as there: from this row on the road never gets out of sight, however far to the side the camera is and however sharp the bend
 FAR_ASIDE = 66                                      # as in engine/src/engine.i: half of the widest far row's road, or more
 COLUMN_MIN, COLUMN_MAX = -350, 1060                 # the furthest bend and camera_x can move the road
 
@@ -176,7 +177,7 @@ def main(build, backdrop, *names):
         first = FARTHEST_ROW if road else 0         # the road's furthest rows are never shown
         far = FAR_ROWS if road else 0
         data = strip + b''.join(far_pair(row(i, 0), row(i, 1)) for i in range(first, far)) + b''.join(pack(row(i, o), planes) for i in range(max(first, far), rows + 1 - road) for o in range(pair))
-        if road: widest = max(np.flatnonzero(row(far - 1, o))[-1] for o in (0, 1)); assert widest <= ROW_W // 2 + FAR_ASIDE, 'the far rows are too wide'
+        if road: widest = max(np.flatnonzero(row(far - 1, o))[-1] for o in (0, 1)); assert widest <= ROW_W // 2 + FAR_ASIDE, 'the far rows are too wide'; assert all(MOST_ASIDE * scale(i, ROAD_HEIGHT) + SHARPEST * depth(i, ROAD_HEIGHT) / 65536 < 160 + FAR_ASIDE for i in range(FAR_SAFE, far)), 'FAR_SAFE is too small'
         place = lambda i: len(strip) + (max(0, i - first) * step if i >= first and not road else max(0, i - first) * 2 * NARROW // 4 - (ROW_W - NARROW) // 16 if i < far else (far - first) * 2 * NARROW // 4 + (i - far) * step)
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)
         # near rows need one line; from low down, the last far line of a checkerboard is up to two rows beyond the far ones

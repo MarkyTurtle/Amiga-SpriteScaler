@@ -4,9 +4,9 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Racer: music**. 20.5K of memory are free for it on a plain A500, and 48K on one with other memory too
-2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer missed about 640 updates in a race of 12,000 when that was last measured, most of
-   them in the last stages, with seven or eight rivals. Since then it has lost its gateways on an A500 and gained bridges: measure again
+1. [ ] **Racer: music**. 20K of memory are free for it on a plain A500, and 48K on one with other memory too
+2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only the racer is late for 660 to 760 updates in a race of 12,500: 94%
+   are on time. 85 of them are at the start line. The others: 20 to 40 at each fork, London and the jungle (200 each), the valley and Japan (130 to 190), the city, twilight and the snow (110 to 140), a bridge (50). From one run to the next it varies by 50 or so
 3. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places and the finish, by playing them
 
 ## Ideas for the racer, not decided yet
@@ -91,7 +91,6 @@ Kept up to date as the project goes on.
 - [x] The road beyond a tunnel can be seen through its far end
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel, and 640 since the tunnels are drawn faster)
 - [x] A little less scenery on slow machines in the snow, on the beach, in the city, twilight and most of the newer places (`thin` in `stages.s`)
-- [ ] What is left on an A500, in late updates when last measured: the snow (110 to 140, by how many rivals there are: 27 of them at the tunnel), the valley (80), twilight (75, most of them probably in the flashes), and about 30 each time the road divides
 - [x] Bending, hilly road, steering, speed, scenery beside the road
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera

@@ -25,6 +25,7 @@ FAR_ODD		equ	FLOOR_ROW/2		; from a far row for even bands to the one for odd: th
 FAR_ASIDE	equ	66			; half the width of a far row's road, at the most
 FAR_LEFT	equ	512-FAR_ASIDE-320-32	; columns at the left of the screen beyond which none of it can be seen. Further out there would be the row beside it
 FAR_RIGHT	equ	512+FAR_ASIDE
+FAR_SAFE	equ	12			; from this row on the road does not get so far, in any bend: make_floor.py checks
 FLOOR_PLANES	equ	2
 FAR_ROWS	equ	36			; rows whose colours are fading into the haze
 SCREEN_W	equ	320
