@@ -149,6 +149,9 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	include	"draw.s"
 	include	"input.s"
 	include	"disk.s"
+	ifd	DISK_WRITES
+	include	"disk_write.s"
+	endc
 	include	"unpack.s"
 	ifd	MUSIC
 	include	"music.s"

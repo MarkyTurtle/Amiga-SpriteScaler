@@ -185,6 +185,16 @@ the copper's pointers, and the end of the list puts them back for the next frame
 
 The title's sprites are in memory that otherwise holds the mask of the crashed bike. Only letters and digits that differ are drawn, and one part of the panel at each update.
 
+### High scores (`games/racer/scores.s`, `engine/src/disk_write.s`)
+
+The table takes turns with the logo, in the same sprites and the same memory. While one is changed for the other the sprites are off, on every copper list.
+
+Scores are the first sector of track 29. A whole track is made and written at once, in the ordinary format: a sector each frame into the disk buffer (at most a third of a frame), then one turn of the disk
+without the CPU. It is read back and compared, and tried again if it is wrong. A long gap comes first, so the end can go over it whatever speed the drive has. Tracks below 80 need no precompensation.
+
+Before that, the game reads track 28, the other side of the same cylinder. It is never written, and says whose disk this is: if a player has put another in, nothing happens to it.
+All this waits until the disk has nothing else to do, and loading a stage waits for it, for a second or so. A track that cannot be read is given up after six tries, unlike a stage's.
+
 ### Weather in the sprites (`games/racer/weather.s`)
 
 Between the panel and the top of the bike the player's six sprites have nothing to do, and a sprite can be used again further down. So each has a chain of nine small pictures and then the bike: rain, snow or blown sand,
@@ -222,10 +232,10 @@ first part goes there, which leaves its place in chip memory free (`spare_chip`)
 
 | | Memory in use | Free in 512K |
 |---|---|---|
-| Racer | 498K | 8K |
+| Racer | 501K | 5K |
 | Shooter | 428K | 78K |
 
-(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 70K more of chip memory, and uses 61K of it for scenery.
+(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 73K more of chip memory, and uses 61K of it for scenery.
 
 ## Sound (`music.s`)
 

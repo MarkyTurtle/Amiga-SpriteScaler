@@ -37,6 +37,18 @@ def track_mfm(adf, track):
         out += b'\xaa' * 4 + b'\x44\x89' * 2 + clocked(head + odd_even([checksum(head)]) + odd_even([checksum(data)]) + data, 1)
     return out + b'\xaa' * 800
 
+def sectors(raw, track):
+    """The other way: 11 sectors out of what is on a track, wherever it starts. Clock bits, header and sums have to be right."""
+    bits = ''.join('{:08b}'.format(b) for b in raw + raw[:3000]); assert '11' not in bits[:len(raw) * 8 - 16].replace(' ', '') and '00000' not in bits[:len(raw) * 8 - 16], 'not MFM'
+    found = {}; mark = '{:032b}'.format(0x44894489); at = bits.find(mark)
+    while 0 <= at and len(found) < 11:
+        b = int(bits[at + 32:at + 32 + 1080 * 8], 2).to_bytes(1080, 'big'); long = lambda i: struct.unpack_from('>L', b, i)[0] & 0x55555555
+        head = long(0) << 1 | long(4); assert head >> 24 == 0xff and head >> 16 & 255 == track and head & 255 == 11 - (head >> 8 & 255), 'a wrong header'
+        assert long(44) == checksum(b[:40]) and long(52) == checksum(b[56:]), 'a wrong sum'
+        found[head >> 8 & 255] = b''.join(struct.pack('>L', long(56 + i) << 1 | long(568 + i)) for i in range(0, 512, 4)); at = bits.find(mark, at + 32)
+    assert sorted(found) == list(range(11)), 'sectors missing'
+    return b''.join(found[i] for i in range(11))
+
 class Drive:
     def __init__(self, mem, adf, unit, seed):
         self.mem, self.adf, self.unit, self.rnd = mem, adf, unit, random.Random(seed)

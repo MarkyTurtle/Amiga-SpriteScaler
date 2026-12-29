@@ -12,7 +12,7 @@ Kept up to date as the project goes on.
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
-- [ ] Bigger music: about 17K is left with a 512K expansion (9K beside the blocks, and the 8K that every A500 has), and more than 400K with 1M of chip memory
+- [ ] Bigger music: about 17K is left with a 512K expansion (9K beside the blocks, and the 5K that every A500 has), and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 490K of the disk is free, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
@@ -37,7 +37,7 @@ Kept up to date as the project goes on.
 
 ## Engine
 
-- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 8K left on a 512K A500, since the new panel
+- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 5K left on a 512K A500, since the new panel and the high scores
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
@@ -58,7 +58,7 @@ Kept up to date as the project goes on.
 - [ ] Rotation (`rotate.s`): exact positions, images at 16 angles
 - [ ] Run-time cache (`cache.s`): sizes and angles made when needed, for sets too big to hold
 - [x] Racer: a name and a logo, Into the Red, in sprites over the road; a panel with score, large timer, split, power band, digital speed and stage, with copper colours
-- [ ] High-score table with initials, and saving it to disk. The best score since the start is on the title
+- [x] High-score table with initials, saved to the disk
 - [x] Backdrop: mountains and clouds, turning with the bends and moving with the player
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare

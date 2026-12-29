@@ -29,6 +29,11 @@ the last ten seconds. Points: the distance, 1000 for each bike passed (lost agai
 
 Reach each checkpoint before the time runs out, and leave the disk in: the next stage loads while you ride.
 
+![High scores](docs/scores.png)
+
+The five best scores are on the disk. If yours is one of them, choose three letters: up and down change a letter, left and right move, fire goes on to the next. After the third they are saved, so the
+disk (or the ADF, in an emulator) must not be write-protected: otherwise it says NOT SAVED, and the scores last until the machine is turned off. A race without a time limit does not count.
+
 **For testing**, hold the joystick down (backwards) while pressing fire on the title. Then there is no time limit: the panel says FREE in place of TIME. Fire during the race moves the bike on by part of the
 stage, up to where the next fork comes into view.
 
@@ -132,6 +137,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `fork.s` | Forks, and the second road |
 | `rivals.s`, `crash.s`, `smoke.s` | The other bikes, crashes, tyre smoke |
 | `panel.s`, `make_panel.py` | Score, times and speed, and the logo, in hardware sprites with copper colours |
+| `scores.s` | The best scores: the table, entering a name, saving |
 | `weather.s`, `storm.s`, `fog.s` | Rain, snow and sand in the sprites; the sandstorm; fog and lightning |
 | `tunnel.s`, `works.s`, `over.s` | Tunnels, roadworks, gateways |
 | `ceremony.s`, `sound.s` | Start, banners, signs and finish; sounds |

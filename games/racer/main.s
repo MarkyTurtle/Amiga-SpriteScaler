@@ -26,6 +26,7 @@ WEATHER		equ	1				; weather.s
 SECOND_ROAD	equ	1				; fork.s
 OWN_HUD		equ	1				; panel.s
 PANEL_LINE	equ	232				; from this screen line on, below the bike, it has the sprites again
+DISK_WRITES	equ	1				; scores.s
 EXTRA_CLEARS	equ	40				; tunnel.s, and the parts of what compose.s draws
 
 	include	"engine.s"
@@ -44,6 +45,14 @@ game_update:
 	not.b	d3
 	and.b	d3,d2
 	move.b	d2,fire
+	tst.b	playing
+	bne.s	.no_name
+	tst.w	entry_row			; the last race has a place in the table: whose is it?
+	bmi.s	.no_name
+	bsr	scores_enter
+	moveq	#0,d2
+	sf	fire
+.no_name:
 	cmp.w	#PHASE_RACE,phase
 	bge.s	.in_race
 	moveq	#0,d0				; the title: nobody is driving. Nor before the lights are green
@@ -411,6 +420,7 @@ wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES
 	include	"over.s"
 	include	"ceremony.s"
 	include	"sound.s"
+	include	"scores.s"
 
 playing:	dc.b	0
 	even

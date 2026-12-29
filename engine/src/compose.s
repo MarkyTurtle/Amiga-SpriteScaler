@@ -26,9 +26,9 @@ draw_parts:
 	move.w	(a5)+,d1
 	move.w	(a5)+,d2
 	tst.w	d1
-	bmi.s	.whole
+	bmi	.whole
 	cmp.w	#Z_NEAR,ob_z(a2)
-	bge.s	.whole
+	bge	.whole
 	move.w	d1,d7
 	add.w	d2,a5
 	move.l	#Z_NEAR<<8,d0
@@ -38,7 +38,7 @@ draw_parts:
 .part:
 	move.w	(a5)+,d0
 	move.w	part_spread(pc),d1
-	beq.s	.not_apart
+	beq	.not_apart
 	muls	d1,d0
 	asr.l	#8,d0
 .not_apart:
@@ -48,10 +48,10 @@ draw_parts:
 	move.l	part_of(pc),a0
 	add.w	(a5)+,a0
 	cmp.w	#SCREEN_W,d0			; most of a near one is off the screen
-	bge.s	.off
+	bge	.off
 	move.w	d0,d2
 	add.w	le_width(a0),d2
-	ble.s	.off
+	ble	.off
 	move.l	part_screen(pc),a1
 	move.w	d7,-(sp)
 	bsr	draw_image

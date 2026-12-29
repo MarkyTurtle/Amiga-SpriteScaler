@@ -1,4 +1,4 @@
-; panel.s - what the player reads, in hardware sprites: score, time and speed in a race, the name of the game before one
+; panel.s - what the player reads, in hardware sprites: score, time and speed in a race, the name of the game and the best scores before one
 ;
 ; The game has a panel of its own, so engine.s includes this in place of hud.s (OWN_HUD). There are six sprites, and the bike needs them all. But a sprite can be used
 ; again further down, so each has three lives:
@@ -48,6 +48,11 @@ ti_row1		rs.l	1+8
 ti_row2		rs.l	1+8
 ti_end		rs.l	1
 TITLE_SIZE	rs.b	0
+; the same memory with the table of scores in it, which is smaller: make_panel.py checks
+TITLE_ROWS	equ	7				; of text: a heading, the scores, and one below
+TITLE_ROW	equ	4*(1+8)				; bytes a row in each sprite
+LOGO_TIME	equ	10*50				; how long each is there
+TABLE_TIME	equ	8*50
 
 ; what copper.s leaves room for after each list
 	rsreset
@@ -239,6 +244,10 @@ put_number:
 ; Changes d0-d7/a0-a5
 show_panel:
 	bsr	panel_copper
+	tst.b	playing
+	bne	.no_title
+	bsr	title_pages
+.no_title:
 	move.w	ticks,d0
 	sub.w	d0,split_wait
 	bpl	.showing
@@ -349,7 +358,7 @@ show_split:
 	bsr	print_field
 	tst.b	playing
 	bne	.race
-	move.l	best(pc),d2
+	move.l	scores+se_score,d2
 	lea	text_number+6(pc),a0
 	moveq	#6,d1
 	bsr	put_number
@@ -577,12 +586,60 @@ show_stage:
 
 ; --- the title
 
-; build its sprites, in memory that is only needed in a crash. The race before it has just ended. Changes d0-d7/a0-a4
+; the logo and the table take turns. While one is changed for the other the sprites have to be off, on every copper list that may be shown. Changes d0-d7/a0-a4
+title_pages:
+	move.w	verdict_time,d0
+	beq	.no_verdict
+	sub.w	ticks,d0
+	bpl	.verdict
+	moveq	#0,d0
+.verdict:
+	move.w	d0,verdict_time
+.no_verdict:
+	move.w	title_hidden(pc),d0
+	beq	.shown
+	subq.w	#1,d0
+	move.w	d0,title_hidden
+	bne	.done
+	not.b	title_page
+	clr.w	title_time
+	bra	show_page
+.shown:
+	tst.w	entry_row
+	bmi	.no_entry
+	clr.w	title_time			; a name is being entered. That was the table already
+.done:
+	rts
+.no_entry:
+	move.w	ticks,d0
+	add.w	title_time(pc),d0
+	move.w	d0,title_time
+	tst.b	save_wanted			; and it stays until it can say how that went
+	bne	.done
+	tst.w	verdict_time
+	bne	.done
+	tst.b	title_page
+	beq	.logo
+	add.w	#LOGO_TIME-TABLE_TIME,d0
+.logo:
+	cmp.w	#LOGO_TIME,d0
+	blt	.done
+	move.w	#4,title_hidden			; (one more than there are lists)
+	rts
+
+; back to the title, with the table if there is a name to enter. Changes d0-d7/a0-a4
 show_title:
+	clr.w	title_hidden
+	clr.w	title_time
+	tst.w	entry_row
+	spl	title_page
+
+; build its sprites, in memory that is only needed in a crash. The race before it has just ended. Changes d0-d7/a0-a4
+show_page:
 	clr.l	wreck_now			; crash.s has to make its mask again
 	move.l	#$01010101,d0			; nothing like it
 	lea	title_shown(pc),a0
-	moveq	#2*12/4-1,d1
+	moveq	#TITLE_ROWS*12/4-1,d1
 .nothing:
 	move.l	d0,(a0)+
 	dbra	d1,.nothing
@@ -591,6 +648,9 @@ show_title:
 .clear:
 	clr.l	(a0)+
 	dbra	d0,.clear
+	tst.b	title_page
+	bne	.table
+	move.l	#title_sprites+ti_row1+4,title_rows
 
 	lea	title_sprites,a3
 	lea	panel_logo,a4
@@ -626,6 +686,26 @@ show_title:
 	cmp.w	#HUD_SPRITES,d7
 	bne	.sprite
 	rts
+.table:
+	move.l	#title_sprites+4,title_rows
+	lea	title_sprites,a3
+	moveq	#0,d7
+.table_sprite:
+	move.l	a3,a2
+	lea	table_lines,a0			; where each row is
+	moveq	#TITLE_ROWS-1,d6
+.row:
+	move.w	#112,d0
+	move.w	(a0)+,d1
+	moveq	#8,d2
+	bsr	.place
+	lea	8*4(a2),a2
+	dbra	d6,.row
+	lea	TITLE_SIZE(a3),a3
+	addq.w	#1,d7
+	cmp.w	#HUD_SPRITES,d7
+	bne	.table_sprite
+	rts
 .place:
 	move.w	d7,d3
 	lsl.w	#4,d3
@@ -643,6 +723,10 @@ show_title:
 
 ; the two rows under the logo. Changes d0-d7/a0-a3
 show_words:
+	tst.w	title_hidden
+	bne	.nothing
+	tst.b	title_page
+	bne	show_scores
 	lea	text_none(pc),a0
 	btst	#5,vblank_count+1
 	bne	.off
@@ -677,16 +761,19 @@ show_words:
 	lea	text_finished(pc),a0
 .row:
 	moveq	#1,d0
+	bra	title_print
+.nothing:
+	rts
 
-; twelve letters of the larger font. in: a0 = text, d0.w = row, 0 or 1. Changes d0-d3/a0-a3
+; twelve letters of the larger font, with a dark edge. in: a0 = text, d0.w = row. Changes d0-d3/a0-a3
 title_print:
 	lea	title_shown(pc),a1
-	lea	title_sprites+ti_row1+4,a2
-	tst.w	d0
-	beq	.first
-	lea	12(a1),a1
-	lea	ti_row2-ti_row1(a2),a2
-.first:
+	move.l	title_rows(pc),a2
+	mulu	#12,d0
+	add.w	d0,a1
+	add.w	d0,a2				; (TITLE_ROW is three times that)
+	add.w	d0,a2
+	add.w	d0,a2
 	moveq	#0,d1
 .next:
 	moveq	#0,d2
@@ -707,30 +794,129 @@ title_print:
 	move.l	a0,-(sp)
 	lea	font(pc),a0
 	add.w	d2,a0
-	moveq	#0,d3				; the line above, moved right: the shadow
-	rept	8
-	move.b	(a0)+,d2
+	movem.l	d0/d4-d5,-(sp)
+	moveq	#0,d3				; d3 = what the line above covers, a pixel wider on both sides,
+	bsr	.thick				; and d4 = this one. d2 = the line itself
+	moveq	#7-1,d5
+.line:
 	move.b	d2,(a3)
-	move.b	d3,2(a3)
+	or.b	d4,d3				; the dark edge: all around it
+	move.b	d2,-(sp)
+	move.b	d4,-(sp)
+	bsr	.thick
+	or.b	d4,d3
+	move.b	2(sp),d0
+	not.b	d0
+	and.b	d3,d0
+	move.b	d0,2(a3)
 	addq.l	#4,a3
-	move.b	d2,d3
-	lsr.b	#1,d3
-	endr
+	move.b	(sp)+,d3
+	addq.l	#2,sp
+	dbra	d5,.line
+	move.b	d2,(a3)				; (the last line of the font is empty)
+	move.b	d3,2(a3)
+	movem.l	(sp)+,d0/d4-d5
 	move.l	(sp)+,a0
 .same:
 	addq.w	#1,d1
 	cmp.w	#12,d1
 	bne	.next
 	rts
+; the next line of a letter, two pixels thick. Changes d0
+.thick:
+	move.b	(a0)+,d2
+	move.b	d2,d0
+	lsr.b	#1,d0
+	or.b	d0,d2
+	move.b	d2,d4
+	add.b	d4,d4
+	move.b	d2,d0
+	lsr.b	#1,d0
+	or.b	d0,d4
+	or.b	d2,d4
+	rts
 
-; a race is over. Changes d0-d2
+; the table: one of its rows each time, and always the one where somebody is entering a name. Changes d0-d7/a0-a3
+show_scores:
+	move.w	entry_row,d0
+	bmi	.no_entry
+	bsr	.score
+.no_entry:
+	move.w	table_turn(pc),d0
+	addq.w	#1,d0
+	cmp.w	#TITLE_ROWS-1,d0
+	blt	.turn
+	moveq	#-1,d0
+.turn:
+	move.w	d0,table_turn
+	bmi	.heading
+	cmp.w	#SCORE_ROWS,d0
+	beq	.below
+.score:						; d0 = which
+	move.w	d0,d4
+	lea	text_row(pc),a1
+	add.b	#'1',d0
+	move.b	d0,(a1)
+	move.w	d4,d1
+	lsl.w	#3,d1				; (SCORE_ENTRY)
+	lea	scores,a0
+	add.w	d1,a0
+	move.b	(a0),2(a1)
+	move.b	1(a0),3(a1)
+	move.b	2(a0),4(a1)
+	move.l	se_score(a0),d2
+	cmp.w	entry_row,d4		; the letter that is being chosen blinks
+	bne	.no_blink
+	btst	#3,vblank_count+1
+	beq	.no_blink
+	move.w	entry_letter,d1
+	move.b	#'-',2(a1,d1.w)
+.no_blink:
+	lea	12(a1),a0
+	moveq	#6,d1
+	bsr	put_number
+	lea	text_row(pc),a0
+	move.w	d4,d0
+	addq.w	#1,d0
+	bra	title_print
+.heading:
+	lea	text_scores,a0
+	tst.w	entry_row
+	bmi	.high_scores
+	lea	text_enter(pc),a0
+.high_scores:
+	moveq	#0,d0
+	bra	title_print
+.below:
+	lea	text_well_done(pc),a0
+	move.w	entry_row,d0
+	beq	.record
+	bpl	.print_below
+	lea	text_saving(pc),a0
+	tst.b	save_wanted
+	bne	.print_below
+	tst.w	verdict_time
+	beq	.press
+	lea	text_saved(pc),a0
+	tst.b	verdict
+	bpl	.print_below
+	lea	text_not_saved(pc),a0
+	bra	.print_below
+.record:
+	lea	text_record(pc),a0
+	bra	.print_below
+.press:
+	lea	text_press(pc),a0
+.print_below:
+	moveq	#TITLE_ROWS-1,d0
+	bra	title_print
+
+; a race is over. Changes d0-d2/a0-a1
 keep_score:
 	bsr	work_out_score
 	tst.b	cheat
 	bne	.not_better
-	cmp.l	best(pc),d2
-	ble	.not_better
-	move.l	d2,best
+	bra	scores_add
 .not_better:
 	rts
 
@@ -878,6 +1064,10 @@ panel_lines:
 	dbra	d0,.hide
 .ready:
 	lea	logo_colours,a2
+	tst.b	title_page
+	beq	.logo
+	lea	table_colours,a2
+.logo:
 	lea	TITLE_LINES+2(a1),a0
 	moveq	#TITLE_COLOURS/4-1,d0
 .colours:
@@ -886,6 +1076,29 @@ panel_lines:
 	endr
 	lea	4*FLOOR_COPPER(a0),a0
 	dbra	d0,.colours
+	tst.b	title_page
+	beq	.sweep
+	move.w	entry_row,d0		; whoever is entering a name does it in bright letters
+	bmi	.no_light
+	add.w	d0,d0
+	lea	table_lines+2,a2
+	move.w	(a2,d0.w),d0
+	sub.w	#TITLE_FIRST+$2c,d0
+	mulu	#FLOOR_COPPER,d0
+	lea	TITLE_LINES+2(a1),a0
+	add.w	d0,a0
+	move.w	#$fff,d1
+	btst	#2,vblank_count+1
+	beq	.bright
+	move.w	#$f64,d1
+.bright:
+	moveq	#8-1,d0
+.name:
+	move.w	d1,(a0)
+	lea	FLOOR_COPPER(a0),a0
+	dbra	d0,.name
+	rts
+.sweep:
 	move.w	vblank_count,d0			; and now and then light runs down it
 	and.w	#127,d0
 	cmp.w	#LOGO_2-TITLE_FIRST+LOGO_2_LINES-6,d0
@@ -906,7 +1119,10 @@ hud_colours:
 	dc.w	0,$fc4,$112,$fff, 0,$fc4,$112,$fff, 0,$fc4,$112,$fff, 0,0,0,0
 
 score:		dc.l	0
-best:		dc.l	0				; since the machine was started
+title_rows:	dc.l	0				; the first row's first line
+title_time:	dc.w	0
+title_hidden:	dc.w	0				; not 0: the title's sprites are off for so many updates
+table_turn:	dc.w	-1
 bonus:		dc.l	0
 split_from:	dc.l	0				; race_time at the last checkpoint
 split_time:	dc.w	0				; how long the stage before it took
@@ -916,7 +1132,7 @@ stage_shown:	dc.w	-1
 time_shown:	dc.b	-1				; two digits
 panel_turn:	dc.b	0
 text_shown:	dcb.b	8*8,' '			; the letters in each field
-title_shown:	ds.b	2*12
+title_shown:	ds.b	TITLE_ROWS*12
 digits_shown:	dcb.b	22,-1				; the three of the speed, 10 apart
 text_time:	dc.b	' TIME '
 text_free:	dc.b	' FREE '
@@ -929,6 +1145,15 @@ text_number:	dc.b	'000000'
 text_split_time: dc.b	'0:00.0'
 text_none:	dc.b	'            '
 text_press:	dc.b	' PRESS FIRE '
+title_page:	dc.b	0				; not 0: the table
+text_scores:	dc.b	'HIGH SCORES '
+text_enter:	dc.b	'ENTER A NAME'
+text_well_done:	dc.b	' WELL DONE! '
+text_record:	dc.b	'NEW RECORD! '
+text_saving:	dc.b	'  SAVING... '
+text_saved:	dc.b	'   SAVED    '
+text_not_saved:	dc.b	' NOT SAVED! '
+text_row:	dc.b	'1 AAA 000000'
 text_best:	dc.b	'  BEST'
 text_reached:	dc.b	'   STAGE    '
 text_finished:	dc.b	'  TIME 0:00 '

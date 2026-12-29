@@ -17,7 +17,7 @@ from pack import pack
 from make_scenery import PALETTES
 from blocks import KITS
 
-TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632, 30         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
+TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
 SKY_COLOURS = 130                                # not less than there can be lines of sky from FLOOR_FIRST, over the steepest brow: the build checks. An even number
 FADE = 4
@@ -246,6 +246,8 @@ SCREEN_COLOURS	rs.b	0
 ; what else there is in the sets: from set_ladders of the set with the number at the end of the name
 %s
 ''' % (len(STAGES) - 1, SET_SIZE, WEATHER_SIZE, at_rest, MORE_SIZE, HUGE_SIZE, '\n'.join(table), *('\n'.join(l for t, l in extra if t == tier) for tier in (0, 1)), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
+    # the high scores, empty at first, and the track that says whose disk this is: scores.s
+    for track, name, data in ((SCORES - 1, 'disk_id.bin', b'INTO THE RED, SCORES IN TRACK %d' % SCORES), (SCORES, 'scores.bin', bytes(512))): open(os.path.join(build, name), 'wb').write(data.ljust(TRACK, b'\0')); names.append('%d:%s' % (track, os.path.join(build, name)))
     print(*names)
 
 if __name__ == '__main__': main(sys.argv[1])

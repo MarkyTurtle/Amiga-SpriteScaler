@@ -287,6 +287,8 @@ load_sets:
 	beq	.any_more
 	cmp.w	set_loading,d2
 	beq	.service
+	tst.w	scores_step			; the disk is busy
+	bne	.scores
 	tst.w	fade_step			; the old one may still be needed for its picture
 	bne	.service
 	tst.w	look_shown			; and the set's other colours are about to go
@@ -335,9 +337,11 @@ load_sets:
 .any_more:
 	tst.w	set_loading
 	bpl	.service
+	tst.w	scores_step
+	bne	.scores
 	move.w	tiers_loaded,d0
 	cmp.w	tiers_wanted,d0
-	bge	.service
+	bge	.scores
 	lea	more_places(pc),a1
 	move.l	more_area,a2
 	tst.w	d0
@@ -348,11 +352,13 @@ load_sets:
 	move.w	d2,d1
 	lsl.w	#4,d1
 	tst.w	sp_tracks(a1,d1.w)
-	beq	.service			; not for this one
+	beq	.scores				; not for this one
 	addq.w	#1,d0
 	move.w	d0,tier_loading
 	move.w	d2,set_loading
 	bra	.load
+.scores:					; nothing to load: what about the high scores?
+	bsr	scores_disk
 .service:
 	bsr	disk_service
 	tst.w	set_loading

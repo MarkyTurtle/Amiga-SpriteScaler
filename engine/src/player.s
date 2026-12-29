@@ -25,12 +25,18 @@ update_player:
 update_player_list:
 	lea	ch_player-copper_head(a1),a2	; four moves for each sprite: pointer high, low, position, control
 	move.w	player_image(pc),d0
-	bpl.s	.player
+	bpl	.player
 
 	lea	MIDDLE_PANEL,a0
 	moveq	#HUD_SPRITES-1,d2
 .panel:
 	move.l	(a0),d1
+	ifd	OWN_HUD
+	tst.w	title_hidden
+	beq.s	.visible
+	moveq	#0,d1
+.visible:
+	endc
 	move.w	d1,14(a2)
 	swap	d1
 	move.w	d1,10(a2)

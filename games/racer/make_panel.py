@@ -109,6 +109,12 @@ def logo_lines(first, words, rows):
     for at, colours in ((words[0], LOGO[0]), (words[1], LOGO[1]), (rows[0], fade((0, 'ffc'), (7, 'fc2'))), (rows[1], fade((0, 'ff8'), (7, 'fa2')))): out[at - first:at - first + len(colours)] = colours
     return out
 
+TABLE = [128] + [142 + 11 * n for n in range(5)] + [200]          # the lines of the table's rows
+def table_lines():
+    out = ['$fff'] * (TABLE[-1] + 8 - TABLE[0])
+    for at, a, b in zip(TABLE, ('ff8', 'ffc', 'fff', 'fdb', 'bdf', 'bdf', 'ffc'), ('f60', 'fb0', 'abd', 'e85', '7bf', '7bf', 'fc2')): out[at - TABLE[0]:at - TABLE[0] + 8] = fade((0, a), (7, b))
+    return out
+
 # the bottom panel: colours 17 to 27 to begin with, then one change on each of its lines
 DASH = {17: '$2e4', 18: '$223', 19: '$fe3', 21: '$fa2', 22: '$223', 23: '$f22', 25: '$ff9', 26: '$112', 27: '$fff'}
 CHROME = fade((0, 'fff'), (5, '6cf')); AMBER = fade((0, 'ffc'), (5, 'f80'))
@@ -143,7 +149,7 @@ def main(build, preview=None):
         out.append(name + ':'); [out.extend(words(p)) for p in pictures]
     dc = lambda name, l: out.extend([name + ':', '\tdc.w\t' + ','.join(l)])
     dc('timer_normal', GOLD); dc('timer_late', LATE); dc('timer_at', ['ch_timer%d-copper_head+2' % n for n in range(TIMER_LINES)])
-    rows = dict(first=128, words=(128, 145), rows=(188, 200)); dc('logo_colours', logo_lines(**rows))
+    rows = dict(first=128, words=(128, 145), rows=(188, 200)); dc('logo_colours', logo_lines(**rows)); dc('table_colours', table_lines()); assert len(table_lines()) == len(logo_lines(**rows)) and TABLE[0] == rows['first'] and len(TABLE) * 9 + 1 <= sum(LOGO_LINES) + 21; dc('table_lines', ['%d+$2c' % n for n in TABLE])
     out += ['TITLE_FIRST\tequ\t%d' % rows['first'], 'LOGO_2\tequ\t%d' % rows['words'][1], 'TITLE_ROW_1\tequ\t%d' % rows['rows'][0], 'TITLE_ROW_2\tequ\t%d' % rows['rows'][1], 'TITLE_COLOURS\tequ\t%d' % len(logo_lines(**rows))]
     dc('dash_colours', [x for r, c in DASH.items() for x in ('COLOR00+%d' % (r * 2), c)]); dc('dash_moves', [x for r, c in DASH_MOVES for x in ('COLOR00+%d' % (r * 2), c)])
     out += ['DASH_COLOURS\tequ\t%d' % len(DASH), 'DASH_MOVES\tequ\t%d' % len(DASH_MOVES), '']

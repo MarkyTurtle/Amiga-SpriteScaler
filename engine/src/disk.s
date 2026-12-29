@@ -29,7 +29,9 @@ disk_load:
 	move.l	a0,disk_to
 	clr.w	disk_done
 	clr.w	disk_sectors
-	bsr.s	disk_select
+	clr.w	disk_tries
+	sf	disk_writing
+	bsr	disk_select
 	tst.b	disk_spinning
 	bne.s	.turning
 	st	disk_spinning
@@ -114,6 +116,10 @@ disk_seek:
 	move.b	d0,disk_port
 	subq.w	#1,disk_settle
 	bgt.s	.wait
+	ifd	DISK_WRITES
+	tst.b	disk_writing
+	bne	disk_write_track
+	endc
 
 ; read a track. The hardware waits for a sync mark by itself
 	move.w	#$0002,INTREQ(a6)
@@ -250,7 +256,9 @@ disk_decode:
 	addq.w	#1,disk_track
 	add.l	#11*512,disk_to
 	subq.w	#1,disk_left
-	bgt	disk_again
+	bgt	disk_next
+; the motor off. Also to give up. Changes d0
+disk_stop:
 	clr.w	disk_state
 	sf	disk_spinning			; finished: motor off
 	move.b	#$ff,CIAB_PRB
@@ -262,11 +270,14 @@ disk_decode:
 
 ; to the track in disk_track, and read it
 disk_again:
+	addq.w	#1,disk_tries
+disk_next:
 	move.w	#1,disk_wait
 	move.w	#SETTLE,disk_settle
 	move.w	#disk_seek-disk_states,disk_state
 	rts
 
+disk_tries:	dc.w	0				; that came to nothing, since loading started
 disk_state:	dc.w	0				; 0: nothing to do
 disk_track:	dc.w	0				; the one being loaded,
 disk_left:	dc.w	0				; and how many there are from it on
@@ -279,4 +290,5 @@ disk_settle:	dc.w	0
 disk_head:	dc.w	-1				; cylinder, or -1 if not known
 disk_port:	dc.b	$ff
 disk_spinning:	dc.b	0
+disk_writing:	dc.b	0				; see disk_write.s
 	even

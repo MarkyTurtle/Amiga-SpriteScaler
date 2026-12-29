@@ -62,10 +62,10 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0; walls = strange = 0; looks = set(); flashes = 0; gates = set(); legs = gone = scored = overtaken = renewed = most_points = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); flashes = 0; gates = set(); typed = set(); saved = {}; unsaved = lambda: typed - set(saved); legs = gone = scored = overtaken = renewed = most_points = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
-    while len(ended) < races:
+    while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
         chips.now += cpu.execute(rnd.randrange(4, 700)).cycles; chips.finish(); assert cpu.r_pc() not in (0x300, 0x302), 'an exception'
         if chips.now >= blank:
             blank += FRAME; frames += 1; chips.requests |= 0x20; chips.tick(); phase = get('phase'); x = get('camera_x')
@@ -75,6 +75,14 @@ try:
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
             branch = len(ended) % 2 and phase == 2 and get('stage') in (0, 2) and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600; side = 90 * branch if branch or not (len(ended) % 2 and get('split_shown') and get('fork_z') > 0) else -90; side = 0 if get('fork_passed') else side * get('fork_side'); aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
             chips.joy = bits(left, up) << 8 | bits(right, down)
+            if phase == 0: chips.joy = 0
+            if phase == 0 and not over and get('entry_row') >= 0:                    # a name: M, A, R, each letter by the shortest way
+                row = get('entry_row'); at_letter = label['scores'] + 8 * row + get('entry_letter'); want = b'MAR'[min(2, get('entry_letter'))]; have = mem.r8(at_letter); typed.add(len(ended))
+                chips.fire = have == want and frames % 20 < 5; chips.joy = 0 if have == want or not mem.r8(label['entry_ready']) else bits(0, 1) << 8 if have < want else bits(0, 1)
+            elif phase == 0 and not over and unsaved() and frames % 50 == 49:
+                table = bytes(mem.r_block(label['scores'], 40)); assert b'MAR\0' in table and sorted(struct.unpack('>5L', b''.join(table[4 + 8 * n:8 + 8 * n] for n in range(5))), reverse=True) == [struct.unpack_from('>L', table, 4 + 8 * n)[0] for n in range(5)], 'the table is wrong: %s' % table
+                if mem.r8(label['verdict']) and not mem.r8(label['save_wanted']): assert mem.r8(label['verdict']) == 1 and bytes(chips.adf[29 * 5632 + 4:29 * 5632 + 44]) == table and chips.written == [29] * len(chips.written), 'not saved: %s' % chips.written; saved[len(ended)] = 1
+            if phase == 0 and unsaved() and get('entry_row') < 0: chips.fire = False
             if os.environ.get('SHOW') and frames % 50 == 0: print(frames // 50, phase, 'stage', get('stage') + 1, 'time', get('time_left') // 50, 'speed', get('speed'), 'x', x, 'crash', get('crash'), 'bend', get('bend'))
             if len(ended) % 2 and phase == 2 and rolled != 1 and get('time_left') < 500: mem.w16(label['time_left'], 3000)          # every second race goes on to the end
             if len(ended) % 2 and phase == 2 and not rolled and get('stage') < 6 and mem.r32(label['checkpoint']) - mem.r32(label['travelled']) < 1200 and get('speed') > 35:
@@ -87,7 +95,7 @@ try:
             mem.w16(label['fork_kinds'] + 2, 0xffff)                    # the second fork is a branch, to try both kinds
             if phase == 2 and frames % 100 == 0 and 'score' in label:       # what the panel says
                 points, texts = mem.r32(label['score']), label['text_shown']; read = lambda f: bytes(mem.r_block(texts + 8 * f, 6)).decode()
-                assert points >= scored - 1000 * max(0, 3 - get('passed') + overtaken), 'the score went down: %d to %d' % (scored, points)
+                assert points >= scored - 1000 * 10, 'the score went down: %d to %d' % (scored, points)          # (a crash may cost the places of all the rivals there are)
                 scored, overtaken = points, get('passed'); assert (mem.r32(label['travelled']) >> 8) * 10 - points < 50 * 44 // 16 and abs(int(read(1)) - points) < 3000, 'not the score: %s, %d' % (read(1), points)
                 shown = mem.r8(label['time_shown']); shown = (shown >> 4) * 10 + (shown & 15); assert abs(shown - min(99, get('time_left') / 50)) < 3 or len(ended) % 2 or get('time_left') < 100 or renewed != get('time_left') // 1000, 'the wrong time: %d' % shown
             if phase != 2: scored = overtaken = 0
@@ -112,7 +120,7 @@ try:
                 if walls == 1 and on == 2 and mem.r32s(label['tunnel_z']) < 40: assert get('crash'), 'no crash into the wall beside the tunnel'; walls = 2
             if get('fork_on'): forks.add((get('stage'), get('fork_taken') or int(get('split_side') > 0)))
             elif not get('fork_ending'): assert get('centre_x') == 160, 'the view has not been put back'
-            if phase == 0 and over: ended.append(('finished' if over > 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0
+            if phase == 0 and over: ended.append(('finished' if over > 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0; last_end = frames
             if phase > 1: most_points = max(most_points, mem.r32(label['score']))
             if phase > 2: over = phase; seen.add(phase)
             if frames % 100 == 0: assert bytes(mem.r_block(gfx, gfx_end - gfx)) == program.contents[gfx - address:gfx_end - address], 'the images have been written over'
@@ -123,6 +131,7 @@ except (AssertionError, Exception) as e:
 if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
     assert ways[0] == 0 and ways[-2:] == [5, 6] and len(set(ways)) == len(ways) == 7 and any(t == 1 for _, t in forks) and any(t == 0 for _, t in forks), 'not a way through the race, or never the second road: %s %s' % (ways, forks)          # (a rival can push him onto the other road)
+    assert typed and not unsaved(), 'no name was entered, or it was not saved: %s %s' % (typed, saved)
     most = {'plain': 0, 'expanded': 2, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
     has = {1, 2, 5} if machine == 'plain' else {0, 1, 2, 3, 4, 5, 7}; assert legs == 2 and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
