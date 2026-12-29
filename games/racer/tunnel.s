@@ -90,25 +90,7 @@ tunnel_update:
 	move.w	#1,look_wanted
 	cmp.l	#HIT_Z,d0
 	bgt	.not_in
-	move.l	#TUNNEL_X*256,max_across
-	moveq	#0,d3				; has the bike got to the mouth just now, but beside it?
-	move.w	d4,d3
-	add.l	d0,d3
-	cmp.l	#HIT_Z,d3
-	ble	.not_in
-	tst.b	playing
-	beq	.not_in
-	tst.w	crash
-	bne	.not_in
-	move.w	camera_x,d3
-	bpl	.right
-	neg.w	d3
-.right:
-	cmp.w	#WALL_X,d3
-	ble	.not_in
-	movem.l	d1/a0,-(sp)
-	bsr	crash_start
-	movem.l	(sp)+,d1/a0
+	bsr	at_the_wall
 .not_in:
 	move.l	d1,d0
 .how_far:
@@ -117,6 +99,30 @@ tunnel_update:
 	move.w	d0,view_far
 .none:
 	clr.w	look_time			; at once, in and out
+	rts
+
+; what is beside the road from here on cannot be passed. in: d0.l = distance to where that starts, HIT_Z or less. Changes d3
+at_the_wall:
+	move.l	#TUNNEL_X*256,max_across
+	moveq	#0,d3				; has the bike got to the mouth just now, but beside it?
+	move.w	d4,d3
+	add.l	d0,d3
+	cmp.l	#HIT_Z,d3
+	ble	.not_there
+	tst.b	playing
+	beq	.not_there
+	tst.w	crash
+	bne	.not_there
+	move.w	camera_x,d3
+	bpl	.right
+	neg.w	d3
+.right:
+	cmp.w	#WALL_X,d3
+	ble	.not_there
+	movem.l	d1/a0,-(sp)
+	bsr	crash_start
+	movem.l	(sp)+,d1/a0
+.not_there:
 	rts
 
 ; so many units, at this scale, in pixels. d7.w = scale. \2 = where to
@@ -129,11 +135,19 @@ SIZE	macro
 ; before the objects, in place of a second road. in: a1 = screen buffer, a4 = its clear list. The blitter must have finished. out: a4 moved on. Changes d0-d7/a0/a2-a3/a5
 draw_tunnel:
 	move.w	tunnel_on(pc),d0
-	beq	draw_bolt			; (never in the same place)
+	beq	.no_tunnel
 	subq.w	#1,d0
 	bne	.inside
 
+; (these are never in the same place)
+	bra	.outside
+.no_tunnel:
+	tst.w	bridge_on
+	bne	draw_bridge
+	bra	draw_bolt
+
 ; --- outside
+.outside:
 	move.l	tunnel_z(pc),d0
 	bsr	tunnel_scale
 	move.w	#TUNNEL_SEEN,d0			; far away it comes up from behind the horizon

@@ -1065,7 +1065,7 @@ second_road_colour:
 	clr.w	SECOND_SHOWN(a0)
 .is_off:
 	tst.w	fork_ending			; until no list with it is shown any more
-	beq.s	.done
+	beq	bridge_water
 	subq.w	#1,fork_ending
 	move.l	palette_at,a1
 	move.w	(2-1)*2(a1),COLOR00+2*2(a6)

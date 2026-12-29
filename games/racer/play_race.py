@@ -51,21 +51,33 @@ class Chips(Drive):
         if r == 0x58: self.blit(v)
         super().w16(a, v)
     def c8(self, a): v = super().c8(a); return v & 0x7f if a == 0xbfe001 and self.fire else v
+    def line(self, v):
+        """Line mode: every pixel must be on the screen, and is something that has to be cleared again."""
+        g = self.regs; to = g[0x54] << 16 | g[0x56]; long = v >> 6; assert v & 63 == 2 and g[0x40] >> 8 & 15 == 0xb and g[0x60] == g[0x66] == 126, 'not a line'
+        signed = lambda n: (n + 32768 & 65535) - 32768; k = next(i for i, s in enumerate(screens) if s <= to < s + screen); assert self.shown != coppers[k] and not self.running, 'a line on the screen that is being shown, or while the blitter was running'
+        x, a, code, step, back = (to - screens[k]) % 42 * 8 + (g[0x40] >> 12), signed(g[0x52]), g[0x42] >> 2 & 7, signed(g[0x62]), signed(g[0x64]); at, minus = to - (to - screens[k]) % 42, bool(g[0x42] & 0x40); assert minus == (a < 0), 'the sign bit is wrong'
+        down = lambda: (0, 126 if not (code & 1 if code < 4 else code & 2) else -126); aside = lambda: ((-1 if code & (2 if code < 4 else 1) else 1), 0)
+        for _ in range(long):
+            assert 16 <= x < 336 and screens[k] <= at < screens[k] + screen, 'a line leaves the screen: column %d, %d' % (x - 16, (at - screens[k]) // 126); self.dirty[k][(at - screens[k] + SPARE + x // 16 * 2) // 2] |= g[0x40] & 0xff != 0x0a
+            for main in ((True, False) if a >= 0 else (True,)): dx, dy = (down() if main else aside()) if code < 4 else (aside() if main else down()); x += dx; at += dy
+            a += back if a >= 0 else step
+        self.now += long * 8; self.busy = self.now; self.running = True; self.blits += 1; self.lines = getattr(self, 'lines', 0) + 1
     def blit(self, v):
+        if self.regs.get(0x42, 0) & 1: return self.line(v)
         g = self.regs; words, lines = v & 63 or 64, v >> 6 or 1024; to = g[0x54] << 16 | g[0x56]; mod = (g[0x66] + 32768 & 65535) - 32768; end = to + (lines - 1) * (words * 2 + mod) + words * 2; self.finish()
         name = 'a blit of %d x %d to $%x-$%x: ' % (words, lines, to, end)
         assert not self.running, name + 'another was running'
         k = max((i for i, s in enumerate(screens) if s - SPARE <= to and end <= s + screen + SPARE), key=lambda i: self.shown != coppers[i], default=None)          # (a line at the end of one could be the first of the next)
         assert k is not None and mod >= 0, name + 'outside the screens'
         assert self.shown != coppers[k], name + 'on the screen that is being shown'
-        first = (to - screens[k] + SPARE) // 2; places = first + np.arange(lines)[:, None] * (words + mod // 2) + np.arange(words); self.dirty[k][places] = bool(g[0x40] & 0x0e00)          # what is drawn has to be cleared again
+        first = (to - screens[k] + SPARE) // 2; places = first + np.arange(lines)[:, None] * (words + mod // 2) + np.arange(words); self.dirty[k][places] = bool(g[0x40] & 0x0e00) if g[0x40] & 0xfff != 0x30a else self.dirty[k][places]          # what is drawn has to be cleared again
         self.running = True; time = words * lines * (8 if g[0x40] & 0x0e00 else 4); self.busy = self.now + time
         if g[0x40] & 0x0e00: self.now = self.busy                          # it leaves the CPU nothing
         self.blits += 1
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); flashes = 0; gates = set(); typed = set(); saved = {}; unsaved = lambda: typed - set(saved); legs = gone = scored = overtaken = renewed = calm = most_points = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; unsaved = lambda: typed - set(saved); legs = gone = scored = overtaken = renewed = calm = most_points = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
@@ -106,6 +118,7 @@ try:
             if phase == 2 and get('stage') not in stages: stages.append(get('stage'))
             if phase == 2 and len(ended) % 2 and get('place') not in ways: ways.append(get('place'))
             if phase == 2:                                              # the other colours come and go with what they are for
+                if get('bridge_on') and mem.r32s(label['bridge_z']) < 0: bridges.add(get('place')); assert get('hill') == 0 and abs(get('camera_x')) <= 200, 'off the bridge'
                 on, storm, look = get('tunnel_on'), mem.r8(label['storm_on']), get('look_shown'); looks.add((get('place'), 'tunnel' if on == 2 else 'storm' if storm else None, look)); strange = strange + 1 if look != get('look_wanted') else 0
                 flashes += mem.r8(label['flash_on']) > 0; assert not mem.r8(label['flash_on']) or get('place') == 3, 'lightning somewhere else'
                 assert strange < 150 and not (look and get('place') != get('set_loaded')), 'the wrong colours'
@@ -138,6 +151,7 @@ if races > 1:
     most = {'plain': 0, 'expanded': 2, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
     has = {1, 2, 5} if machine == 'plain' else {0, 1, 2, 3, 4, 5, 7}; assert legs == 2 and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
+    assert {5, 7} & bridges == {5, 7} & set(ways) and chips.lines > 1000, 'no bridge: %s' % bridges
     if 1 in ways: assert {(1, 'storm', 1), (1, None, 0)} <= looks, 'no sandstorm: %s' % looks
     if 3 in ways: assert {(3, None, 1), (3, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'

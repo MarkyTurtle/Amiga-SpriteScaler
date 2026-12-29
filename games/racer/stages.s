@@ -234,6 +234,7 @@ stages_update:
 	move.l	#MAX_X*256,max_across
 	sf	no_scenery
 	bsr	tunnel_update
+	bsr	bridge_update
 	bsr	storm_update
 	bsr	fog_update
 	bsr	load_sets

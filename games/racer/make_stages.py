@@ -42,6 +42,7 @@ MOVING = ('headgear', 'windmill', 'ufo', 'haunted', 'casino', 'slots', 'crowd')
 # that stand side by side. A number: frames that wide, in one size. 'sprites': for the hardware sprites, with a palette
 ROAD_EDGE = mf.ROAD_HALF + mf.KERB
 # look: other colours for a part of the stage (tunnel.s, storm.s). What it does not name stays. hide: how much of the horizon's picture is lost in them. reach: how many lines of the road the haze gets to
+# water: under a bridge (bridge.s), in even and odd bands
 def beside(x): return x - (190 - ROAD_EDGE) * (1 if x > 0 else -1)
 STAGES = [
     dict(palette='meadow', backdrop='alps', haze=0xbcb, sky=mf.SKY, top=(0x036, 0x047, 0x158), grass=mf.GRASS, kerb=(0xc22, 0xeee), tarmac=(0x777, 0x666), lane=0xeee,
@@ -61,7 +62,7 @@ STAGES = [
     dict(palette='city', backdrop='skyline', look=dict(palette=['112', '436', '86a', 'ddf', '26a', 'fd5', 'e35'], haze=0x102, sky=[(41, 0x437), (60, 0x326), (84, 0x214), (100, 0x102)], top=(0x326, 0x437, 0x437), grass=(0x326, 0x215), kerb=(0xe39, 0xccd), tarmac=(0x446, 0x335), lane=0x4ce, hide=1, reach=42), haze=0x436, sky=[(41, 0x013), (64, 0x114), (84, 0x225), (100, 0x436)], top=(0x001, 0x002, 0x012), grass=(0x224, 0x113), kerb=(0xe39, 0xccd), tarmac=(0x446, 0x334), lane=0xccd,
          scenery=[('lamp', -222), ('block', 330), ('block', -340), ('neon', 250), ('lamp', -222), ('block', 480), ('slots', -240), ('lamp', -222), ('neon', -250), ('block', 300), ('lamp', -222), ('slots', 245)],
          scenery2=[('casino', -275), ('slots', 240), ('dice', -245), ('casino', 290), ('lamp', -222), ('dice', 250), ('slots', -240), ('casino', 330), ('lamp', -222), ('casino', -290), ('slots', 245)]),
-    dict(palette='beach', backdrop='sea', haze=0xfec, sky=[(41, 0x29e), (60, 0x4be), (80, 0x7df), (100, 0xbef)], top=(0x06c, 0x17d, 0x18d), grass=(0xfd9, 0xec8), kerb=(0x0ab, 0xfff), tarmac=(0xa98, 0x987), lane=None,
+    dict(palette='beach', backdrop='sea', water=(0x19c, 0x28b), haze=0xfec, sky=[(41, 0x29e), (60, 0x4be), (80, 0x7df), (100, 0xbef)], top=(0x06c, 0x17d, 0x18d), grass=(0xfd9, 0xec8), kerb=(0x0ab, 0xfff), tarmac=(0xa98, 0x987), lane=None,
          scenery=[('palm', -245), ('parasol', 260), ('castle', -260), ('palm', 250), ('parasol', -290), ('boards', 240), ('palm', -380), ('castle', 330), ('parasol', -250), ('palm', 400)],
          scenery2=[('hut', -245), ('hut', 250), ('icecream', -270), ('palm', 260), ('boards', -240), ('parasol', 290), ('hut', -300), ('icecream', 270), ('palm', -250), ('parasol', 420)]),
     dict(palette='finale', backdrop='sunset', haze=0xb65, sky=[(41, 0x114), (58, 0x325), (76, 0x735), (100, 0xc64)], top=(0x002, 0x013, 0x113), grass=(0xa76, 0x965), kerb=(0xc34, 0xfdb), tarmac=(0x656, 0x545), lane=0xfdb,
@@ -69,7 +70,7 @@ STAGES = [
          extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('PODIUM', 'podium', 'far'),
                  ('PARKED', 'parked', 64), ('OFFICIAL', 'official', 34), ('BURST', 'burst', 62), ('BURST2', 'burst2', 62), ('WINNER', 'winner', 'sprites')]),
     # and one more place than there are stages, so that no race goes to all of them
-    dict(palette='wales', backdrop='valleys', haze=0x9ab, sky=[(41, 0x345), (60, 0x567), (80, 0x789), (100, 0x9ab)], top=(0x223, 0x234, 0x334), grass=(0x485, 0x374), kerb=(0xc22, 0xdde), tarmac=(0x667, 0x445), lane=0xeee,
+    dict(palette='wales', backdrop='valleys', water=(0x357, 0x246), haze=0x9ab, sky=[(41, 0x345), (60, 0x567), (80, 0x789), (100, 0x9ab)], top=(0x223, 0x234, 0x334), grass=(0x485, 0x374), kerb=(0xc22, 0xdde), tarmac=(0x667, 0x445), lane=0xeee,
          scenery=[('wall', -260), ('sheep', 260), ('fir', -240), ('cottage', 290), ('araf', -235), ('wall', 270), ('fir', 380), ('sheep', -300), ('cottage', -420), ('fir', 245), ('wall', -260), ('flag', 235)],
          scenery2=[('headgear', -270), ('wall', 260), ('sheep', -255), ('fir', 300), ('cottage', 330), ('fir', -240), ('flag', -238), ('headgear', 420), ('wall', -270), ('sheep', 255)],
          extras=[('CONE', 'cone', 'far'), ('ROADBLOCK', 'roadblock', 'far')]),
@@ -102,6 +103,11 @@ def colours(stage, look=None):
     if look: shades = [[mf.rgb(c) * (1 - look['hide']) + mf.rgb(int(sky[mf.HORIZON - mf.BACKDROP_LINES - mf.FLOOR_FIRST + i])) * look['hide'] for c in line] for i, line in enumerate(back)]
     road = [mf.road_colours(i) for i in range(mf.FAR_ROWS + 3)]; assert all(c[1] == c[5] for c in road)
     return picture, [np.array([int(c, 16) for c in (look['palette'] if look else PALETTES[stage['palette']][1:])] + list(stage['top'])), np.array(sky), np.array([mf.word(c) for line in shades for c in line]), np.array(road).ravel()]
+
+def water(stage):
+    """The colour of foam, then those of water for each row, in even bands and in odd ones: as mf.road_colours."""
+    colours(stage); even, odd = stage['water']; rows = [mf.fade(i, *pair) for i in range(mf.FAR_ROWS + 1) for pair in ((even, odd), (odd, even))]
+    return struct.pack('>%dH' % (len(rows) + 1), 0xdef, *(int(c) for c in rows))
 
 def picture_of(name):
     path = os.path.join(HERE, 'assets/stages/%s.png' % name); return path if os.path.exists(path) else os.path.join(HERE, '../../assets/%s.png' % name)
@@ -156,7 +162,7 @@ def main(build):
     lines = max(next(i for i, row in enumerate(mf.hill_map(hill)) if row is not None) for hill in range(mf.HILL_MIN, mf.HILL_MAX + 1, mf.HILL_STEP)) - (mf.MAX_HORIZON - mf.HORIZON)
     assert lines <= SKY_COLOURS, 'over a brow %d lines are sky, more than SKY_COLOURS' % lines
     looks = [colours(s) for s in STAGES]; others = [b''.join(c.astype('>u2').tobytes() for c in colours(s, s['look'])[1]) if 'look' in s else b'' for s in STAGES]; size = len(np.concatenate(looks[0][1])) * 2
-    at_colours = 28; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES
+    at_colours = 32; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES
     names = []; table = []; extra = []; places = []; track = FIRST_TRACK
     def store(name, data, memory):
         """Pack it, put it on the disk, and give its line in the table."""
@@ -183,9 +189,9 @@ def main(build):
                 if isinstance(how, int): pictures.frames(file, master, how)
                 else: pictures.ladder(file, master, master.shape[1] // 2, how)
             over = pictures.built(kit[0], [(kit[1], True)])[0] if own else 0
-            at_look = at_rest + len(pattern) + len(pattern2); at_entries = at_look + len(others[n]); at_sprites = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_lists = at_sprites + len(sprites); at_gfx = at_lists + len(pictures.lists); parts = pictures.parts
+            wet = water(stage) if 'water' in stage else b''; at_look = at_rest + len(pattern) + len(pattern2); at_water = at_look + len(others[n]); at_entries = at_water + len(wet); at_sprites = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_lists = at_sprites + len(sprites); at_gfx = at_lists + len(pictures.lists); parts = pictures.parts
             if sprites: found.append('WINNER_AT\tequ\t%d\t\t\t; its palette and then its frames' % at_sprites)
-            data = struct.pack('>4s2H5L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern), at_look if others[n] else 0, at_entries + over * ml.ENTRY_SIZE if own else 0) + early + pattern + pattern2 + others[n] + pictures.pack(at_gfx, at_lists) + sprites + pictures.lists + pictures.gfx
+            data = struct.pack('>4s2H6L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern), at_look if others[n] else 0, at_entries + over * ml.ENTRY_SIZE if own else 0, at_water if wet else 0) + early + pattern + pattern2 + others[n] + wet + pictures.pack(at_gfx, at_lists) + sprites + pictures.lists + pictures.gfx
             if len(data) <= SET_SIZE - (WEATHER_SIZE if stage['palette'] in WEATHER else 512): break
         else: raise SystemExit('stage %d: too much scenery' % (n + 1))
         places += found; line_of, packed = store('stage%d.bin' % n, data, SET_SIZE); table.append(line_of)
@@ -200,7 +206,7 @@ def main(build):
                 pictures.ladder(i, master, stands); number[i] = base + q; half[i] = h
             lists = [with_more(items, more, every, first, k) for k, items in enumerate(lists)]
             pattern, pattern2 = (b''.join(struct.pack('>4h', beside(x), half[i], number[i], ml.STEPS * ml.ENTRY_SIZE if i in MOVING else 0) for i, x in items) + struct.pack('>4h', 0, 0, -1, 0) for items in lists)
-            at_entries = 28 + len(pattern) + len(pattern2); at_lists = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_gfx = at_lists + len(pictures.lists); data = struct.pack('>4s2H5L', b'MORE', n, len(pictures.entries), at_entries, 28, 28 + len(pattern), 0, at_entries + over * ml.ENTRY_SIZE if tier else 0) + pattern + pattern2 + pictures.pack(at_gfx, at_lists) + pictures.lists + pictures.gfx
+            at_entries = 32 + len(pattern) + len(pattern2); at_lists = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_gfx = at_lists + len(pictures.lists); data = struct.pack('>4s2H6L', b'MORE', n, len(pictures.entries), at_entries, 32, 32 + len(pattern), 0, at_entries + over * ml.ENTRY_SIZE if tier else 0, 0) + pattern + pattern2 + pictures.pack(at_gfx, at_lists) + pictures.lists + pictures.gfx
             assert len(data) <= (MORE_SIZE, HUGE_SIZE)[tier] - 400, '%s: %d bytes' % (more, len(data)); line_of, packed = store('stage%d_%s.bin' % (n, ('more', 'huge')[tier]), data, (MORE_SIZE, HUGE_SIZE)[tier]); extra.append((tier, line_of))
             print('  with more memory: %d bytes, %d packed: %s' % (len(data), packed, ', '.join(pictures.parts)), file=sys.stderr)
     open(os.path.join(build, 'stages.i'), 'w').write('''; made by games/racer/make_stages.py: do not edit
@@ -229,6 +235,7 @@ set_pattern	rs.l	1			; the scenery of the first half: for each x, half its width
 set_pattern2	rs.l	1			; and of the second
 set_look	rs.l	1			; other colours, for a part of the stage: SCREEN_COLOURS. 0: none
 set_over	rs.l	1			; the gateway across the road: its LADDER_ENTRYs. 0: none
+set_water	rs.l	1			; the colours under a bridge, foam first. 0: none
 set_colours	rs.b	%d			; SCREEN_COLOURS
 set_picture	rs.b	%d			; the backdrop: a line of each plane in turn, 512 pixels wide
 FADE_STEPS	equ	%d
