@@ -63,6 +63,8 @@ drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus
 | Things for machines with more memory | `MORE` in `make_stages.py`, and `make_landmarks.py` |
 | Colours during the storm, in the fog or in a tunnel | `look` in `make_stages.py` |
 | Which place comes after which, and the kind of each fork | `place_order` and `fork_kinds` in `fork.s` |
+| The name and the logo | `word` in `make_panel.py` draws the letters: two words of up to 96 pixels. `python3 games/racer/make_panel.py /tmp out.png` shows them, with all the digits |
+| Digits, letters and colours of the panels | `make_panel.py`. Where things are and how points are given: the top of `panel.s` |
 | Less scenery on slow machines | `thin` in `stages.s` |
 | How strong the wind is | `gusts` in `storm.s` |
 

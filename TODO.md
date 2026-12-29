@@ -37,7 +37,7 @@ Kept up to date as the project goes on.
 
 ## Engine
 
-- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 15K left on a 512K A500
+- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 8K left on a 512K A500, since the new panel
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
@@ -57,6 +57,7 @@ Kept up to date as the project goes on.
 - [x] Structures (`compose.s`): things made of several cached images, each used many times. The racer's gateways and landmarks
 - [ ] Rotation (`rotate.s`): exact positions, images at 16 angles
 - [ ] Run-time cache (`cache.s`): sizes and angles made when needed, for sets too big to hold
+- [ ] Racer: the final name. The logo says Knee Down for now
 - [x] Racer: a name and a logo, Knee Down, in sprites over the road; a panel with score, large timer, split, power band, digital speed and stage, with copper colours
 - [ ] High-score table with initials, and saving it to disk. The best score since the start is on the title
 - [x] Backdrop: mountains and clouds, turning with the bends and moving with the player
