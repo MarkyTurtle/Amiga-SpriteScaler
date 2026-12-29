@@ -307,7 +307,7 @@ dusty:
 	rts
 dusty_colours:	ds.w	16
 
-weather_kinds:	dc.w	0,0,WEATHER_SNOW,0,0,0,0,WEATHER_RAIN,WEATHER_SNOW,0	; for each place. (In Japan it is blossom)
+weather_kinds:	dc.w	0,0,WEATHER_SNOW,0,0,0,0,WEATHER_RAIN,WEATHER_SNOW,0,0,0,WEATHER_SNOW,WEATHER_RAIN,WEATHER_RAIN,0	; for each place. (In Japan it is blossom, and ash between the volcanoes)
 fall_speeds:	dc.w	0,1,11,2				; lines a fiftieth. Not a whole number of rows, or it would seem to stand still
 weather:	dc.w	0
 fallen:		dc.w	0

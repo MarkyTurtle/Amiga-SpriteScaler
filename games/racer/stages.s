@@ -1,4 +1,4 @@
-; stages.s - a race from one place to another through six stages, against the clock, and a seventh to the finish. There are more places than that
+; stages.s - a race from one place to another, against the clock, and a short last stage to the finish. The places are a tree: each has two ways on
 ;
 ; What a stage looks like - colours, horizon, scenery - is a set, made by make_stages.py. Only one is in memory, in set_area. Towards the end of a
 ; stage nothing new appears beside the road. When the last of it has gone past, the next set is loaded over it, in the background
@@ -75,7 +75,6 @@ stages_reset:
 	move.w	d0,phase
 	clr.w	stage
 	clr.w	place
-	move.w	#1,visited
 	clr.w	turned_before
 	clr.w	split_side
 	bsr	fork_reset
@@ -179,9 +178,6 @@ stages_update:
 	lea	trail,a0
 	move.w	stage,d1
 	move.b	d0,(a0,d1.w)
-	move.w	visited,d1
-	bset	d0,d1
-	move.w	d1,visited
 	mulu	#6,d0
 	lea	stage_table,a0
 	add.w	d0,a0
@@ -214,7 +210,7 @@ stages_update:
 	move.w	stage,result_stage
 	move.l	race_time,result_time
 	bsr	keep_score
-	bsr	make_map
+	bsr	show_map
 	sf	playing
 	move.w	#-1,player_image
 	move.w	#START_SPEED,speed
@@ -284,7 +280,7 @@ load_sets:
 	move.w	place,d2
 	tst.w	phase
 	beq	.this_one
-	cmp.w	#FINAL_STAGE,d2
+	cmp.w	#FINAL_PLACE,d2
 	beq	.this_one
 	move.l	checkpoint,d0
 	sub.l	#QUIET,d0
@@ -748,7 +744,7 @@ place_scenery:
 	st	second_half
 	bsr	pattern_again
 .same_half:
-	cmp.w	#FINAL_STAGE,d1
+	cmp.w	#FINAL_PLACE,d1
 	beq	.some				; nothing to load any more
 	add.l	#QUIET,d0
 	cmp.l	checkpoint,d0
@@ -799,7 +795,7 @@ place_scenery:
 	dbra	d2,.object
 	rts
 ; for each place a bit for each of the SCENERY objects that stays empty: where an A500 cannot keep up with all of them
-thin:	dc.w	0,0,%0010010010010,%0000100001000,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010
+thin:	dc.w	0,0,%0010010010010,%0000100001000,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,0,%0010010010010,%0001000100010,%0001000100010
 
 ; windmills, lamps and people: from one picture to the other and back. in: d5.w = fiftieths. Changes d0-d1/a0-a1
 move_scenery:

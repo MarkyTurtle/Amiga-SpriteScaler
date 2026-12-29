@@ -60,7 +60,11 @@ for game in ${*:-$(ls games)}; do
     python3 $TOOLS/build_disk.py build/boot.bin "$out/$game.bin" $(tail -1 "$out/memory.txt") "$out/$TITLE.adf" $sets
     python3 engine/tests/test_boot.py "$out/$TITLE.adf" "$out/$game.hunks"
     if [ -f "games/$game/play_race.py" ]; then
-        for machine in plain expanded fast; do MACHINE=$machine python3 "games/$game/play_race.py" "$out/$TITLE.adf" "$out/$game.hunks" "$out/main.lst" 2; done
+        riders=                 # five ways through the tree, which between them go everywhere. All at once
+        for way in plain:LLLL expanded:RRRR fast:LRLR plain:RRLR expanded:LLRL; do
+            MACHINE=${way%:*} ROUTE=${way#*:} python3 "games/$game/play_race.py" "$out/$TITLE.adf" "$out/$game.hunks" "$out/main.lst" 2 & riders="$riders $!"
+        done
+        for rider in $riders; do wait $rider; done
     fi
     if [ -n "$KEEP" ]; then cp "$out/$TITLE.adf" disk/; fi
 done

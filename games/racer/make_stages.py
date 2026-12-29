@@ -21,7 +21,7 @@ TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632, 30; SCORES = FIRST_TRACK - 1    
 RESIZE = {'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'spruce': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
 SKY_COLOURS = 130                                # not less than there can be lines of sky from FLOOR_FIRST, over the steepest brow: the build checks. An even number
 FADE = 4
-WEATHER = {'snow', 'wales', 'japan', 'desert', 'twilight'}                      # these leave WEATHER_SIZE at the end of the memory for a set, for weather.s
+WEATHER = {'snow', 'wales', 'japan', 'jungle', 'london', 'volcano', 'desert', 'twilight'}                      # these leave WEATHER_SIZE at the end of the memory for a set, for weather.s
 WEATHER_SIZE = 12800
 
 #       half the width of what can be hit, and the column of the image that stands at its place, if not the middle
@@ -31,7 +31,9 @@ IMAGES = {'tree': (11, None), 'tower': (22, None), 'rock': (28, None), 'windmill
           'baretree': (12, None), 'tombs': (28, None), 'pumpkin': (28, None), 'haunted': (30, None), 'ghost': (16, None),
           'block': (32, None), 'lamp': (9, 12), 'neon': (22, None), 'casino': (32, None), 'slots': (21, None), 'dice': (29, None),
           'palm': (10, 34), 'parasol': (27, None), 'hut': (22, None), 'boards': (20, None), 'castle': (25, None), 'icecream': (25, None), 'crowd': (40, None),
-          'cottage': (33, None), 'wall': (36, None), 'headgear': (30, None), 'araf': (22, None), 'spruce': (13, None), 'sakura': (20, None), 'stonelantern': (12, None), 'bamboo': (22, None), 'teahouse': (34, None), 'koi': (6, 12), 'luckycat': (17, None), 'paperlamps': (24, None), 'chalet': (30, None), 'alphorn': (24, None), 'ibex': (28, None), 'cross': (13, None), 'bendsign': (16, None), 'cow': (27, None), 'flag': (6, 4), 'fir': (13, None)}
+          'cottage': (33, None), 'wall': (36, None), 'headgear': (30, None), 'araf': (22, None), 'pyramid': (52, None), 'camel': (18, None), 'sphinx': (32, None), 'obelisk': (10, None), 'ruin': (32, None), 'datepalm': (10, 34), 'rorbu': (28, None), 'troll': (20, None), 'fishrack': (32, None), 'moosesign': (16, None), 'fjordpine': (13, None), 'deadtree': (12, None), 'obsidian': (25, None), 'lavarock': (28, None), 'vent': (18, None), 'geyser': (18, None), 'dragon': (32, None), 'plant': (28, None), 'kapok': (14, None), 'stonehead': (21, None), 'toucan': (26, None), 'junglepalm': (10, 34),
+          'bus': (38, None), 'guard': (12, None), 'streetlamp': (6, None), 'terrace': (32, None), 'cab': (30, None), 'phonebox': (11, None), 'maple': (18, None), 'barn': (31, None), 'haystack': (28, None), 'mailbox': (9, None), 'woodfence': (36, None),
+          'spruce': (13, None), 'sakura': (20, None), 'stonelantern': (12, None), 'bamboo': (22, None), 'teahouse': (34, None), 'koi': (6, 12), 'luckycat': (17, None), 'paperlamps': (24, None), 'chalet': (30, None), 'alphorn': (24, None), 'ibex': (28, None), 'cross': (13, None), 'bendsign': (16, None), 'cow': (27, None), 'flag': (6, 4), 'fir': (13, None)}
 # these come with a second picture, <name>2, and change from one to the other and back
 MOVING = ('koi', 'headgear', 'windmill', 'ufo', 'haunted', 'casino', 'slots', 'crowd')
 
@@ -81,13 +83,38 @@ STAGES = [
          haze=0xcde, sky=[(41, 0x26b), (60, 0x48c), (80, 0x7ae), (100, 0xcde)], top=(0x137, 0x248, 0x259), grass=(0x6a4, 0x594), kerb=(0xc33, 0xeee), tarmac=(0x888, 0x777), lane=0xfc4,
          scenery=[('spruce', -240), ('chalet', 290), ('cow', -260), ('spruce', 250), ('bendsign', -228), ('spruce', -330), ('alphorn', 255), ('spruce', 380), ('chalet', -300), ('cow', 330), ('spruce', -245), ('spruce', 245)],
          scenery2=[('icerock', -260), ('ibex', 265), ('cross', -235), ('icerock', 300), ('bendsign', 228), ('ibex', -270), ('spruce', 260), ('icerock', -420), ('cross', 240), ('spruce', -250)]),
+    dict(palette='egypt', backdrop='pyramids', haze=0xfc9, sky=[(41, 0x37b), (58, 0x79b), (74, 0xcb9), (100, 0xfc8)], top=(0x147, 0x258, 0x269), grass=(0xea6, 0xd95), kerb=(0x269, 0xfeb), tarmac=(0x986, 0x875), lane=0xfeb,
+         scenery=[('datepalm', -245), ('ruin', 280), ('camel', -265), ('obelisk', 225), ('datepalm', 380), ('pyramid', -340), ('datepalm', 250), ('camel', 300), ('obelisk', -225), ('ruin', -420)],
+         scenery2=[('sphinx', -275), ('datepalm', 245), ('pyramid', 360), ('obelisk', -225), ('camel', 262), ('sphinx', 290), ('datepalm', -250), ('obelisk', 225), ('ruin', -300)]),
+    dict(palette='norway', backdrop='fjord', water=(0x134, 0x123), haze=0x146, sky=[(41, 0x012), (62, 0x023), (84, 0x045), (100, 0x156)], top=(0x001, 0x002, 0x012), grass=(0x354, 0x243), kerb=(0xb33, 0xbcd), tarmac=(0x445, 0x334), lane=0xfd6,
+         scenery=[('fjordpine', -240), ('rorbu', 285), ('icerock', -290), ('fjordpine', 250), ('moosesign', -228), ('fishrack', 280), ('fjordpine', -380), ('rorbu', -290), ('fjordpine', 245), ('icerock', 420)],
+         scenery2=[('troll', -245), ('fjordpine', 250), ('rorbu', -285), ('moosesign', 228), ('icerock', 300), ('troll', 250), ('fjordpine', -245), ('fishrack', -300), ('fjordpine', 380)]),
+    dict(palette='volcano', backdrop='volcanoes', haze=0x733, sky=[(41, 0x100), (60, 0x311), (80, 0x622), (100, 0x843)], top=(0x100, 0x200, 0x211), grass=(0x422, 0x311), kerb=(0xe52, 0xba9), tarmac=(0x544, 0x433), lane=0xfb3,
+         scenery=[('deadtree', -240), ('lavarock', 270), ('obsidian', -300), ('vent', 245), ('deadtree', 300), ('lavarock', -260), ('obsidian', 420), ('deadtree', -380), ('vent', -240)],
+         scenery2=[('geyser', -240), ('obsidian', 290), ('lavarock', -265), ('dragon', 280), ('deadtree', -250), ('geyser', 245), ('vent', -300), ('dragon', -290), ('lavarock', 260)]),
+    dict(palette='jungle', backdrop='canopy', haze=0xacb, sky=[(41, 0x476), (60, 0x698), (80, 0x8ba), (100, 0xacb)], top=(0x133, 0x244, 0x254), grass=(0x263, 0x152), kerb=(0xe52, 0xeec), tarmac=(0x875, 0x764), lane=None,
+         scenery=[('plant', -250), ('kapok', 270), ('junglepalm', -245), ('stonehead', 250), ('plant', 260), ('kapok', -290), ('toucan', 245), ('plant', -330), ('junglepalm', 380), ('plant', 255)],
+         scenery2=[('stonehead', -250), ('plant', 250), ('junglepalm', 260), ('toucan', -245), ('kapok', -300), ('plant', 330), ('stonehead', 255), ('junglepalm', -245), ('plant', -262)]),
+    dict(palette='london', backdrop='thames', water=(0x346, 0x235), haze=0x966, sky=[(41, 0x224), (60, 0x446), (80, 0x757), (100, 0xa76)], top=(0x112, 0x113, 0x223), grass=(0x455, 0x344), kerb=(0xd22, 0xddd), tarmac=(0x556, 0x445), lane=0xeee,
+         scenery=[('terrace', -290), ('streetlamp', 222), ('bus', 295), ('streetlamp', -222), ('terrace', 290), ('guard', -230), ('streetlamp', 222), ('bus', -300), ('terrace', 420), ('streetlamp', -222)],
+         scenery2=[('phonebox', -228), ('terrace', 290), ('streetlamp', -222), ('cab', 285), ('guard', 230), ('streetlamp', 222), ('terrace', -290), ('phonebox', 228), ('bus', -300), ('streetlamp', -222)]),
+    dict(palette='autumn', backdrop='foliage', haze=0xedb, sky=[(41, 0x37b), (60, 0x6ac), (80, 0xace), (100, 0xeda)], top=(0x147, 0x258, 0x269), grass=(0x9a4, 0x883), kerb=(0xc32, 0xfed), tarmac=(0x766, 0x655), lane=0xfc4,
+         scenery=[('maple', -245), ('woodfence', 260), ('barn', 295), ('maple', 250), ('haystack', -265), ('maple', -380), ('mailbox', 225), ('maple', 300), ('barn', -300), ('woodfence', -260)],
+         scenery2=[('pumpkin', -245), ('maple', 250), ('haystack', 265), ('maple', -250), ('mailbox', -225), ('barn', 300), ('maple', 400), ('woodfence', -260), ('pumpkin', 245), ('maple', -300)]),
 ]
+
+# the race: the first stage, and from each place two ways on, to the one below it on the left or on the right. After the last row all roads lead to the finish. With another row there
+# is another stage; the disk has room for about four more places as they are
+TREE = [[0], [7, 8], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 12, 5]]; FINAL = 6
+NAMES = ['MEADOW', 'DESERT', 'SNOW', 'NIGHT', 'CITY', 'BEACH', 'FINISH', 'WALES', 'JAPAN', 'ALPS', 'EGYPT', 'NORWAY', 'LAVA', 'JUNGLE', 'LONDON', 'AUTUMN']
+assert sorted(p for row in TREE for p in row) == [p for p in range(len(STAGES)) if p != FINAL] and [len(row) for row in TREE] == list(range(1, len(TREE) + 1))
 
 # for machines with memory to spare: two more things in each stage, (image, half of what can be hit), and the blocks for a gateway and a landmark (blocks.py)
 MORE_SIZE, HUGE_SIZE = 30 * 1024, 36 * 1024     # the memory for each of the two. With 512K of other memory unpack_boot.s frees a little more than both
 MORE = {'meadow': (('cow', 27), ('gate', 29)), 'desert': (('wagon', 32), ('dune', 40)), 'snow': (('crystals', 25), ('lift', 9)), 'twilight': (('scarecrow', 12), ('gates', 33)), 'city': (('taxi', 36), ('billboard', 30)), 'beach': (('boat', 34), ('lookout', 20)),
-        'wales': (('cromlech', 30), ('phonebox', 11)), 'japan': (('daruma', 19), ('nobori', 12)), 'alpine': (('lift', 9), ('flagman', 16))}
-LANDMARK_HALF = {'meadow': 62, 'desert': 26, 'snow': 74, 'twilight': 62, 'city': 40, 'beach': 40, 'wales': 90, 'japan': 48, 'alpine': 112}
+        'wales': (('cromlech', 30), ('phonebox', 11)), 'japan': (('daruma', 19), ('nobori', 12)), 'alpine': (('lift', 9), ('flagman', 16)),
+        'egypt': (('pharaoh', 18), ('tent', 38)), 'norway': (('runestone', 18), ('longship', 42)), 'volcano': (('skull', 13), ('vent', 18)), 'jungle': (('totem', 13), ('jaguar', 30)), 'london': (('phonebox', 11), ('cab', 30)), 'autumn': (('scarecrow', 12), ('cow', 27))}
+LANDMARK_HALF = {'meadow': 62, 'desert': 26, 'snow': 74, 'twilight': 62, 'city': 40, 'beach': 40, 'wales': 90, 'japan': 48, 'alpine': 112, 'egypt': 90, 'norway': 46, 'volcano': 26, 'jungle': 92, 'london': 28, 'autumn': 62}
 STANDS = {'lift': 16}
 EXTRA, HUGE = 64, 128                            # added to the number of a picture in a pattern: from the first of these sets, or the second
 
@@ -216,8 +243,12 @@ def main(build):
             at_entries = 32 + len(pattern) + len(pattern2); at_lists = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_gfx = at_lists + len(pictures.lists); data = struct.pack('>4s2H6L', b'MORE', n, len(pictures.entries), at_entries, 32, 32 + len(pattern), 0, at_entries + over * ml.ENTRY_SIZE if tier else 0, 0) + pattern + pattern2 + pictures.pack(at_gfx, at_lists) + pictures.lists + pictures.gfx
             assert len(data) <= (MORE_SIZE, HUGE_SIZE)[tier] - 400, '%s: %d bytes' % (more, len(data)); line_of, packed = store('stage%d_%s.bin' % (n, ('more', 'huge')[tier]), data, (MORE_SIZE, HUGE_SIZE)[tier]); extra.append((tier, line_of))
             print('  with more memory: %d bytes, %d packed: %s' % (len(data), packed, ', '.join(pictures.parts)), file=sys.stderr)
+    import make_map
+    data, equs, _ = make_map.make(sys.modules[__name__], mf, TREE, NAMES, FINAL); map_line, packed = store('map.bin', data, SET_SIZE); print('map: %d bytes, %d packed' % (len(data), packed), file=sys.stderr)
+    after = {p: (FINAL, FINAL) if r + 1 == len(TREE) else (TREE[r + 1][k], TREE[r + 1][k + 1]) for r, row in enumerate(TREE) for k, p in enumerate(row)}; after[FINAL] = (len(STAGES),) * 2
+    tree = equs + '\nMAP_PLACE\tmacro\n' + map_line + '\n\tendm\nWAYS_ON\tmacro\t\t\t; from each place: to the left, to the right\n' + '\n'.join('\tdc.b\t%d,%d' % after[p] for p in range(len(STAGES))) + '\n\tendm\nPLACE_NAMES\tmacro\n' + '\n'.join("\tdc.b\t'%s'" % n.ljust(6) for n in NAMES) + '\n\tendm\nROUTE_ROWS\tequ\t%d\nFINAL_PLACE\tequ\t%d' % (len(TREE), FINAL)
     open(os.path.join(build, 'stages.i'), 'w').write('''; made by games/racer/make_stages.py: do not edit
-STAGES		equ	7			; in a race: places 0 to 6 have what is in the first, any four, the last but one and the last. The last is the run to the finish, and the ceremony
+STAGES		equ	%d			; in a race: one from each row of the tree, and the finish. The last is the run to the finish, and the ceremony
 PLACES		equ	%d			; and so many there are to go to
 SET_SIZE	equ	%d
 WEATHER_SIZE	equ	%d
@@ -260,7 +291,7 @@ SCREEN_COLOURS	rs.b	0
 	endc
 ; what else there is in the sets: from set_ladders of the set with the number at the end of the name
 %s
-''' % (len(STAGES), SET_SIZE, WEATHER_SIZE, at_rest, MORE_SIZE, HUGE_SIZE, '\n'.join(table), *('\n'.join(l for t, l in extra if t == tier) for tier in (0, 1)), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places)))
+''' % (len(TREE) + 1, len(STAGES), SET_SIZE, WEATHER_SIZE, at_rest, MORE_SIZE, HUGE_SIZE, '\n'.join(table), *('\n'.join(l for t, l in extra if t == tier) for tier in (0, 1)), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places + [tree])))
     # the high scores, empty at first, and the track that says whose disk this is: scores.s
     for track, name, data in ((SCORES - 1, 'disk_id.bin', b'INTO THE RED, SCORES IN TRACK %d' % SCORES), (SCORES, 'scores.bin', bytes(512))): open(os.path.join(build, name), 'wb').write(data.ljust(TRACK, b'\0')); names.append('%d:%s' % (track, os.path.join(build, name)))
     print(*names)

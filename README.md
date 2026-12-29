@@ -31,7 +31,7 @@ Reach each checkpoint before the time runs out, and leave the disk in: the next 
 
 ![High scores](docs/scores.png)
 
-After a race a map shows the way it went: a row for each stage, the places it went to in bright letters and the others in dark ones. The row where it ended blinks. Fire goes on.
+After a race comes the map, and a small bike rides along the way that you took. Fire skips it.
 
 ![Map](docs/map.png)
 
@@ -45,7 +45,7 @@ stage, up to where the next fork comes into view.
 
 ![Stages](docs/stages.png)
 
-A race begins in the meadows and ends on the beach and the run to the finish. In between it goes to four of the other seven places.
+The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is five stages and the run to the finish, so it goes to five of the fifteen places. There are sixteen ways through.
 
 | | What is there |
 |---|---|
@@ -57,6 +57,12 @@ A race begins in the meadows and ends on the beach and the run to the finish. In
 | Wales | Over the mountains in the rain, on a wet road, with a lane closed by roadworks, and over the strait on a stone bridge |
 | Japan | One bend flows into the next, under falling blossom, and over a bay |
 | The Alps | Up to the pass round one hairpin after another, through the mountain, and down again |
+| Autumn | Country roads over gentle hills, between barns, churches and maples |
+| Egypt | Straight and fast past pyramids and temples, then between the dunes |
+| London | Round one corner after another in the rain, and over the river |
+| Jungle | Hardly ever straight, and hardly ever level. Rain |
+| Norway | Along a fjord under the northern lights, and over it on a bridge |
+| Lava | Sharp bends over sharp crests, between volcanoes, in falling ash |
 | Beach | Dunes to jump over, the sharpest bends of all, and a red bridge over the bay |
 | The finish | Crowds, a podium, a cup, fireworks and a fanfare |
 
@@ -64,7 +70,7 @@ A race begins in the meadows and ends on the beach and the run to the finish. In
 
 ### On the way
 
-* **Forks.** The road divides near the end of the first four stages, and each way leads somewhere else. The names at the top say where. There are sixteen ways to the finish; `place_order` in `games/racer/fork.s` says what each fork offers. The engine has a second kind,
+* **Forks.** The road divides near the end of the first four stages, and each way leads to another place in the tree. The names at the top say where. `TREE` in `games/racer/make_stages.py` says which place is where.s` says what each fork offers. The engine has a second kind,
   where the road goes straight on and another leaves it to one side: `fork_kinds`.
 
   ![Fork](docs/fork.png)
@@ -76,7 +82,7 @@ A race begins in the meadows and ends on the beach and the run to the finish. In
 
   ![Gateways](docs/gateways.png)
 
-* **Bridges** over water, with towers, cables and railings, in Wales, in Japan and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
+* **Bridges** over water, with towers, cables and railings, in Wales, Japan, Norway and London, and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
 
   ![Bridges](docs/bridges.png)
 
@@ -91,7 +97,7 @@ The game looks at what there is, and shows more on a bigger machine. The title s
 
 | | Scenery | Gateways | Landmarks | Speed |
 |---|---|---|---|---|
-| 512K of chip memory only | Two sets in each stage. A little less at a time where it would be too slow | Desert, snow, beach | | 50 frames a second mostly, with dips |
+| 512K of chip memory only | Two sets in each stage. A little less at a time where it would be too slow | Desert, snow, beach, Egypt, Norway, lava, autumn | | 50 frames a second mostly, with dips |
 | And 512K of other memory | Two more kinds of things in each stage | In every stage | | The same, or a little better |
 | A fast processor and enough memory, such as an A1200 | All of it | In every stage | In every stage | 50 frames a second |
 

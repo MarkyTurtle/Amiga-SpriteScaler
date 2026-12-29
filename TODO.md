@@ -12,18 +12,19 @@ Kept up to date as the project goes on.
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
-- [ ] Bigger music: about 10K is left with a 512K expansion (8K beside the blocks, and the 2K that every A500 has), and more than 400K with 1M of chip memory
+- [ ] Bigger music: about 10K is left with a 512K expansion (8K beside the blocks, and the 1K that every A500 has), and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 404K of the disk is free, room for about eight more places, and they load three to five times sooner
+- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 124K of the disk is free, and they load three to five times sooner
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
       smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
-- [x] A map of the way taken, after a race (`map.s`)
-- [ ] One more place, so that the two ways at the fourth fork are its own: now one of them is what was not chosen at the first
+- [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
+- [x] A map of the way taken, after a race: a picture of the tree, with a bike that rides along it (`map.s`, `make_map.py`)
+- [ ] A sixth row: six more places, about 240K packed as they are now, and 124K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500 (0.9K left)
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
-- [ ] More themes: Monaco harbour, Route 66, Norway under northern lights, Egypt, Brazilian jungle, Iceland, autumn in New England,
-      London at night, the Australian outback
+- [x] Egypt, Norway under northern lights, volcanoes, the jungle, London and New England in autumn
+- [ ] More themes: Monaco harbour, Route 66, the Australian outback, Venice, Hong Kong, a moon base
 - [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
 - [ ] Spray from the wheels in the rain
 - [x] Weather that changes within a stage: a sandstorm in the desert, with side wind and drifts on the road. A stage can have a second set of colours, changed to slowly or at once
@@ -46,7 +47,7 @@ Kept up to date as the project goes on.
 
 - [x] Smooth hills: over ninety shapes, a line apart at the horizon, that start and end slowly
 - [x] The processor (from Kickstart), the chips and the memory, on the title
-- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 2K left on a 512K A500, since hills are smoother
+- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 1K left on a 512K A500
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper

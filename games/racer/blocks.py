@@ -85,7 +85,37 @@ def alpine():
     car = cut('viaduct', 3, 1, 67, 29); engine = cut('viaduct', 72, 1, 136, 29)
     kit = dict(leg=leg, lintel=lintel, car=car, engine=engine); train = [('car', -160, 242), ('car', -95, 242), ('car', -30, 242), ('engine', 35, 242)]
     return kit, train + gateway(leg, 5, lintel, 7), [('car', -76, 126), ('engine', -11, 126), ('lintel', -96, 84), ('lintel', -32, 84), ('lintel', 32, 84)] + [('leg', a, h) for a in (-118, -54, 10, 74) for h in (0, 42)]
-KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine)}
+def egypt():
+    """The gate of a temple, and a step pyramid with an obelisk's top."""
+    y, x = np.mgrid[0:42, 0:44]; leg = band(44, 42, 4); leg[:, 24:] = 3; leg[:, 37:] = 2; leg[(y % 14 == 13)] = 2; signs = (np.sin((y // 3) * 7.3 + (x // 3) * 4.1) > 0.45) & (y % 3 < 2) & (x > 7) & (x < 32) & (y % 14 < 12); leg[signs] = 2; leg[:, 0] = leg[:, -1] = 1
+    lintel = np.vstack([band(62, 2, 1), band(62, 9, 3), band(62, 3, 6), band(62, 12, 3), band(62, 2, 2), band(62, 1, 1)]); lintel[2:11, ::6] = 5; lintel[2:11, 1::6] = 5; lintel[2:11, 3::6] = 7; lintel[15:25, 26:36] = 7; lintel[17:23, 28:34] = 6; lintel[18:22, 6:22] = 5; lintel[18:22, 40:56] = 5
+    kit = dict(leg=leg, lintel=lintel); return kit, gateway(leg, 5, lintel, 7) + [('leg', x, 210) for x in ()], [('lintel', -93 + 62 * k, 0) for k in range(3)] + [('lintel', -62 + 62 * k, 29) for k in range(2)] + [('lintel', -31, 58), ('leg', -22, 87)]
+def norway():
+    """Timber: a gate with dragons' heads, and a stave church."""
+    leg = rounded(26, 42, [1, 2, 3, 3, 2, 3, 2, 2, 2, 1]); leg[20:22] = 1; lintel = band(62, 24, 2); lintel[::6] = 1; lintel[0:3] = 3; lintel[-1] = 1; lintel[8:16, 4::12] = 6; lintel[9:15, 5::12] = 7
+    head = np.zeros((40, 34), np.uint8); pts = [(6, 39), (8, 28), (14, 18), (18, 10), (26, 6), (33, 9), (33, 12), (25, 14), (22, 22), (18, 30), (18, 39)]; im = Image.new('L', (34, 40)); __import__('PIL.ImageDraw', fromlist=['x']).Draw(im).polygon(pts, 3, 1); head = np.array(im); head[9:11, 23:25] = 6;
+    big = cut('pagoda', 0, 0, 106, 29); used = np.flatnonzero(big.any(0)); big = big[:, used[0]:used[-1] + 1]; big = np.where(big == 7, 3, big); wall = band(54, 22, 2); wall[:, ::6] = 1; wall[7:16, 6::12] = 6; wall[7:16, 7::12] = 6; wall[:, 0] = wall[:, -1] = 1
+    kit = dict(leg=leg, lintel=lintel, top=head, wall=wall, big=big); w = big.shape[1] // 2
+    return kit, gateway(leg, 5, lintel, 6, head), [('top', -8, 116)] + [t for k in (2, 1, 0) for t in (('big', -w, 40 * k + 19), ('wall', -27, 40 * k))]
+def jungle():
+    """Old stone, half overgrown."""
+    def stone(w, h, seed):
+        y, x = np.mgrid[0:h, 0:w]; row = y // 7; a = np.where((y % 7 == 6) | ((x + row * 6) % 13 == 0), 1, np.where(np.sin(row * 7.7 + (x + row * 6) // 13 * 5.1 + seed) > 0.5, 3, 2)); moss = np.sin(x * 0.31 + 2 * np.sin(y * 0.23 + seed)) + np.sin(y * 0.37 + seed) > 1.05; a[moss] = 5; a[moss & ((x + y) % 3 == 0)] = 6; return a.astype(np.uint8)
+    leg = edged(stone(42, 42, 1), 5); lintel = stone(64, 28, 2); lintel[0:2] = 3; lintel[-1] = 1; hang = np.zeros((12, 64), np.uint8)
+    for x in range(64):
+        n = int(6 + 5 * np.sin(x * 0.8) * np.sin(x * 0.33 + 1)); hang[:max(0, n), x] = 5 if x % 3 else 6
+    lintel = np.vstack([lintel, hang]); face = stone(44, 40, 3); face[8:15, 8:16] = 1; face[8:15, 28:36] = 1; face[10:13, 11:14] = 6; face[10:13, 31:34] = 6; face[25:33, 10:34] = 1; face[27:31, 12:32:4] = 4; face[0:3] = 7; face[:, 0] = face[:, -1] = 1; block = lintel[:28]
+    kit = dict(leg=leg, lintel=lintel, top=face, block=block); return kit, gateway(leg, 5, lintel, 7, face), [('block', -96 + 64 * k, 0) for k in range(3)] + [('block', -64 + 64 * k, 28) for k in range(2)] + [('block', -32, 56), ('top', -22, 84)]
+def london():
+    """A bridge's towers with walkways between them, and a tall clock."""
+    y, x = np.mgrid[0:42, 0:44]; leg = band(44, 42, 3); leg[(y % 7 == 6) | ((x + (y // 7) * 5) % 11 == 0)] = 2; leg[8:32, 14:20] = 1; leg[8:32, 24:30] = 1; leg[10:30, 15:19] = 6; leg[19:21, 14:30] = 2; leg = edged(leg, 6)
+    lintel = np.vstack([band(62, 3, 4), band(62, 12, 0), band(62, 3, 4), band(62, 6, 5), band(62, 2, 1)])
+    for i in range(12): lintel[3 + i, (np.arange(62) % 12 == i) | (np.arange(62) % 12 == 11 - i)] = 4
+    im = Image.new('L', (52, 62)); d = __import__('PIL.ImageDraw', fromlist=['x']).Draw(im); d.rectangle((6, 34, 45, 61), 3, 1); d.polygon([(6, 34), (26, 2), (45, 34)], 2, 1)
+    for a in (0, 42): d.rectangle((a, 24, a + 9, 61), 3, 1); d.polygon([(a, 24), (a + 4, 6), (a + 9, 24)], 2, 1)
+    d.rectangle((21, 40, 30, 56), 6, 1); top = np.array(im); face = band(44, 42, 3); r = np.hypot(x - 21.5, y - 20.5); face[r < 18] = 1; face[r < 16.5] = 4; face[(r < 15) & (r > 12.5) & (np.abs(np.sin(6 * np.arctan2(y - 20.5, x - 21.5))) < 0.35)] = 1; face[6:22, 21:23] = 1; face[19:21, 22:31] = 1; face[:, 0] = face[:, -1] = 1; face[0:2] = 6; face[-2:] = 6
+    kit = dict(leg=leg, lintel=lintel, top=top, face=face); return kit, gateway(leg, 6, lintel, 6, top), [('leg', -22, 42 * k) for k in range(3)] + [('face', -22, 126), ('top', -26, 167)]
+KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine, egypt, norway, jungle, london)}; KITS.update(volcano=desert, autumn=meadow)
 
 def build(kit, layout):
     """The whole of it, as one picture. Returns that, and the column of the middle."""

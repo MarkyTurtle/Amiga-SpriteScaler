@@ -251,7 +251,7 @@ one image, which halves the memory. That makes room for two lots of scenery in e
 loading anything, and for second pictures of what moves: windmill sails, casino lamps, cheering people. The first set also has the start banner and
 lights, and the last the finish banner, podium, cup and fireworks (`games/racer/ceremony.s`), and frames for the player's sprites.
 
-The racer has ten places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to seven of them. They are packed to between 14K and 24K. The next is loaded over the last around the
+The racer has sixteen places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to six of them. They are packed to between 12K and 25K. The next is loaded over the last around the
 checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
 without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
 draw. A set is loaded into the end of the memory that it is unpacked to, a kilobyte at a time. The bike never waits: until everything has arrived there is just nothing beside the road.
@@ -259,6 +259,11 @@ draw. A set is loaded into the end of the memory that it is unpacked to, a kilob
 The colours and the horizon come first. The changeover is in four steps that were worked out by `make_stages.py`: the backdrop's colours go
 to those of the sky behind it, the picture is changed while it cannot be seen, and the new one appears. All images use seven colours
 in the same roles (`make_scenery.py`), so the rivals and the wreck suit every stage's palette.
+
+### The map
+
+The places are a tree (`TREE` in `make_stages.py`), and `make_map.py` makes a picture of it from the horizon, colours and scenery of each: 320 x 256 in 5 planes, with 22 colours of its own for each row of the tree. After a
+race it is loaded over the last set, with its own copper list, and shown in place of the game's screens (`map.s`). Nothing else runs meanwhile, so it needs no memory of its own. The bike is two sprites, one over the other.
 
 ### More on bigger machines
 

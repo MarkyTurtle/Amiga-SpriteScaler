@@ -31,7 +31,7 @@ every build. GitHub builds the disks on every push, as a download.
 | disk | Writing a track and reading it back, and a protected disk left alone. Loading while a game runs: 72 loads from four drives, some with bad reads or a late drive. Everything arrives, and nothing else is touched |
 | unpack | `unpack.s` on blocks of all kinds, in parts of all sizes, over themselves |
 | boot | Each disk is booted on five emulated machines with a model of the floppy drive: with chip memory only, with other memory, with more chip memory, and so on. The game arrives complete where it should, its empty memory is clear, and it is told the right drive and memory |
-| race | Two whole races are ridden from the racer's disk on each of three machines (plain, with other memory, and fast), on an emulated 68000 with models of the blitter, the vertical blank, the drive and the joystick. Every blit stays inside a screen that is not being shown, the blitter is never disturbed while it works, and nothing goes wrong on the way. The second race goes on to the finish and the cup, with the fanfare. On the way the rider takes the second road at some forks, and is put on the grass at a tunnel and a gateway, where he has to crash. Weather, tunnels, gateways and the extra scenery must be where they belong, and nowhere else |
+| race | Two whole races are ridden from the racer's disk by each of five ways through the tree, which between them go everywhere, on three machines (plain, with other memory, and fast), on an emulated 68000 with models of the blitter, the vertical blank, the drive and the joystick. Every blit stays inside a screen that is not being shown, the blitter is never disturbed while it works, and nothing goes wrong on the way. The second race goes on to the finish and the cup, with the fanfare. On the way the rider takes the second road at some forks, and is put on the grass at a tunnel and a gateway, where he has to crash. Weather, tunnels, gateways and the extra scenery must be where they belong, and nowhere else |
 
 ## Adding an image
 
@@ -84,6 +84,6 @@ notes or samples: open it in any tracker, write something on channels 1 and 2, s
 
 - Speed as you like, with `Fxx` up to `1F`. Tempo must be 125, the usual one: a tick is one fiftieth of a second.
 - Effects 0 to 6, 9, A, B, C, D, F, E1, E2, E9, EA, EB and EC. The build names what it leaves out.
-- It has to fit in chip memory with the pictures: the racer has room for about 2K of patterns and samples together.
+- It has to fit in chip memory with the pictures: the racer has room for about 1K of patterns and samples together.
 
 The racer's other sounds are made by `games/racer/make_sounds.py`.

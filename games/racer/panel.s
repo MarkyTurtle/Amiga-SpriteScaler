@@ -616,24 +616,10 @@ title_pages:
 	subq.w	#1,d0
 	move.w	d0,title_hidden
 	bne	.done
-	clr.w	title_time
-	tst.b	title_map			; from the map to the table
-	bne	.map_done
 	not.b	title_page
-	bra	show_page
-.map_done:
-	sf	title_map
+	clr.w	title_time
 	bra	show_page
 .shown:
-	tst.b	title_map
-	beq	.not_map
-	move.w	ticks,d0
-	add.w	title_time(pc),d0
-	move.w	d0,title_time
-	cmp.w	#MAP_TIME,d0
-	bge	.go_on
-	rts
-.not_map:
 	tst.w	entry_row
 	bmi	.no_entry
 	clr.w	title_time			; a name is being entered. That was the table already
@@ -653,17 +639,15 @@ title_pages:
 .logo:
 	cmp.w	#LOGO_TIME,d0
 	blt	.done
-.go_on:
 	move.w	#4,title_hidden			; (one more than there are lists)
 	rts
 
-; back to the title, with the map if there has been a race. Changes d0-d7/a0-a4
+; back to the title, with the table if there is a name to enter. Changes d0-d7/a0-a4
 show_title:
 	clr.w	title_hidden
 	clr.w	title_time
-	tst.w	result
-	sne	title_map
-	sne	title_page
+	tst.w	entry_row
+	spl	title_page
 
 ; build its sprites, in memory that is only needed in a crash. The race before it has just ended. Changes d0-d7/a0-a4
 show_page:
@@ -756,8 +740,6 @@ show_page:
 show_words:
 	tst.w	title_hidden
 	bne	.nothing
-	tst.b	title_map
-	bne	show_map
 	tst.b	title_page
 	bne	show_scores
 	lea	text_none(pc),a0
@@ -822,8 +804,6 @@ title_print:
 	beq	.left
 	addq.l	#1,a3
 .left:
-	bclr	#7,d2				; (DIM)
-	sne	letter_dim
 	sub.w	#' ',d2
 	lsl.w	#3,d2
 	move.l	a0,-(sp)
@@ -850,15 +830,6 @@ title_print:
 	dbra	d5,.line
 	move.b	d2,(a3)				; (the last line of the font is empty)
 	move.b	d3,2(a3)
-	tst.b	letter_dim
-	beq	.bright
-	lea	-7*4(a3),a3			; a dark one: all of it in the colour of the edge
-	moveq	#8-1,d5
-.darker:
-	clr.b	(a3)
-	addq.l	#4,a3
-	dbra	d5,.darker
-.bright:
 	movem.l	(sp)+,d0/d4-d5
 	move.l	(sp)+,a0
 .same:
@@ -1122,15 +1093,10 @@ panel_lines:
 	dbra	d0,.colours
 	tst.b	title_page
 	beq	.sweep
-	move.w	map_stage,d0			; where the race ended,
-	tst.b	title_map
-	bne	.this_row
-	move.w	entry_row,d0			; or whoever is entering a name, is in bright letters
+	move.w	entry_row,d0			; whoever is entering a name does it in bright letters
 	bmi	.no_light
-	addq.w	#1,d0
-.this_row:
 	add.w	d0,d0
-	lea	table_lines,a2
+	lea	table_lines+2,a2
 	move.w	(a2,d0.w),d0
 	sub.w	#TITLE_FIRST+$2c,d0
 	mulu	#FLOOR_COPPER,d0
@@ -1196,8 +1162,7 @@ text_number:	dc.b	'000000'
 text_split_time: dc.b	'0:00.0'
 text_none:	dc.b	'            '
 text_press:	dc.b	' PRESS FIRE '
-title_page:	dc.b	0				; not 0: the table, or the map (title_map)
-letter_dim:	dc.b	0
+title_page:	dc.b	0				; not 0: the table
 text_scores:	dc.b	'HIGH SCORES '
 text_enter:	dc.b	'ENTER A NAME'
 text_well_done:	dc.b	' WELL DONE! '

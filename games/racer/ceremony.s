@@ -124,7 +124,7 @@ place_line:
 	bge	place_signs
 	cmp.w	#FINAL_STAGE,stage
 	bne	.checkpoint
-	cmp.w	#FINAL_STAGE,set_loaded
+	cmp.w	#FINAL_PLACE,set_loaded
 	bne	.nothing
 	move.l	#set_area+GANTRY_TEXT_6,d7
 	add.l	set_area+set_ladders,d7
@@ -354,7 +354,7 @@ finish_update:
 	add.l	#STOP_AT,d0
 	cmp.l	travelled,d0
 	bgt	.not_yet
-	cmp.w	#FINAL_STAGE,set_loaded		; (a very slow disk)
+	cmp.w	#FINAL_PLACE,set_loaded		; (a very slow disk)
 	bne	.not_yet
 	move.w	#PHASE_CEREMONY,phase
 	clr.w	ceremony_time
@@ -398,7 +398,7 @@ finish_update:
 
 ; the fireworks, the podium and the people on it. in: d4.w, d5.w, a6 as for place_line, d6.l = how far the line is behind. Changes d0-d7/a0-a2
 place_ceremony:
-	cmp.w	#FINAL_STAGE,set_loaded
+	cmp.w	#FINAL_PLACE,set_loaded
 	bne	.done
 	move.w	d5,-(sp)
 	lea	bursts(pc),a1

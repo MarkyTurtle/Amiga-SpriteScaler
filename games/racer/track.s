@@ -142,7 +142,7 @@ STAGE_END	macro
 ROAD_LENGTH	set	0
 	endm
 
-; the road, stage by stage. They come in any order that begins with the first and ends with the beach and the finish: next_place says which is next. Each starts and ends
+; the road, stage by stage. They come in any order: next_place says which is next. Each starts and ends
 ; straight and flat, for at least as long as nothing stands beside it. Those that can be before a fork (see fork.s) are so from where it can be seen
 track:
 ; meadows: easy bends, low hills, and one S to learn on
@@ -354,14 +354,126 @@ TUNNEL_10_LENGTH	equ	ROAD_LENGTH-TUNNEL_10_AT
 	ROAD	5120,1800,300
 	ROAD	10240,0,0
 	STAGE_END	STAGE_10
+track_10:
+; Egypt: straight and fast past the temples, then between the dunes
+	ROAD	5120,0,0
+	ROAD	7680,-1800,0
+	ROAD	6144,0,200
+	ROAD	5120,3400,0
+	ROAD	5120,0,0
+	ROAD	4096,-6000,0
+	ROAD	5120,2200,300
+	ROAD	6144,0,-100
+	ROAD	5120,-3600,200
+	ROAD	3840,3600,0
+	ROAD	4608,0,400
+	ROAD	3840,6200,300
+	ROAD	5120,-1500,0
+	ROAD	10240,0,0
+	STAGE_END	STAGE_11
+track_11:
+; Norway: along the fjord in the dark, and over it
+	ROAD	5120,0,0
+	ROAD	3840,3600,0
+	ROAD	3840,-3600,-120
+	ROAD	4608,0,400
+	ROAD	3840,4400,200
+	ROAD	3584,-6000,0
+	ROAD	3840,2000,0
+	ROAD	6656,0,0
+BRIDGE_12_AT	equ	ROAD_LENGTH-128
+	ROAD	6272,1200,0
+BRIDGE_12_LENGTH	equ	ROAD_LENGTH-BRIDGE_12_AT-256
+	ROAD	4096,-3000,250
+	ROAD	3840,3800,0
+	ROAD	3584,-6200,-150
+	ROAD	3840,0,500
+	ROAD	5120,2400,0
+	ROAD	10240,0,0
+	STAGE_END	STAGE_12
+track_12:
+; between the volcanoes: sharp bends over sharp crests
+	ROAD	5120,0,0
+	ROAD	3840,4200,-208
+	ROAD	3840,0,560
+	ROAD	3584,-6200,300
+	ROAD	3840,3000,-160
+	ROAD	3840,-4400,-160
+	ROAD	3840,0,592
+	ROAD	3584,6300,300
+	ROAD	3584,-6300,0
+	ROAD	3840,0,-208
+	ROAD	3840,4600,500
+	ROAD	3840,-3400,0
+	ROAD	3840,0,560
+	ROAD	4096,-4800,200
+	ROAD	10240,0,0
+	STAGE_END	STAGE_13
+track_13:
+; the jungle: hardly ever straight, and hardly ever level
+	ROAD	5120,0,0
+	ROAD	4096,3000,-100
+	ROAD	4096,-3200,250
+	ROAD	3840,4200,0
+	ROAD	3840,-2400,-160
+	ROAD	3840,0,480
+	ROAD	3584,6100,200
+	ROAD	4096,-3600,0
+	ROAD	3840,2800,300
+	ROAD	3584,-6200,0
+	ROAD	3840,3600,-120
+	ROAD	3840,0,500
+	ROAD	4096,-2600,200
+	ROAD	3840,4400,0
+	ROAD	10240,0,0
+	STAGE_END	STAGE_14
+track_14:
+; London: round one corner after another, and over the river
+	ROAD	5120,0,0
+	ROAD	3584,4400,0
+	ROAD	2560,0,0
+	ROAD	3584,-5000,0
+	ROAD	3840,0,150
+	ROAD	3584,6000,0
+	ROAD	2560,-2400,0
+	ROAD	6656,0,0
+BRIDGE_15_AT	equ	ROAD_LENGTH-128
+	ROAD	6272,-700,0
+BRIDGE_15_LENGTH	equ	ROAD_LENGTH-BRIDGE_15_AT-256
+	ROAD	3072,4600,0
+	ROAD	2560,0,0
+	ROAD	3584,-6200,0
+	ROAD	3072,3400,0
+	ROAD	3840,0,250
+	ROAD	3584,4800,0
+	ROAD	3584,-3600,0
+	ROAD	10240,0,0
+	STAGE_END	STAGE_15
+track_15:
+; autumn: over gentle hills on country roads
+	ROAD	5120,0,0
+	ROAD	6400,2000,150
+	ROAD	5120,-2600,300
+	ROAD	5120,0,-120
+	ROAD	4608,3600,350
+	ROAD	4096,-4600,0
+	ROAD	5120,1500,400
+	ROAD	3840,0,-150
+	ROAD	3584,-6000,300
+	ROAD	4096,3200,0
+	ROAD	5120,-2000,350
+	ROAD	5120,0,-80
+	ROAD	3840,3800,250
+	ROAD	10240,0,0
+	STAGE_END	STAGE_16
 ; beyond the finish
 track_tail:
 	ROAD	16384,0,0
 	dc.w	0
 track_starts:
-	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_tail
+	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_10,track_11,track_12,track_13,track_14,track_15,track_tail
 
-; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 40, 47, 37, 47, 47 and 14, and Wales 44
+; for each stage its length, and the time it adds, in seconds. Without a mistake they take, in this order, about 39, 40, 53, 37, 47, 47, 14, 50, 42, 48, 36, 39, 36, 39, 39 and 42
 STAGE_TIME	macro
 	dc.l	\1
 	dc.w	(\2)*50
@@ -377,3 +489,9 @@ stage_table:
 	STAGE_TIME	STAGE_8,49
 	STAGE_TIME	STAGE_9,46
 	STAGE_TIME	STAGE_10,50
+	STAGE_TIME	STAGE_11,41
+	STAGE_TIME	STAGE_12,43
+	STAGE_TIME	STAGE_13,41
+	STAGE_TIME	STAGE_14,43
+	STAGE_TIME	STAGE_15,43
+	STAGE_TIME	STAGE_16,46

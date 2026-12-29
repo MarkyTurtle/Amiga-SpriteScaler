@@ -19,7 +19,7 @@ crash_start:	move.w	#3,crash
 	rts
 speed:		dc.w	0
 bend:		dc.w	0
-stage:		dc.w	5
+stage:		dc.w	4
 phase:		dc.w	2
 PHASE_FINISHED	equ	4
 camera_x:	dc.w	0

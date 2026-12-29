@@ -185,7 +185,52 @@ def horn(w, h, haze):
     for i in range(h - 9, h): out[i][0] = rgb(0x254) * 0.75 + haze * 0.25
     return img, out
 
-BACKDROPS = {'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
+def pyramids(w, h, haze):
+    """Egypt: great pyramids among dunes."""
+    rng = np.random.default_rng(1922); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; far = 8 + 3.5 * wave(rng, w, [(2, 0.6), (5, 0.5)]); img[up < far] = 1
+    for c, top in ((118, 29), (160, 38), (214, 24), (402, 33), (440, 20)):
+        d = (x - c + w / 2) % w - w / 2; solid = (np.abs(d) < (top - up) * 1.25) & (up < top); img[solid] = np.where(d < 0.18 * (top - up), 3, 1)[solid]; img[solid & (y % 4 == 0) & (d < 0.18 * (top - up))] = 2
+    near = 4.5 + 3 * wave(rng, w, [(3, 0.7), (7, 0.4)]); lit = np.roll(near, -5) > near; img[(up < near)] = np.where(lit, 3, 2)[None].repeat(h, 0)[up < near]
+    return img, shades(h, haze, (0xa73, 0xc95, 0xeb7), (0x853, 0xb85, 0xfd9), 0, 0.45)
+
+def fjord(w, h, haze):
+    """Norway at night: curtains of green light over snowy mountains, and water."""
+    rng = np.random.default_rng(1905); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 6
+    for base, high, k, s in ((25, 21, 2, 0.4), (19, 17, 3, 2.6)):         # each hangs in folds: bright below, and thinner and thinner upwards
+        foot = base + 5 * np.sin(x * 2 * np.pi * k / w + s) + 2.2 * np.sin(x * 2 * np.pi * (k + 4) / w); on = np.sin(x * 2 * np.pi * (k - 1) / w + s) > -0.5; t = (up - foot) / high; fold = 0.75 + 0.25 * np.sin(x * 2 * np.pi * 16 / w + 3 * np.sin(x * 2 * np.pi * 2 / w))
+        thin = np.where(t < 0.3, True, np.where(t < 0.55, (x + y) % 2 == 0, np.where(t < 0.8, (x % 2 == 0) & (y % 2 == 0), (x % 4 == y % 4) & (x % 2 == 0)))); m = on & (t > 0) & (t < fold) & thin; img[m] = np.where(t < 0.12, 3, 2)[m]
+    for i in range(46): img[int(rng.integers(0, 20)), int(rng.integers(0, w))] = 3
+    height = line + 3 + 15 * jagged(rng, w, 8, 0.07); solid = (up < height) & (up > line); img[solid] = 1; img[solid & (height - up < 1.2 + 2.4 * (np.sin(x * 0.9) > 0.2)) & (up > 12)] = 3; img[up <= line] = 1; img[(up < line - 0.5) & (np.sin(x * 2 * np.pi * 31 / w + up * 2.1) > 0.82)] = 2
+    return img, [[rgb(c) for c in ((0x012, 0x176, 0x5e9) if i < h - 14 else (0x012, 0x154, 0x9cc))] for i in range(h)]
+
+def canopy(w, h, haze):
+    """The jungle: one wooded ridge behind another in the mist, and a fall of water."""
+    rng = np.random.default_rng(1911); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; tufts = lambda n: 1.8 * np.abs(np.sin(np.arange(w) * 2 * np.pi * n / w))
+    far = 27 + 9 * wave(rng, w, [(2, 0.6), (3, 0.4), (7, 0.2)]) + tufts(40); near = 13 + 6 * wave(rng, w, [(3, 0.6), (5, 0.5)]) + tufts(28); img[up < far] = 2; img[(up < far) & (np.sin(x * 0.7 + 2 * np.sin(up * 0.6)) + np.sin(up * 1.1) > 1.25)] = 1
+    for c in (140, 392): img[(np.abs(x - c - np.sin(up * 0.5)) < 2.6) & (up < far - 3)] = 3
+    for v in (17, 24): img[(np.abs(up - v - 1.2 * np.sin(x * 0.05 + v)) < 0.9) & (np.sin(x * 2 * np.pi * 3 / w + v) > 0.4)] = 3
+    img[up < near] = 1; return img, shades(h, haze, (0x142, 0x375, 0xcec), (0x142, 0x375, 0xcec), 0, 0.5)
+
+def thames(w, h, haze):
+    """London at dusk: a dome, spires, a clock tower and a great wheel."""
+    rng = np.random.default_rng(1666); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; at = 0
+    while at < w: wide = int(min(rng.integers(8, 20), w - at)); top = rng.uniform(7, 15); img[(x >= at) & (x < at + wide) & (up < top)] = 2; at += wide
+    for c in (110,): img[(np.hypot(x - c, up - 17) < 9) & (up > 16) | (np.abs(x - c) < 11) & (up < 17) | (np.abs(x - c) < 1.5) & (up < 32) | (np.abs(x - c) < 3) & (up < 28)] = 1
+    for c in (232,): img[(np.abs(x - c) < 4) & (up < 34) | (np.abs(x - c) < (42 - up) * 0.5) & (up >= 34) & (up < 42)] = 1; img[np.hypot(x - c, up - 30) < 2.6] = 3
+    for c in (330, 352): img[(np.abs(x - c) < 5) & (up < 24) | (np.abs(x - c) < (32 - up) * 0.6) & (up >= 24)] = 1
+    img[(x > 330) & (x < 352) & (np.abs(up - 20) < 1.2)] = 1; r = np.hypot(x - 442, up - 20); img[(np.abs(r - 15) < 0.9) | (r < 15) & (np.abs(np.sin(4 * np.arctan2(up - 20, x - 442))) < 0.09)] = 1
+    at = 0
+    while at < w: wide = int(min(rng.integers(10, 26), w - at)); top = rng.uniform(4, 9); m = (x >= at) & (x < at + wide) & (up < top); img[m] = 1; img[m & ((x - at) % 4 == 2) & (y % 4 == 1) & (np.sin(x * 12.9 + y * 78.2) * 43758.5 % 1 > 0.45)] = 3; at += wide
+    return img, [[rgb(0x223), rgb(0x446) * (1 - i / h * 0.4) + rgb(0x857) * i / h * 0.4, rgb(0xfd7)] for i in range(h)]
+
+def foliage(w, h, haze):
+    """New England in October: low hills in every colour that leaves can have."""
+    rng = np.random.default_rng(1620); img = clouds(rng, np.zeros((h, w), int), 15, 4); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; tufts = lambda n: 1.5 * np.abs(np.sin(np.arange(w) * 2 * np.pi * n / w))
+    far = 19 + 7 * wave(rng, w, [(2, 0.6), (3, 0.5)]) + tufts(38); near = 10 + 4.5 * wave(rng, w, [(3, 0.6), (5, 0.5)]) + tufts(26); patch = np.sin(x * 0.31 + 2.2 * np.sin(up * 0.35 + x * 0.05)) + 0.7 * np.sin(x * 0.83 + up * 0.9)
+    m = up < far; img[m] = np.where(patch > 0.5, 3, np.where(patch < -0.7, 1, 2))[m]; m = up < near; img[m] = np.where(patch > 0.9, 3, np.where(patch < 0.1, 1, 2))[m]
+    return img, shades(h, haze, (0xace, 0xcdf, 0xfff), (0x743, 0xb53, 0xe94), 19, 0.6)
+
+BACKDROPS = {'pyramids': pyramids, 'fjord': fjord, 'canopy': canopy, 'thames': thames, 'foliage': foliage, 'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
 
 if __name__ == '__main__':
     from PIL import Image

@@ -26,7 +26,7 @@
 ;	SPLIT_BEND / 65536 * (z + 4 * p + 2 * p * p / z)
 ; to the other side, where p is how far he has gone since. There are no lane lines from the fork to SPLIT_LANES beyond it, as only one of the roads could have them.
 
-FORKS		equ	4				; stages that have one
+FORKS		equ	ROUTE_ROWS-1			; stages that have one
 FORK_SEEN	equ	4200				; it can be seen from this far away,
 FORK_GONE	equ	2000				; and the other road until this far beyond
 FORK_TURN	equ	1536				; how far it takes for the view to turn
@@ -72,31 +72,17 @@ fork_reset:
 	move.w	#ROAD_LEFT,road_floor+fl_left
 	rts
 
-; which stage comes next? in: d0.w = 0: the first in this fork's part of place_order that has not been visited, 1: the second. out: next_place. Changes d0-d2/a0
+; which place comes next? in: d0.w = 0: the way on the left, 1: on the right. out: next_place. After the last row both lead to the finish, and from there to PLACES: see track_starts. Changes d0-d1/a0
 choose_place:
-	move.w	stage,d1
-	addq.w	#1,d1
-	cmp.w	#5,d1				; the beach, the finish, and what is beyond that are always the same
-	bge.s	.always
-	move.w	stage,d1
-	mulu	#CHOICES*2,d1
-	lea	place_order(pc),a0
-	add.w	d1,a0
-	move.w	visited,d2
-.next:
-	move.w	(a0)+,d1
-	btst	d1,d2
-	bne.s	.next
-	subq.w	#1,d0
-	bpl.s	.next
-	bra.s	.chosen
-.always:
-	cmp.w	#STAGES,d1			; beyond the finish: see track_starts
-	bne.s	.chosen
-	moveq	#PLACES,d1
-.chosen:
-	move.w	d1,next_place
+	move.w	place,d1
+	add.w	d1,d1
+	add.w	d0,d1
+	moveq	#0,d0
+	move.b	ways_on(pc,d1.w),d0
+	move.w	d0,next_place
 	rts
+ways_on:
+	WAYS_ON
 
 ; how far away is the fork, and which way does the player go? Called when travelled is up to date. Changes d0-d3/a0-a1
 fork_update:
@@ -131,12 +117,17 @@ fork_update:
 	moveq	#1,d0
 	bra.s	.straight_on
 .branch:
+	tst.w	fork_side			; (the road that goes straight on is the left one, if the other goes to the right)
+	smi	d0
+	and.w	#1,d0
 	move.w	camera_x,d1
 	muls	fork_side,d1
 	cmp.w	#FORK_TAKE,d1
 	ble.s	.straight_on
+	eor.w	#1,d0
+	move.w	d0,-(sp)
 	bsr	take_fork
-	moveq	#1,d0
+	move.w	(sp)+,d0
 .straight_on:
 	bsr	choose_place
 .choice_done:
@@ -1092,38 +1083,34 @@ second_road_colour:
 name_places:
 	moveq	#0,d0
 	bsr	choose_place
-	move.w	next_place,-(sp)
+	mulu	#6,d0
+	lea	place_names(pc),a0
+	add.w	d0,a0
+	move.l	a0,name_left
 	moveq	#1,d0
 	bsr	choose_place
-	move.w	next_place,d0
-	move.w	(sp)+,d1
-	tst.w	fork_side
-	bpl.s	.right
-	exg	d0,d1
-.right:
-	subq.w	#1,d1
-	lsl.w	#3,d1
-	lea	names_left(pc,d1.w),a0
-	move.l	a0,name_left
-	subq.w	#1,d0
-	lsl.w	#3,d0
-	lea	names_right(pc,d0.w),a0
-	move.l	a0,name_right
+	mulu	#6,d0
+	lea	place_names(pc),a0
+	add.w	d0,a0
+	lea	name_text(pc),a1		; this one ends at the right
+	move.l	a1,name_right
+	moveq	#6-1,d0
+.shorter:
+	cmp.b	#' ',(a0,d0.w)
+	bne.s	.long
+	move.b	#' ',(a1)+
+	dbra	d0,.shorter
+.long:
+	move.b	(a0)+,(a1)+
+	dbra	d0,.long
 	rts
-names_left:
-	dc.b	'DESERT',0,0,'SNOW  ',0,0,'NIGHT ',0,0,'CITY  ',0,0,'BEACH ',0,0,'FINISH',0,0,'WALES ',0,0,'JAPAN ',0,0,'ALPS  ',0,0
-names_right:
-	dc.b	'DESERT',0,0,'  SNOW',0,0,' NIGHT',0,0,'  CITY',0,0,' BEACH',0,0,'FINISH',0,0,' WALES',0,0,' JAPAN',0,0,'  ALPS',0,0
+place_names:
+	PLACE_NAMES
+name_text:	dc.b	'      '
 	even
-name_left:	dc.l	names_left
-name_right:	dc.l	names_right
+name_left:	dc.l	place_names
+name_right:	dc.l	name_text
 
-CHOICES		equ	3
-place_order:						; for each fork: two places, and what there is instead if the race has been to one of them
-	dc.w	8,7,1				; Japan or Wales
-	dc.w	9,1,2				; the Alps or the desert
-	dc.w	3,2,4				; twilight or snow
-	dc.w	4,7,8				; the city, or the one that was not chosen at the first
 fork_kinds:	dc.w	SPLIT,SPLIT,SPLIT,SPLIT		; in each stage: SPLIT, or 1 or -1 for a branch to the right or left
 split_shown:	dc.w	0				; not 0: fork_on, and it is a split
 split_side:	dc.w	0				; the half taken: 1 = right. 0 before that, and when its bend is over
@@ -1141,7 +1128,6 @@ fork_turned:	dc.w	0				; pixels that the view has turned to the right since the 
 turned_before:	dc.w	0				; and at those before
 fork_cut:	dc.l	0				; how far the bike has been moved, in 1/256
 fork_ending:	dc.w	0				; for so many updates more the colours have to be put back
-visited:	dc.w	1				; a bit for each place
 next_place:	dc.w	1
 road_x:		dc.w	0				; camera_x, but for near a fork
 fork_passed:	dc.b	0				; or where there is none, the place where it would be

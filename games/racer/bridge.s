@@ -40,6 +40,14 @@ bridges:
 	dc.l	STAGE_9-BRIDGE_9_AT
 	dc.w	BRIDGE_9_LENGTH
 	dc.l	tower_white,cable_short
+	dc.w	11					; over a fjord
+	dc.l	STAGE_12-BRIDGE_12_AT
+	dc.w	BRIDGE_12_LENGTH
+	dc.l	tower_red,cable_short
+	dc.w	14					; and in London
+	dc.l	STAGE_15-BRIDGE_15_AT
+	dc.w	BRIDGE_15_LENGTH
+	dc.l	tower_stone,cable_short
 	dc.w	-1
 
 ; how far is it? Called when travelled is up to date, after tunnel_update. in: d4.w = distance this time. Changes d0-d3/a0

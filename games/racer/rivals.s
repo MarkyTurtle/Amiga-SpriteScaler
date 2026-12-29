@@ -21,7 +21,7 @@ BEND_LINE	equ	900				; from this sharp on,
 SHARP		equ	4800
 SHARP_SPEED	equ	27
 BEND_DEEP	equ	2400				; and right over from this
-STAGE_GAIN	equ	160				; how much faster they are in each stage, in 1/256,
+STAGE_GAIN	equ	200				; how much faster they are in each stage, in 1/256,
 TOP_RIVAL	equ	42				; but no faster than this. The player's MAX_SPEED is 44
 RIVAL_GAINS	equ	64				; how fast they speed up and slow down, in 1/256 per fiftieth
 LAUNCH_GAINS	equ	112				; but off the start line, up to LAUNCHED,
@@ -548,7 +548,7 @@ rivals_start:
 	GRID
 rivals:
 	GRID
-rival_numbers:	dc.w	4,5,6,6,7,8,4			; how many in each stage
+rival_numbers:	dc.w	4,5,6,7,8,4			; how many in each stage
 bend_lean:	dc.w	0
 bend_slows:	dc.w	0				; what the bend here takes off their speed,
 bend_most:	dc.w	0				; and the most that it allows
