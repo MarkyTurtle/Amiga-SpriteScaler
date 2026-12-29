@@ -114,6 +114,7 @@ try:
             if os.environ.get('ALONE'):                                 # no rivals: how long does each stage take?
                 for n in range(7): mem.w16(label['rival_numbers'] + 2 * n, 0)
                 if phase == 2 and get('stage') != last: print('stage', get('stage') + 1, 'reached after %.1f s, %d s left' % (mem.r32(label['race_time']) / 50, get('time_left') // 50)); last = get('stage')
+            if branch and side and get('crash'): mem.w32(label['across'], side * 256 & 0xffffffff); mem.w16(label['camera_x'], side & 0xffff)          # a rival has run into him at the fork: he still goes where he wanted to
             mem.w16(label['fork_kinds'] + 2, 0xffff)                    # the second fork is a branch, to try both kinds
             if phase == 2 and frames % 100 == 0 and 'score' in label:       # what the panel says
                 points, texts = mem.r32(label['score']), label['top_shown']; read = lambda f: bytes(mem.r_block(texts + 6 * f, 6)).decode()

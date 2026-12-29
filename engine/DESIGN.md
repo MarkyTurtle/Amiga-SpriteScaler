@@ -175,7 +175,7 @@ The smoke from the back tyre in a sharp bend (`games/racer/smoke.s`) is two over
 
 ### The racer's panels (`games/racer/panel.s`)
 
-A game can have a panel of its own in place of `hud.s` (`OWN_HUD`). The racer uses each of the six sprites four times on the way down: score and split at the top, three sprites each, in the letters of the title; the time and small letters under that; the bike, or before a race the logo;
+A game can have a panel of its own in place of `hud.s` (`OWN_HUD`). The racer uses each of the six sprites five times on the way down: two rows with score and split at the top, three sprites each, in the letters of the title; the time and small letters under that; the bike, or before a race the logo;
 and from line 234 the speed and the stage. The bike stands 14 lines higher than the screen would allow, to leave room.
 
 Everything there has four colours, and the copper changes them from line to line. At the top there is room for that in the list. Further down the list is the road's, with a fixed number of moves on

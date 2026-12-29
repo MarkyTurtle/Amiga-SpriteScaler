@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 BIG = 8                                         # everything is drawn this much larger first
-TOP, TIMER_LINES, SPEED_LINES, SMALL_LINES, LOGO_LINES, LOGO_WIDE = 4, 19, 12, 7, (15, 31), 96
+TOP, TIMER_LINES, SPEED_LINES, SMALL_LINES, LOGO_LINES, LOGO_WIDE = 2, 18, 12, 7, (15, 31), 96
 BANDS = {0: '$036', 14: '$047', 28: '$158'}     # the top of the sky: the screen line where each starts
 
 # --- shapes
@@ -102,7 +102,7 @@ def fade(*stops):
         for n in range(a, b): out.append(''.join('%x' % round(int(p, 16) + (int(q, 16) - int(p, 16)) * (n - a) / (b - a)) for p, q in zip(x, y)))
     return ['$' + c for c in out + [stops[-1][1]]]
 
-GOLD = fade((0, 'fff'), (4, 'ff6'), (9, 'f90'), (10, 'a40'), (18, 'fd4')); LATE = fade((0, 'fff'), (4, 'f88'), (9, 'f11'), (10, '900'), (18, 'f55'))
+GOLD = fade((0, 'fff'), (4, 'ff6'), (9, 'f90'), (10, 'a40'), (17, 'fd4')); LATE = fade((0, 'fff'), (4, 'f88'), (9, 'f11'), (10, '900'), (17, 'f55'))
 LOGO = fade((0, 'fff'), (3, 'ff8'), (7, 'fb0'), (8, 'b50'), (14, 'fe4')), fade((0, 'fff'), (4, 'f99'), (9, 'f33'), (16, 'e00'), (17, '700'), (30, 'f44'))
 
 def logo_lines(first, words, rows):
@@ -124,14 +124,15 @@ CHROME = fade((0, 'fff'), (5, '6cf')); AMBER = fade((0, 'ffc'), (5, 'f80'))
 DASH_MOVES = [(25, '$fe6'), (17, '$4f6'), (25, '$fc4'), (17, '$1c3'), (21, '$e70'), (25, '$fa2'), (23, '$c11'), (25, AMBER[0]), (21, '$cde')] + [m for i in range(6) for m in ((17, CHROME[i]), (25, AMBER[i]))] + [(17, '$fff')]
 
 def top_copper():
-    """For panel_top.i: the sky's bands, and for colours: those of the row of text, the timer's on each line, and the text beside it by row. The labels say where the timer's are."""
-    out = []; sides = {9: '$fff', 12: '$bdf', 18: '$9f9', 21: '$5d6'}; row = fade((0, 'fff'), (2, 'ffc'), (7, 'fb0'))
-    for line in range(0, TOP + 9 + TIMER_LINES):
+    """For panel_top.i: the sky's bands, and for colours: those of the two rows of text, the timer's on each line, and those of the small letters beside it. The labels say where the timer's are."""
+    out = []; sides = {18: '$9f9', 21: '$5d6'}; row = fade((0, 'fff'), (2, 'ffc'), (7, 'fb0')); word = fade((0, 'fff'), (3, '8df'))
+    for line in range(0, TOP + 18 + TIMER_LINES):
         n = line - TOP; moves = []
         if line in BANDS: moves += [('ch_band%d' % list(BANDS).index(line), 'COLOR00', BANDS[line])]
-        if 0 <= n < 8: moves += [(None, 'COLOR00+%d' % r, row[n]) for r in (34, 42, 50)]          # the row of text
-        if n >= 9: moves += [('ch_timer%d' % (n - 9), 'COLOR00+42', GOLD[n - 9])]
-        if n in sides: moves += [(None, 'COLOR00+34', sides[n]), (None, 'COLOR00+50', sides[n])]
+        if 0 <= n < 8 and n % 2 == 0: moves += [(None, 'COLOR00+%d' % r, word[n // 2]) for r in (34, 42, 50)]          # the words
+        if 9 <= n < 17: moves += [(None, 'COLOR00+%d' % r, row[n - 9]) for r in (34, 42, 50)]          # and what they are for
+        if n >= 18: moves += [('ch_timer%d' % (n - 18), 'COLOR00+42', GOLD[n - 18])]
+        if n in sides: moves += [(None, 'COLOR00+34', sides[n])]
         if moves: out.append('\tdc.w\t((%d+$2c)<<8)|1,$fffe' % line)
         for name, register, colour in moves: out.append((name + ':' if name else '') + '\tdc.w\t%s,%s' % (register, colour))
     return out

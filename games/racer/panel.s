@@ -1,10 +1,11 @@
 ; panel.s - what the player reads, in hardware sprites: score, time and speed in a race, the name of the game and the best scores before one
 ;
 ; The game has a panel of its own, so engine.s includes this in place of hud.s (OWN_HUD). There are six sprites, and the bike needs them all. But a sprite can be used
-; again further down, so each has four lives:
+; again further down, so each has five lives:
 ;
-;	lines 4-11	score		split		in the letters of the table of scores: three sprites each
-;	lines 13-31		time			in the middle a pair for the large digits, and small letters in the pairs beside it
+;	lines 2-9	SCORE		SPLIT		in the letters of the table of scores: three sprites each,
+;	lines 11-18	score		split		and the same again
+;	lines 20-37		time			in the middle a pair for the large digits, and small letters in the pair on the left
 ;	lines 37-231	the bike, with rain or snow above it; or before a race the logo, and what is under it
 ;	lines 234-255	speed	km/h	stage
 ;
@@ -19,11 +20,11 @@
 ; Only what has changed is drawn, and one thing at each update.
 ; The pictures and colours are made by make_panel.py.
 
-HUD_TOP_END	equ	6+27
+HUD_TOP_END	equ	2+9+9+18				; at the most 38: the copper needs the next two lines, and then the road begins
 MIDDLE_PANEL	equ	title_sprites		; what player.s shows if there is no player
 MIDDLE_SIZE	equ	TITLE_SIZE
-top_y		equ	4+$2c
-second_y	equ	top_y+8+1
+top_y		equ	2+$2c
+second_y	equ	top_y+2*(8+1)
 DASH_LINE	equ	PANEL_LINE+2		; where the lower one starts
 dash_y		equ	DASH_LINE+$2c
 DASH_ENTRY	equ	(PANEL_LINE-FLOOR_FIRST)*FLOOR_COPPER	; the first line without colour 9, from the start of the floor's lines
@@ -35,7 +36,8 @@ HURRY		equ	10*50				; from here on the time flashes
 
 ; one sprite at the top, and the same sprite at the bottom
 	rsreset
-sp_top		rs.l	1+8			; a row of text,
+sp_top		rs.l	1+8			; two rows of text,
+sp_below	rs.l	1+8
 sp_second	rs.l	1+TIMER_LINES		; and the time, or small letters
 sp_end		rs.l	1
 SPRITE_SIZE	rs.b	0
@@ -80,6 +82,11 @@ init_hud:
 	move.l	a2,a3
 	move.w	-2*HUD_SPRITES(a1),d0
 	move.w	#top_y,d1
+	moveq	#8,d2
+	bsr	sprite_control
+	lea	sp_below(a3),a2
+	move.w	-2*HUD_SPRITES(a1),d0
+	move.w	#top_y+8+1,d1
 	moveq	#8,d2
 	bsr	sprite_control
 	lea	sp_second(a3),a2
@@ -191,17 +198,14 @@ draw_cell:
 
 ; six small letters. in: a0 = text, a1 and d4 as for draw_cell. Changes d0-d3/d5-d7/a0-a4
 draw_text:
-	lea	text_shown+3*8(pc),a4		; none of them is to be left out
+	lea	text_shown+8(pc),a4		; none of them is to be left out
 	move.l	#'    ',(a4)
 	move.w	#'  ',4(a4)
 	bra	print_text
-; in: a0 = text, d0.w = which field: 0 and 1 on the left, 2 on the right. Only what differs is drawn. Changes d0-d7/a0-a4
-print_field:
+; the small letters at the top, under the score. in: a0 = text. Only what differs is drawn. Changes d0-d7/a0-a4
+print_small:
 	lea	text_shown(pc),a4
-	lsl.w	#3,d0
-	add.w	d0,a4
-	lsr.w	#1,d0
-	move.l	field_places(pc,d0.w),a1
+	lea	hud_sprites+sp_second+4,a1
 	move.w	#SPRITE_SIZE,d4
 print_text:
 	moveq	#0,d7				; d7 = pixels from the left
@@ -243,13 +247,16 @@ print_text:
 	cmp.w	#30,d7
 	bne	.letter
 	rts
-field_places:
-	dc.l	hud_sprites+sp_second+4,hud_sprites+sp_second+4+9*4,hud_sprites+4*SPRITE_SIZE+sp_second+4
 
-; the row at the top. in: a0 = six letters, d0.w = 0: on the left, 1: on the right. Only what differs is drawn. Changes d0-d5/a0-a3
+; the rows at the top. in: a0 = six letters, d0.w = 0: on the left, 1: on the right. print_word: the upper one. Only what differs is drawn. Changes d0-d5/a0-a3
+print_word:
+	lea	words_shown(pc),a1
+	lea	hud_sprites+sp_top+4,a2
+	bra	print_row
 print_top:
 	lea	top_shown(pc),a1
-	lea	hud_sprites+4,a2
+	lea	hud_sprites+sp_below+4,a2
+print_row:
 	tst.w	d0
 	beq	.left
 	addq.l	#6,a1
@@ -307,7 +314,7 @@ show_time:
 	lea	text_left(pc),a0
 .no_fork:
 	moveq	#0,d0
-	bsr	print_field
+	bsr	print_word
 	moveq	#11*16+11-256,d2		; two empty ones
 	tst.b	playing
 	beq	.known
@@ -397,8 +404,8 @@ show_split:
 	beq	.word
 	lea	text_right(pc),a0
 .word:
-	moveq	#2,d0
-	bsr	print_field
+	moveq	#1,d0
+	bsr	print_word
 	tst.b	playing
 	bne	.race
 	move.l	scores+se_score,d2
@@ -468,8 +475,7 @@ show_places:
 	moveq	#2,d1
 	bsr	put_number
 	lea	text_fps(pc),a0
-	moveq	#1,d0
-	bra	print_field
+	bra	print_small
 .not_now:
 	rts
 
@@ -1179,8 +1185,9 @@ speed_shown:	dc.w	-1
 stage_shown:	dc.w	-1
 time_shown:	dc.b	-1				; two digits
 panel_turn:	dc.b	0
-text_shown:	dcb.b	4*8,' '			; the letters in each field
-top_shown:	dcb.b	2*6,' '			; and in the row at the top
+text_shown:	dcb.b	2*8,' '			; what the small letters say, and room for what never changes
+top_shown:	dcb.b	2*6,' '			; and in the rows at the top
+words_shown:	dcb.b	2*6,' '
 title_shown:	ds.b	TITLE_ROWS*12
 	even
 letter_now:	ds.w	2*SMALL_LINES			; low bytes stay 0
