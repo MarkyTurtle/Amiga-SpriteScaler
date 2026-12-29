@@ -4,8 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Racer: memory on a plain A500**. 608 bytes are left, so nothing of any size can be added before some is freed. Some ways: a smaller `SET_SIZE` (83K; it has given 1.5K already). The city,
-   the Alps and Egypt fill it, and so do the places with weather, which keep 13K of it for that: their scenery would have to be drawn a little smaller. Smaller hill tables. And the FPS figure can go when the testing is over
+1. [ ] **Racer: music**. 20.5K of memory are free for it on a plain A500, and 48K on one with other memory too
 2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer missed about 640 updates in a race of 12,000 when that was last measured, most of
    them in the last stages, with seven or eight rivals. Since then it has lost its gateways on an A500 and gained bridges: measure again
 3. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places and the finish, by playing them
@@ -16,12 +15,12 @@ Kept up to date as the project goes on.
 - [x] More scenery in each stage where there is memory for it, and if the machine is fast too a large landmark, and gateways
 - [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 147K of the disk is free, and they load three to five times sooner
+- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 124K of the disk is free, and they load three to five times sooner
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
       smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
 - [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
 - [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
-- [ ] A sixth row: six more places, about 240K packed as they are now, and 147K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
+- [ ] A sixth row: six more places, about 240K packed as they are now, and 124K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
@@ -47,6 +46,8 @@ Kept up to date as the project goes on.
 
 ## Engine
 
+- [x] More memory: frames of the player without the empty lines above them (12K), and the far rows of the road half as wide (8K)
+- [ ] More still, if it is needed: a smaller `SET_SIZE` (the scenery of the fullest places a little smaller), or fewer of the five largest sizes of the rivals (30K)
 - [x] Smooth hills: over ninety shapes, a line apart at the horizon, that start and end slowly
 - [x] The processor (from Kickstart), the chips and the memory, on the title
 - [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. That freed 4K on a 512K A500, which is in use again
@@ -55,7 +56,7 @@ Kept up to date as the project goes on.
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper
 - [x] Own boot block and loader: the whole machine is the game's, and the racer fits a 512K A500
 - [x] Loading in the background while a game runs
-- [ ] A loading picture: the screen is black for about 8 seconds
+- [x] A loading picture, with colours that move and a bar (`loading.s`, `make_loading.py`). The screen is black for 3 to 4 seconds before it, in place of 11
 - [x] Everything on the disk is packed (LZ4: quick to unpack, and it can stop and go on)
 - [x] Other memory, where there is some, for code, tables and variables
 - [x] HUD in hardware sprites: score at the top, titles in the middle
@@ -75,7 +76,7 @@ Kept up to date as the project goes on.
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
 - [x] A ProTracker module player, on two channels
-- [ ] Music for the racer: `games/racer/assets/music.mod` is empty
+- [ ] Music for the racer: `games/racer/assets/music.mod` is empty. There are 20K for it on a 512K A500
 - [x] The racer: engines, tyres, crashes, bumps, grass, checkpoints
 - [ ] Music and sounds for the shooter
 - [ ] Different music for each stage or for the title: needs memory

@@ -57,7 +57,14 @@ for game in ${*:-$(ls games)}; do
     vasmm68k_mot -quiet -Fhunkexe -kick1hunks $defines -nosym -I"$out" -I"games/$game" -Iengine/src -L "$out/main.lst" -o "$out/$game.hunks" "games/$game/main.s"
     python3 $TOOLS/link.py "$out/$game.hunks" 0x400 build/unpack_boot.bin "$out/$game.bin" > "$out/memory.txt"
     sed '$d' "$out/memory.txt"
-    python3 $TOOLS/build_disk.py build/boot.bin "$out/$game.bin" $(tail -1 "$out/memory.txt") "$out/$TITLE.adf" $sets
+    read at low <<END
+$(tail -1 "$out/memory.txt")
+END
+    if [ -f "games/$game/assets/loading.png" ]; then        # a picture while it loads
+        python3 $TOOLS/make_loading_file.py "$out" "games/$game/assets/loading.png" "$out/$game.bin" $at $low
+        vasmm68k_mot -quiet -Fbin -I"$out" -Iengine/src -o "$out/loading.bin" engine/src/loading.s; sets="picture:$out/loading.bin $sets"
+    fi
+    python3 $TOOLS/build_disk.py build/boot.bin "$out/$game.bin" $at "$out/$TITLE.adf" $sets
     python3 engine/tests/test_boot.py "$out/$TITLE.adf" "$out/$game.hunks"
     if [ -f "games/$game/play_race.py" ]; then
         riders=                 # five ways through the tree, which between them go everywhere. All at once

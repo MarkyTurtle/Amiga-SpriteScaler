@@ -79,7 +79,19 @@ FOUR_COLOURS	macro
 
 ; --- for a road that divides
 
-; one row of road. a0 = floor_seen, a1 = rows, a3 = columns, a4 = camera z, a5 and a6 = grass, d3 = bend,
+; keep the bitmap column of a far row in \1 to where the road goes out of sight
+FAR_COLUMN	macro
+	cmp.w	#FAR_RIGHT,\1
+	ble.s	.not_right\@
+	move.w	#FAR_RIGHT,\1
+.not_right\@:
+	cmp.w	#FAR_LEFT,\1
+	bge.s	.not_left\@
+	move.w	#FAR_LEFT,\1
+.not_left\@:
+	endm
+
+; one far row of road. a0 = floor_seen, a1 = rows, a3 = columns, a4 = camera z, a5 and a6 = grass, d3 = bend,
 ; d5 = shift per row, d6 = shift. ROAD_START leaves the distance in d0 and the address in d4
 ROAD_START	macro
 	move.l	(a1)+,d4			; distance : address
@@ -102,6 +114,7 @@ ROAD_END	macro
 	add.l	d5,d6
 	swap	d1
 	sub.w	d0,d1				; bitmap column at the left of the screen
+	FAR_COLUMN	d1
 	add.w	d1,d1
 	add.w	d1,d1
 	move.l	(a3,d1.w),d1			; BPLCON1 : byte offset
@@ -330,6 +343,7 @@ floor_update:
 	add.l	d5,d6
 	swap	d1
 	sub.w	d0,d1				; bitmap column at the left of the screen
+	FAR_COLUMN	d1
 	add.w	d1,d1
 	add.w	d1,d1
 	move.l	(a3,d1.w),d1			; BPLCON1 : byte offset
@@ -338,7 +352,7 @@ floor_update:
 	add.w	a4,d2
 	tst.b	d2				; bit 7 is the band
 	bpl.s	.far_even
-	add.w	#FLOOR_ROW*2,d1
+	add.w	#FAR_ODD,d1
 	addq.l	#8,a6
 .far_even:
 	lea	FAR_COLOURS(a5),a5
@@ -530,7 +544,7 @@ floor_update:
 	move.w	vw_bend(a2),d3
 	move.l	fl_colours(a1),a2
 	move.l	fl_rows(a1),a1
-	move.w	#FLOOR_ROW*2,d2
+	move.w	#FAR_ODD,d2
 	sub.l	a5,a5				; in place of the grass: from a2 to the colours for this band
 	move.w	#8,a6
 	moveq	#FAR_ROWS-1,d7

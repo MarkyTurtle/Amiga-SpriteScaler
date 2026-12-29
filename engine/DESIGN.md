@@ -75,6 +75,7 @@ that did overwrite the program once.
 A floor is a bitmap 1,024 pixels wide with a row for each distance, already in perspective. It is drawn once, on the PC, and never
 changes. On each line the copper sets the modulo and `BPLCON1`, which between them choose a row and the part of it that is seen.
 Moving to the side is a different part of the same row; everything else is a different choice of rows or colours.
+The far rows of a road are stored half as wide, two side by side, as there is little road in them (`FAR_COLUMN`).
 
 Colours fade into the haze over the 36 furthest rows. Nearer than that they do not depend on the row, so the copper list only
 needs them rewritten where they have changed. The road's near rows are worked out four at a time: shift and bend are straight lines
@@ -167,7 +168,7 @@ has to be cleared or sorted. Another palette costs nothing either: the racer's b
 turns, and the flicker of the pilot's jets are all palettes. The parts that change have palette numbers of their own (`tag`
 in `render.py`).
 
-The racer has 25 frames: 9 from one lean to the other, and 16 for crashes. The shooter has 75: 7 of banking and 8 of running, from each of five
+The empty lines above a figure are not stored: `player_shape` says how many lines each frame has. The racer has 25 frames: 9 from one lean to the other, and 16 for crashes. The shooter has 75: 7 of banking and 8 of running, from each of five
 viewpoints. The pilot always heads for the vanishing point, so he is seen from his right at the left of the screen and
 from his left at the right. That takes 117,000 bytes, and no time.
 
@@ -241,10 +242,18 @@ first part goes there, which leaves its place in chip memory free (`spare_chip`)
 
 | | Memory in use | Free in 512K |
 |---|---|---|
-| Racer | 506K | 0.6K |
+| Racer | 486K | 20.5K |
 | Shooter | 432K | 75K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 80K more of chip memory. It uses 31K of that for scenery, or 68K on a fast machine.
+
+### The picture while it loads (`loading.s`)
+
+The boot block loads files one after another, and one of them can be called before the next is loaded. The first is a picture of 320 x 256 in 32 colours, 21K packed. It goes into the memory between where the game will be unpacked to and what it is unpacked
+from, so it can stay until the game is complete, and takes nothing from it. Five of the colours change from line to line, by the copper. An interrupt turns nine more round, which makes the road rush past and the sparks fly, and lights the bar: by the
+cylinder that the head is on, and then by time, while the game is unpacked. The 4489_byteloader does not mind the interrupt. All of it makes the start about two and a half seconds longer.
+
+![Loading](../docs/loading.png)
 
 ## Sound (`music.s`)
 

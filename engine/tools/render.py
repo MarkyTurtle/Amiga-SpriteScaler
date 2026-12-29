@@ -82,19 +82,21 @@ class Part:
     def turned(self, *turns): return Part(self.shape, self.paint, self.shine, self.tight, self.glow, tuple(turns) + self.turns, self.tag)
 
 # --- the picture
-def render(figure, w, h, centre, ground, scale=1.0, pitch=10, light=(-0.50, 0.78, -0.62), fill=(0.7, 0.25, -0.5), fine=4):
-    """RGB (h, w, 3), which pixels are solid, and their tags. (centre, ground): the pixel where the point 0,0,0 goes."""
+def render(figure, w, h, centre, ground, scale=1.0, pitch=10, light=(-0.50, 0.78, -0.62), fill=(0.7, 0.25, -0.5), fine=4, close=None):
+    """RGB (h, w, 3), which pixels are solid, and their tags. (centre, ground): the pixel where the point 0,0,0 goes. close: in perspective, from so far away; the less, the wider the angle."""
     W, H = w * fine, h * fine
     px, py = np.meshgrid((np.arange(W) + 0.5) / fine - centre, ground - (np.arange(H) + 0.5) / fine)
     a = np.radians(pitch); ahead = np.array([0, -np.sin(a), np.cos(a)]); up = np.array([0, np.cos(a), np.sin(a)])
     start = (px[..., None] * np.array([1.0, 0, 0]) + py[..., None] * up).reshape(-1, 3) / scale - 90 * ahead
+    if close: eye_at = -close * ahead; way = start + 90 * ahead - eye_at; way /= length(way)[:, None]; start = eye_at + way * max(0, close - 110)
+    else: way = np.tile(ahead, (len(start), 1))
     near = lambda p: np.min([f.distance(p) for f in figure], 0)
     t = np.zeros(len(start)); live = np.arange(len(start))
     for _ in range(80):
         if not len(live): break
-        d = near(start[live] + t[live, None] * ahead); t[live] += d * 0.85
+        d = near(start[live] + t[live, None] * way[live]); t[live] += d * 0.85
         live = live[(d > 0.03) & (t[live] < 190)]
-    hit = np.flatnonzero(t < 190); p = start[hit] + t[hit, None] * ahead
+    hit = np.flatnonzero(t < 190); p = start[hit] + t[hit, None] * way[hit]
     which = np.argmin([f.distance(p) for f in figure], 0)
     e = 0.12; n = np.stack([near(p + e * np.eye(3)[k]) - near(p - e * np.eye(3)[k]) for k in range(3)], -1); n /= np.maximum(length(n), 1e-9)[:, None]
     unit = lambda v: np.array(v, float) / np.linalg.norm(v)

@@ -35,12 +35,19 @@ JUMP_HIGH	equ	46
 ; Changes nothing
 ceremony_reset:
 	move.l	#player_gfx,player_frames
+	move.l	#player_shape,player_shapes
 	clr.w	ceremony_time
 	clr.w	start_time
 	clr.w	finish_time
 	clr.w	crowd_noise
 	clr.l	music_at
 	rts
+
+winner_shapes:						; his four frames are whole
+	rept	4
+	dc.l	REPTN*PLAYER_FRAME
+	dc.w	PLAYER_LINES,(PLAYER_LINES+1)*4
+	endr
 
 ; --- the start
 
@@ -549,6 +556,7 @@ place_ceremony:
 	move.w	d1,player_y
 	move.l	#set_area+WINNER_AT,player_colours
 	move.l	#set_area+WINNER_AT+32,player_frames
+	move.l	#winner_shapes,player_shapes
 
 	move.w	d7,d0				; the official
 	sub.w	#OFFICIAL_IN,d0

@@ -530,7 +530,7 @@ split_rows:
 	bne	.colours			; then it is a bend like any other
 	move.w	fork_row(pc),d7
 	subq.w	#FIRST_ROW+1,d7
-	bmi.s	.colours
+	bmi	.colours
 	bsr	split_place
 	tst.w	front_side
 	bpl.s	.first_is_left
@@ -556,10 +556,6 @@ split_rows:
 	move.w	(a1)+,d1
 	add.w	d4,d1
 	move.w	(a1)+,d2
-	tst.b	d1				; bit 7 is the band
-	bpl.s	.even
-	add.w	#FLOOR_ROW*2,d2
-.even:
 	move.l	(a2),d0
 	addq.l	#8,a2
 	tst.w	front_side
@@ -569,6 +565,18 @@ split_rows:
 	add.l	d6,d0
 	add.l	d5,d6
 	swap	d0
+	cmp.l	#floor_seen+FAR_ROWS*8,a0
+	bge.s	.near_row
+	FAR_COLUMN	d0
+	tst.b	d1				; bit 7 is the band
+	bpl.s	.even
+	add.w	#FAR_ODD,d2
+	bra.s	.even
+.near_row:
+	tst.b	d1
+	bpl.s	.even
+	add.w	#FLOOR_ROW*2,d2
+.even:
 	add.w	d0,d0
 	add.w	d0,d0
 	move.l	(a3,d0.w),d0			; BPLCON1 : byte offset

@@ -66,6 +66,7 @@ drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus
 | The kind of each fork | `fork_kinds` in `fork.s` |
 | Where the bridges are, and what their towers and cables look like | `bridges` in `bridge.s`, and `BRIDGE_6_AT` and so on in `track.s` |
 | The name and the logo | `LOGOS` in `make_panel.py`, and `LOGO_NOW` says which one is used. `word` draws the letters: two lines, each up to 96 pixels wide. It only knows the letters of these names. `python3 games/racer/make_panel.py /tmp out.png` shows them, with all the digits |
+| The picture while it loads | `make_loading.py`: `python3 games/racer/make_loading.py out.png` draws it again and shows it. It has the logo that `LOGO_NOW` says. Another game can have one too: `assets/loading.png` and `loading.json`, see `make_loading_file.py` |
 | Digits, letters and colours of the panels | `make_panel.py`. Where things are and how points are given: the top of `panel.s` |
 | Less scenery on slow machines | `thin` in `stages.s` |
 | The high scores at first, and how long a name may take | `scores` and `ENTRY_TIME` in `scores.s` |
@@ -86,6 +87,6 @@ notes or samples: open it in any tracker, write something on channels 1 and 2, s
 
 - Speed as you like, with `Fxx` up to `1F`. Tempo must be 125, the usual one: a tick is one fiftieth of a second.
 - Effects 0 to 6, 9, A, B, C, D, F, E1, E2, E9, EA, EB and EC. The build names what it leaves out.
-- It has to fit in chip memory with the pictures: the racer has room for about 100 bytes on an A500 with 512K, so some has to be freed first: see TODO.md.
+- It has to fit in chip memory with the pictures: the racer has room for about 20K of patterns and samples together on an A500 with 512K. The build says how much is left.
 
 The racer's other sounds are made by `games/racer/make_sounds.py`.

@@ -144,6 +144,12 @@ start_here:
 	bne	.start_known			; (for tests)
 	add.l	d6,a3
 .start_known:
+	move.w	#$2700,sr			; if there was a picture while loading (loading.s), that is over
+	lea	CUSTOM,a0
+	move.w	#$7fff,$09a(a0)
+	move.w	#$7fff,$09c(a0)
+	move.w	#$7fff,$096(a0)
+	clr.w	$180(a0)
 	move.l	pr_empty(pc),a0
 	move.l	pr_empty_size(pc),d0
 	lsr.l	#2,d0

@@ -21,6 +21,10 @@ HILL_MIN	equ	-224
 HILL_MAX	equ	608
 HILL_STEP	equ	4			; hill_numbers says which map is the right one for every so many
 FLOOR_ROW	equ	1024/8			; bytes in one plane's row of the floor bitmap
+FAR_ODD		equ	FLOOR_ROW/2		; from a far row for even bands to the one for odd: these are stored half as wide
+FAR_ASIDE	equ	66			; half the width of a far row's road, at the most
+FAR_LEFT	equ	512-FAR_ASIDE-320-32	; columns at the left of the screen beyond which none of it can be seen. Further out there would be the row beside it
+FAR_RIGHT	equ	512+FAR_ASIDE
 FLOOR_PLANES	equ	2
 FAR_ROWS	equ	36			; rows whose colours are fading into the haze
 SCREEN_W	equ	320

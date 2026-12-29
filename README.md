@@ -14,6 +14,8 @@ through it, but there is nothing to shoot yet.
 
 ## The racer: Into the Red
 
+![Loading](docs/loading.png)
+
 Press fire (or click the mouse), wait for the green lights, then:
 
 | | Joystick in port 2 | Mouse in port 1 |
@@ -152,6 +154,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `hud.s`, `font.i` | Text in hardware sprites. A game can have a panel of its own instead |
 | `music.s` | A ProTracker module on two channels, which leaves the other two for sound effects |
 | `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
+| `loading.s` | A picture while the game loads, with colours that move and a bar |
 | `unpack_boot.s`, `startup.s` | The first thing the boot block starts: looks at the machine, unpacks the game and places it. Then the game's own start |
 | `disk.s`, `disk_write.s`, `unpack.s` | Loading, saving and unpacking while a game runs |
 | `display.s`, `input.s` | Triple buffering; joystick and mouse |
@@ -174,4 +177,5 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `make_stages.py` | What each place looks like, the tree they are in, and the packing of it all |
 | `make_scenery.py`, `make_landmarks.py`, `blocks.py` | The pictures beside the road; what gateways and landmarks are built from |
 | `make_player.py`, `make_ceremony.py`, `make_sounds.py` | The bikes and riders, the start and finish, the sounds |
+| `make_loading.py` | The picture that is there while the game loads |
 | `test_*`, `play_race.py` | Tests: see BUILDING.md |

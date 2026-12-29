@@ -3,7 +3,7 @@
 
 The program is an AmigaDOS executable as vasm writes it (-Fhunkexe -kick1hunks -nosym). First come the hunks that can be in any memory, then the
 chip memory ones, and those that are empty (BSS) last in each. The first part can move when the game starts: see unpack_boot.s, which becomes the start of
-out.bin. Prints a memory map, and for build.sh on the last line where out.bin has to be loaded.
+out.bin. Prints a memory map, and for build.sh on the last line where out.bin has to be loaded, and up to where memory is needed below that: in between there is room for a picture while it loads.
 """
 import struct, sys
 from collections import namedtuple
@@ -89,4 +89,4 @@ if __name__ == '__main__':
     assert p.empty + p.size <= TOP, 'the game ends at $%x: too much' % (p.empty + p.size)
     print('memory: $%x-$%x, %d bytes; %d left. With other memory, %d more of chip memory' % (address, p.empty + p.size - 1, p.empty + p.size - address, TOP - p.empty - p.size, p.movable))
     data, at = loadable(p, address, open(stub, 'rb').read()); open(out, 'wb').write(data)
-    print(at)
+    print(at, address + len(p.contents) + len(list_of(p.addresses)))

@@ -135,8 +135,12 @@ make_drops:
 ; the bike, with that above it. Called by update_player. in: d0.w = the bike's image, a1 = copper list, a2 = its four moves for each sprite. Changes d0-d7/a0/a2-a5
 weather_player:
 	move.w	d0,d1
-	mulu	#PLAYER_FRAME,d1
-	add.l	player_frames,d1		; d1 = the bike's data
+	lsl.w	#3,d1
+	move.l	player_shapes,a0
+	add.w	d1,a0
+	move.l	(a0)+,d1
+	add.l	player_frames,d1		; d1 = the bike's data,
+	move.w	(a0),d7				; d7 = its lines
 	lea	weather_area,a4			; a4 = this buffer's chains
 	lea	bikes_shown(pc),a3
 	cmp.l	#copper_a,a1
@@ -152,16 +156,22 @@ weather_player:
 	beq	.same_bike
 	move.l	d1,(a3)
 	move.l	d1,a0
-	lea	WEATHER_DROPS*DROP+4(a4),a3
+	lea	WEATHER_DROPS*DROP+4(a4),a5
+	moveq	#1,d4
+	add.w	d7,d4
+	ext.l	d4
+	divu	#3,d4
+	subq.w	#1,d4
 	moveq	#HUD_SPRITES-1,d2
 .sprite:
-	moveq	#(PLAYER_LINES+1)/3-1,d3
+	move.l	a5,a3
+	move.w	d4,d3
 .lines:
 	move.l	(a0)+,(a3)+
 	move.l	(a0)+,(a3)+
 	move.l	(a0)+,(a3)+
 	dbra	d3,.lines
-	lea	CHAIN-(PLAYER_LINES+1)*4(a3),a3
+	lea	CHAIN(a5),a5
 	dbra	d2,.sprite
 .same_bike:
 	add.w	d0,d0				; where the bike is, as in update_player
@@ -172,7 +182,7 @@ weather_player:
 	move.w	player_y,d3
 	add.w	#$2c,d3
 	move.w	d3,d4
-	sub.w	#PLAYER_LINES,d4		; d4 = its first raster line
+	sub.w	d7,d4				; d4 = its first raster line
 	move.w	d4,a5
 	moveq	#0,d5
 	move.b	d3,d5

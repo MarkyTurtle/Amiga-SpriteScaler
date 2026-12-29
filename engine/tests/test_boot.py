@@ -99,7 +99,7 @@ def boot(adf, hunks, unit, chip, slow_end):
     m = mk.Machine(mk.CPUType.M68000, 16384); cpu, mem, R = m.cpu, m.mem, mk.Register
     mem.w_block(0x400, random.Random(unit).randbytes(0x6fc00))
     adf = bytearray(adf); address = 0x400; at = struct.unpack_from('>L', adf, 0x408)[0]
-    struct.pack_into('>L', adf, 0x600 + PARAMETERS + 8, STOP); mem.w16(STOP, 0x60fe)     # stop where the game would start
+    files = [struct.unpack_from('>4L', adf, 0x410 + 16 * i) for i in range(struct.unpack_from('>H', adf, 0x406)[0])]; struct.pack_into('>L', adf, files[-1][0] + PARAMETERS + 8, STOP); mem.w16(STOP, 0x60fe)     # stop where the game would start
     drive = Drive(mem, bytes(adf), unit, unit)
     if chip < 0x200000:                         # nothing there
         mem.set_special_range_read_funcs(chip, (0x200000 - chip) >> 16, lambda a: 0xff, lambda a: 0xffff, lambda a: 0xffffffff); mem.set_special_range_write_funcs(chip, (0x200000 - chip) >> 16, *[lambda a, v: None] * 3)

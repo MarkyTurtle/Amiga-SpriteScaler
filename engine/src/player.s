@@ -16,7 +16,8 @@ player_image:	dc.w	-1			; frame number, or -1 for the middle panel
 player_x:	dc.w	SCREEN_W/2		; where its anchor goes
 player_y:	dc.w	SCREEN_H		; the line below its last. At least PLAYER_TOP + PLAYER_LINES
 player_colours:	dc.l	player_palette		; colours 17 to 31. Another palette can be used at any time
-player_frames:	dc.l	player_gfx		; and other frames, of the same size, in chip memory. Their anchors are those of the first ones
+player_frames:	dc.l	player_gfx		; and other frames, of the same width, in chip memory. Their anchors are those of the first ones,
+player_shapes:	dc.l	player_shape		; and this says where each is and how many lines it has: see make_sprites.py
 
 ; set up the back copper list. Changes d0-d6/a0-a3
 update_player:
@@ -60,18 +61,22 @@ update_player_list:
 	bra	.colours
 .nothing_above:
 	endc
-	move.w	d0,d1
-	mulu	#PLAYER_FRAME,d1
-	add.l	player_frames(pc),d1		; d1 = its data
 	add.w	d0,d0
 	lea	player_anchors,a0
 	move.w	player_x(pc),d2
 	sub.w	(a0,d0.w),d2
+	add.w	d0,d0
+	add.w	d0,d0
+	move.l	player_shapes(pc),a0
+	add.w	d0,a0
+	move.l	(a0)+,d1
+	add.l	player_frames(pc),d1		; d1 = its data
 	add.w	#$80,d2				; d2 = left edge
 	move.w	player_y(pc),d3
 	add.w	#$2c,d3				; d3 = raster line after the last
 	move.w	d3,d4
-	sub.w	#PLAYER_LINES,d4		; d4 = first raster line
+	sub.w	(a0)+,d4			; d4 = first raster line
+	move.w	(a0),a0				; a0 = bytes of a sprite
 	moveq	#0,d5				; d5 = control word, but for the low bit of the position
 	move.b	d3,d5
 	lsl.w	#8,d5
@@ -103,12 +108,12 @@ update_player_list:
 	swap	d1
 	move.w	d1,2(a2)
 	swap	d1
-	add.l	#(PLAYER_LINES+1)*4,d1
+	add.l	a0,d1
 	move.w	d1,16+6(a2)
 	swap	d1
 	move.w	d1,16+2(a2)
 	swap	d1
-	add.l	#(PLAYER_LINES+1)*4,d1
+	add.l	a0,d1
 	add.w	#16,d2
 	lea	32(a2),a2
 	dbra	d6,.pair

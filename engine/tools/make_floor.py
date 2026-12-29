@@ -48,6 +48,7 @@ HAZE = 0xbcb
 SKY = [(41, 0x269), (54, 0x37a), (64, 0x48b), (70, 0x59b), (82, 0x8ac), (92, 0xabc), (100, HAZE)]
 Z_MAX = 4096                                        # further than this, distance stops counting
 BESIDE = 160                                        # see column
+FAR_ASIDE = 66                                      # as in engine/src/engine.i: half of the widest far row's road, or more
 COLUMN_MIN, COLUMN_MAX = -350, 1060                 # the furthest bend and camera_x can move the road
 
 def scale(line, height=CAMERA_HEIGHT): return (line + 0.5) / height
@@ -65,6 +66,13 @@ def checker_row(line, _):
     """0 and 3: both planes use the same data, a row apart, so only one is stored."""
     if STRIP * scale(line) < 2: return np.zeros(ROW_W, int)
     return (np.floor((np.arange(ROW_W) + 0.5 - CHECK_ORIGIN) / scale(line) / STRIP).astype(int) & 1) * 3
+
+NARROW = 512                                        # the far rows are stored this wide: the road takes up little of them
+def far_pair(even, odd):
+    """The two rows of a far distance, in the place of one: the even one's first plane, the odd one's, and then the same for the second plane, so that the planes are as far apart as anywhere.
+    To the side of one is the other, or a neighbour, and floor.s takes care not to look so far."""
+    rows = [row[(ROW_W - NARROW) // 2:(ROW_W + NARROW) // 2] for row in (even, odd)]; assert sum((r != 0).sum() for r in rows) == (even != 0).sum() + (odd != 0).sum()
+    planes = [[np.packbits((r >> p) & 1 == 1).tobytes() for r in rows] for p in (0, 1)]; return b''.join(planes[0] + planes[1])
 
 def pack(row, planes): return b''.join(np.packbits((row >> p) & 1 == 1).tobytes() for p in range(planes))
 
@@ -166,14 +174,17 @@ def main(build, backdrop, *names):
         size = ROW_W // 8 * planes; pair = 1 + road; step = size * pair
         # (the checkerboard's second plane reads the row after, so it needs one more)
         first = FARTHEST_ROW if road else 0         # the road's furthest rows are never shown
-        data = strip + b''.join(pack(row(i, o), planes) for i in range(first, rows + 1 - road) for o in range(pair))
+        far = FAR_ROWS if road else 0
+        data = strip + b''.join(far_pair(row(i, 0), row(i, 1)) for i in range(first, far)) + b''.join(pack(row(i, o), planes) for i in range(max(first, far), rows + 1 - road) for o in range(pair))
+        if road: widest = max(np.flatnonzero(row(far - 1, o))[-1] for o in (0, 1)); assert widest <= ROW_W // 2 + FAR_ASIDE, 'the far rows are too wide'
+        place = lambda i: len(strip) + (max(0, i - first) * step if i >= first and not road else max(0, i - first) * 2 * NARROW // 4 - (ROW_W - NARROW) // 16 if i < far else (far - first) * 2 * NARROW // 4 + (i - far) * step)
         open(os.path.join(build, name + '.gfx'), 'wb').write(data)
         # near rows need one line; from low down, the last far line of a checkerboard is up to two rows beyond the far ones
         table = [colours(i) for i in range(FAR_ROWS + 3)]
         assert table[FAR_ROWS] == table[-1] == colours(rows) and (not road or all(c[1] == c[5] for c in table))
         out += ['', name + '_floor:', '\tdc.l\t%s_gfx,%s_rows,%s_colours,%d' % (name, name, name, ROW_W // 8),
                 '\tdc.w\t%d,%d,%d' % (left, wrap, road), '\teven', '', name + '_rows:']
-        out += ['\tdc.w\t%d,%d' % (depth(i, ROAD_HEIGHT if road else CAMERA_HEIGHT), len(strip) + max(0, i - first) * step & 0xffff) for i in range(rows + 1)]
+        out += ['\tdc.w\t%d,%d' % (depth(i, ROAD_HEIGHT if road else CAMERA_HEIGHT), place(i) & 0xffff) for i in range(rows + 1)]
         out += ['', name + '_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % c for c in t) for t in table]
         if not road:
             out.append('\tdc.w\t$%03x' % checker_middle(0))

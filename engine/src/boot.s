@@ -12,7 +12,8 @@
 ;	+$08	where to start the game
 ;	+$0C	where to write BootInfo, below
 ;	+$10	for each file, four longs: offset on the disk, length, flags, address. Flag bit 0: nothing on the disk, clear
-;		the memory instead. Bit 1: may fail (one try, then cleared); for saves
+;		the memory instead. Bit 1: may fail (one try, then cleared); for saves. Bit 2: call it before the next one is loaded, with
+;		a1 = the word where the loader keeps the cylinder that the head is on: a picture to look at (loading.s)
 ;
 ; While Kickstart is still there it finds the drive booted from and the memory fitted. Then it takes the machine over,
 ; copies its loader out of the way and loads the files. An error is tried again for ever; after 8 the screen turns red.
@@ -123,6 +124,14 @@ Loader:
         btst    #1,d2
         bne.b   .once
         bsr.w   LoadIt
+        btst    #2,-5(a4)                       ; (d2 is gone)
+        beq.b   .more
+        move.w  d5,-(a7)
+        move.l  a4,-(a7)
+        lea     LoaderState(pc),a1
+        jsr     (a0)
+        movea.l (a7)+,a4
+        move.w  (a7)+,d5
         bra.b   .more
 .once:  bsr.w   LoadOnce                        ; one try (the save)
         tst.l   d7
@@ -176,6 +185,7 @@ BootDrive:      dc.l    0                       ; 0-3
 	cnop	0,4
 ByteLoader:
 	include "byteloader.i"
+LoaderState	equ	*-2
 	cnop	0,4
 LoaderEnd:                                      ; (the loader copied to LOADER ends here)
 
