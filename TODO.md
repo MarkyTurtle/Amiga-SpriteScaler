@@ -12,9 +12,13 @@ Kept up to date as the project goes on.
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
-- [ ] Bigger music: about 14K is left with a 512K expansion (8K beside the blocks, and the 6K that every A500 has), and more than 400K with 1M of chip memory
+- [ ] Bigger music: about 10K is left with a 512K expansion (8K beside the blocks, and the 2K that every A500 has), and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 404K of the disk is free, room for about eight more places, and they load three to five times sooner
+- [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
+      smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
+- [x] A map of the way taken, after a race (`map.s`)
+- [ ] One more place, so that the two ways at the fourth fork are its own: now one of them is what was not chosen at the first
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
@@ -40,7 +44,9 @@ Kept up to date as the project goes on.
 
 ## Engine
 
-- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 6K left on a 512K A500
+- [x] Smooth hills: over ninety shapes, a line apart at the horizon, that start and end slowly
+- [x] The processor (from Kickstart), the chips and the memory, on the title
+- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 2K left on a 512K A500, since hills are smoother
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper

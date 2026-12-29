@@ -108,6 +108,7 @@ def boot(adf, hunks, unit, chip, slow_end):
     mem.w_block(CODE, bytes.fromhex('2200e9890681%08x2341001870004e75' % UNITS))
     mem.w32(EXEC + 0x3e, chip if unit else 0);            # (some Kickstarts do not say)
     chip_node, small, slow, tail = (EXEC + 0x200 + 0x40 * i for i in range(4))
+    flags = 2 + (unit == 0) if chip == 0x200000 else 0; mem.w16(EXEC + 0x128, flags)          # AttnFlags
     nodes = [(small, 1, 0xd80000, 0xd90000)] + ([(slow, 1, 0xc00020, slow_end)] if slow_end else []) + [(chip_node, 3, 0x420, chip)]; mem.w32(EXEC + 0x142, small)
     for (node, kind, low, high), after in zip(nodes, [n[0] for n in nodes[1:]] + [tail]):
         mem.w32(node, after); mem.w16(node + 14, kind); mem.w32(node + 0x14, low); mem.w32(node + 0x18, high)
@@ -125,7 +126,7 @@ def boot(adf, hunks, unit, chip, slow_end):
     if moves: home = other[0]; p = link(hunks, address, home)
     spare = max([(0, 0)] + [(p.movable, address)] * moves + [(chip - 0x80000, 0x80000)] * (chip > 0x80000))
     got = bytearray(mem.r_block(home, p.movable))
-    assert struct.unpack_from('>6L', got, 4) == (unit, chip, *other, spare[1], spare[0]), 'boot_info'
+    assert struct.unpack_from('>6L', got, 4) == (unit, chip | flags << 24, *other, spare[1], spare[0]), 'boot_info'
     got[4:28] = p.contents[4:28]
     assert bytes(got) + bytes(mem.r_block(address + p.movable, len(p.contents) - p.movable)) == p.contents, 'the game is not as assembled'
     assert not any(mem.r_block(p.empty, p.size)), 'the empty part is not'

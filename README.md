@@ -31,6 +31,10 @@ Reach each checkpoint before the time runs out, and leave the disk in: the next 
 
 ![High scores](docs/scores.png)
 
+After a race a map shows the way it went: a row for each stage, the places it went to in bright letters and the others in dark ones. The row where it ended blinks. Fire goes on.
+
+![Map](docs/map.png)
+
 The five best scores are on the disk. If yours is one of them, choose three letters: up and down change a letter, left and right move, fire goes on to the next. After the third they are saved, so the
 disk (or the ADF, in an emulator) must not be write-protected: otherwise it says NOT SAVED, and the scores last until the machine is turned off. A race without a time limit does not count.
 
@@ -83,7 +87,7 @@ A race begins in the meadows and ends on the beach and the run to the finish. In
 
 ### Which Amiga
 
-The game looks at what there is, and shows more on a bigger machine:
+The game looks at what there is, and shows more on a bigger machine. The title says what it found, such as `68000 512K`, `68000 512K+` (with other memory as well) or `68020 AGA 2M`:
 
 | | Scenery | Gateways | Landmarks | Speed |
 |---|---|---|---|---|

@@ -70,6 +70,7 @@ BootEntry:
 
 ; the memory fitted: how much chip memory, and the largest piece of any other kind
         move.l  $3e(a6),4(a0)                   ; MaxLocMem
+        move.b  $129(a6),4(a0)                  ; AttnFlags, where that is always 0: which processor
         movea.l $142(a6),a2                     ; MemList
 .mem:   move.l  (a2),d0                         ; the next one: 0 after the last
         beq.b   .memdone
@@ -166,7 +167,7 @@ LoadOnce:
 
 ; set before the loader is copied; the game gets a copy (boot_info in startup.s)
 BootDrive:      dc.l    0                       ; 0-3
-                dc.l    0                       ; bytes of chip memory
+                dc.l    0                       ; bytes of chip memory; its first byte is exec's AttnFlags
                 dc.l    0,0                     ; the largest piece of other memory: address, bytes
 
 ; the 4489_byteloader (byteloader.i): d0 = offset on the disk, d1 = length,

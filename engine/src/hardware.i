@@ -20,6 +20,7 @@ BLTADAT		equ	$074
 BLTCMOD		equ	$060
 BLTBMOD		equ	$062
 BLTAMOD		equ	$064
+LISAID		equ	$07c
 BLTAPTL		equ	$052
 BLTBDAT		equ	$072
 BLTDMOD		equ	$066

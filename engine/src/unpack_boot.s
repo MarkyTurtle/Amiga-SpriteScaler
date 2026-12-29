@@ -51,7 +51,9 @@ start_here:
 	add.l	#$80000,a2
 	bra	.more_chip
 .all_chip:
+	move.b	4(a0),d4			; (which processor)
 	move.l	a2,4(a0)
+	move.b	d4,4(a0)
 ; and can the other memory be written to?
 	movem.l	8(a0),d2-d3
 	tst.l	d3
@@ -77,6 +79,7 @@ start_here:
 .no_other:
 	movem.l	(a0),d0-d3
 	movem.l	d0-d3,4(a1)
+	and.l	#$ffffff,d1
 	moveq	#0,d4				; d4 = spare chip memory, d5 = its size
 	moveq	#0,d5
 	moveq	#0,d6				; d6 = how far the first part moves

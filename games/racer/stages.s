@@ -40,8 +40,9 @@ MSG_LATE	equ	1
 MSG_FINISH	equ	2
 BACKDROP_BYTES	equ	64				; a line of a plane in a set. On the screen it is there twice
 
-; is there memory for more scenery, and is the machine fast enough for large things? Called at the start. Changes d0-d1
+; is there memory for more scenery, and is the machine fast enough for large things? Called at the start. Changes d0-d1/a0-a1
 find_spare_memory:
+	bsr	name_machine
 	move.l	spare_chip,d0
 	addq.l	#7,d0
 	and.w	#$fff8,d0
@@ -54,8 +55,11 @@ find_spare_memory:
 	cmp.l	#MORE_SIZE,d0
 	blt	.known
 	moveq	#1,d1
-	cmp.w	#FAST_MACHINE,machine_time
+	btst	#1,processor			; a 68020 or better,
+	bne	.fast
+	cmp.w	#FAST_MACHINE,machine_time	; or an accelerator that Kickstart does not know
 	bge	.not_fast
+.fast:
 	move.l	#UNPACK*4,unpack_now
 	st	big_things
 .not_fast:
@@ -172,6 +176,9 @@ stages_update:
 	sf	fork_passed
 	move.w	next_place,d0
 	move.w	d0,place
+	lea	trail,a0
+	move.w	stage,d1
+	move.b	d0,(a0,d1.w)
 	move.w	visited,d1
 	bset	d0,d1
 	move.w	d1,visited
@@ -207,6 +214,7 @@ stages_update:
 	move.w	stage,result_stage
 	move.l	race_time,result_time
 	bsr	keep_score
+	bsr	make_map
 	sf	playing
 	move.w	#-1,player_image
 	move.w	#START_SPEED,speed

@@ -11,10 +11,12 @@ program_entry:
 ; written by unpack_boot.s. Must stay 4 bytes from the start
 boot_info:
 boot_drive:	dc.l	0			; 0 to 3
-chip_memory:	dc.l	0			; bytes
+chip_memory:	dc.l	0			; bytes. (Its first byte is processor for a moment)
 other_memory:	dc.l	0,0			; the largest piece of any other kind: address, bytes. 0 if none
 spare_chip:	dc.l	0,0			; chip memory that nothing is in: address, bytes. 0 on a machine with 512K and no more
 
+processor:	dc.b	0			; exec's AttnFlags: bit 0: at least a 68010, 1: 68020, 2: 68030, 3: 68040, 7: 68060
+aga:		dc.b	0			; not 0: it has the AGA chips
 machine_time:	dc.w	0			; the smaller, the faster: see below
 FAST_MACHINE	equ	75			; faster than this: about 1.7 times an A500
 
@@ -60,5 +62,16 @@ startup:
 	add.w	#256,d1				; (the end of the screen is not far beyond, and this is not fast anyway)
 .this_frame:
 	move.w	d1,machine_time
+	move.b	chip_memory(pc),d0
+	move.b	d0,processor
+	clr.b	chip_memory
+	moveq	#32-1,d1			; the chips say what they are; older ones say nothing, and what is read then is anything
+.chips:
+	move.w	LISAID(a6),d0
+	cmp.b	#$f8,d0
+	bne.s	.not_aga
+	dbra	d1,.chips
+	st	aga
+.not_aga:
 	move.w	#$2000,sr			; let interrupts in, once display_on allows one
 	bra	run_game

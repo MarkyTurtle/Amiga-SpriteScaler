@@ -91,7 +91,7 @@ within four rows, to a fraction of a pixel, so one multiplication does for the f
 The hill formula gives a hill of constant curve, as the bends are. A positive hill has a brow: the lines above it show sky, and
 objects beyond it are cut off at its edge. A negative one bends the ground up towards the sky.
 
-For each of 27 hills the PC has worked out how many lines show each row: mostly one, but none of some and two or more of others (`floor_counts`). So
+For each of more than ninety hills the PC has worked out how many lines show each row: mostly one, but none of some and two or more of others (`floor_counts`). So
 `floor_update` goes through the rows once, far to near, and writes each straight to its lines in the copper list. Near rows go four at a time, and mostly all four are in one band and on one line
 each, which has a loop of its own at about 170 cycles a line. The game changes `hill` gradually, as it does `bend`.
 
@@ -228,7 +228,7 @@ address. After that nothing of the system is left, and the game has all of memor
 
 What is loaded is packed (LZ4, by `engine/tools/pack.py`), with `unpack_boot.s` in front of it. That tries out how much chip memory there really is and whether other memory can be written to, unpacks
 the game, and places it. `link.py` has split it in three: what only the CPU uses (code, tables, variables), what the custom chips read, and what is empty at first. Where there is other memory the
-first part goes there, which leaves its place in chip memory free (`spare_chip`). `startup.s` also measures how fast the machine is (`machine_time`).
+first part goes there, which leaves its place in chip memory free (`spare_chip`). `startup.s` also keeps which processor Kickstart found (`processor`), looks for the AGA chips (`aga`), and measures how fast the machine is (`machine_time`), for accelerators that Kickstart does not know.
 
 | | Memory in use | Free in 512K |
 |---|---|---|

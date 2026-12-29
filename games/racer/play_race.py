@@ -78,7 +78,7 @@ class Chips(Drive):
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 second = {'plain': (0, 2), 'expanded': (1, 3), 'fast': (0, 1, 3)}[machine]          # the forks where he takes the second road, in every second race: between them they go everywhere
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; unsaved = lambda: typed - set(saved); legs = gone = scored = overtaken = renewed = calm = most_points = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; unsaved = lambda: typed - set(saved); maps = {}; NAMES = 'MEADOW DESERT SNOW NIGHT CITY BEACH FINISH WALES JAPAN ALPS'.split(); legs = gone = scored = overtaken = renewed = calm = most_points = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
@@ -86,7 +86,7 @@ try:
         if chips.now >= blank:
             blank += FRAME; frames += 1; chips.requests |= 0x20; chips.tick(); phase = get('phase'); x = get('camera_x')
             assert frames < 50 * 400 * races, 'it never ends'
-            if machine == 'fast' and frames == 5: mem.w16(label['machine_time'], 40); mem.w16(label['tiers_wanted'], 0xffff)
+            if machine == 'fast' and frames == 5: mem.w16(label['machine_time'], 40 if races == 1 else 200); mem.w8(label['processor'], 0 if races == 1 else 3); mem.w16(label['tiers_wanted'], 0xffff)
             if phase == 2: tiers.add((get('set_loaded'), get('tiers_loaded')))
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
             branch = len(ended) % 2 and phase == 2 and get('stage') in second and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600; side = 90 * branch if branch or not (len(ended) % 2 and get('split_shown') and get('fork_z') > 0) else -90; side = 0 if mem.r8(label['fork_passed']) else side * get('fork_side'); aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
@@ -99,6 +99,10 @@ try:
                 table = bytes(mem.r_block(label['scores'], 40)); assert b'MAR\0' in table and sorted(struct.unpack('>5L', b''.join(table[4 + 8 * n:8 + 8 * n] for n in range(5))), reverse=True) == [struct.unpack_from('>L', table, 4 + 8 * n)[0] for n in range(5)], 'the table is wrong: %s' % table
                 if mem.r8(label['verdict']) and not mem.r8(label['save_wanted']): assert mem.r8(label['verdict']) == 1 and bytes(chips.adf[29 * 5632 + 4:29 * 5632 + 44]) == table and chips.written == [29] * len(chips.written), 'not saved: %s' % chips.written; saved[len(ended)] = 1
             if phase == 0 and unsaved() and get('entry_row') < 0: chips.fire = False
+            if phase == 0 and not over and mem.r8(label['title_map']) and get('title_time') > 20 and not get('title_hidden') and len(ended) not in maps:
+                rows = bytes(mem.r_block(label['map_text'], 84)); bright = [bytes(c for c in rows[12 * k:12 * k + 12] if c < 128).decode().split() for k in range(7)]; reached = get('map_stage'); drawn = bytes(mem.r_block(label['title_shown'], 84)); assert drawn == rows, 'the map is not on the screen'
+                assert [len(b) for b in bright] == [1] * (reached + 1) + [0] * (6 - reached), 'the map is wrong: %s, stage %d' % (rows, reached); maps[len(ended)] = [b[0] for b in bright if b]
+                if len(ended) == 2: assert maps[2] == [NAMES[p] for p in ways], 'the map says %s, the way was %s' % (maps[2], ways)
             if os.environ.get('SHOW') and frames % 50 == 0: print(frames // 50, phase, 'stage', get('stage') + 1, 'time', get('time_left') // 50, 'speed', get('speed'), 'x', x, 'crash', get('crash'), 'bend', get('bend'))
             if len(ended) % 2 and phase == 2 and rolled != 1 and get('time_left') < 500: mem.w16(label['time_left'], 3000)          # every second race goes on to the end
             if len(ended) % 2 and phase == 2 and not rolled and get('stage') < 6 and mem.r32(label['checkpoint']) - mem.r32(label['travelled']) < 1200 and get('speed') > 35:
@@ -111,8 +115,8 @@ try:
             mem.w16(label['fork_kinds'] + 2, 0xffff)                    # the second fork is a branch, to try both kinds
             if phase == 2 and frames % 100 == 0 and 'score' in label:       # what the panel says
                 points, texts = mem.r32(label['score']), label['text_shown']; read = lambda f: bytes(mem.r_block(texts + 8 * f, 6)).decode()
-                assert points >= scored - 1000 * 10, 'the score went down: %d to %d' % (scored, points)          # (a crash may cost the places of all the rivals there are)
-                scored, overtaken = points, get('passed'); assert (mem.r32(label['travelled']) >> 8) * 10 - points < 50 * 44 // 16 and abs(int(read(1)) - points) < 3000, 'not the score: %s, %d' % (read(1), points)
+                assert points >= scored - 1000 * 10, 'the score went down: %d to %d' % (scored, points)          # (a crash may cost the places of all the rivals there are, and one digit is drawn at a time)
+                scored, overtaken = points, get('passed'); assert (mem.r32(label['travelled']) >> 8) * 10 - points < 50 * 44 // 16 and abs(int(read(1)) - points) < 10001, 'not the score: %s, %d' % (read(1), points)
                 shown = mem.r8(label['time_shown']); shown = (shown >> 4) * 10 + (shown & 15); assert abs(shown - min(99, get('time_left') / 50)) < 3 or len(ended) % 2 or get('time_left') < 100 or calm < 20, 'the wrong time: %d' % shown
             if phase != 2: scored = overtaken = 0
             calm = calm + 1 if get('time_left') <= renewed else 0; renewed = get('time_left')          # (it takes a few updates to show new time)
@@ -148,6 +152,7 @@ except (AssertionError, Exception) as e:
 if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
     assert ways[0] == 0 and ways[-2:] == [5, 6] and len(set(ways)) == len(ways) == 7 and any(t == 1 for _, t in forks) and any(t == 0 for _, t in forks), 'not a way through the race, or never the second road: %s %s' % (ways, forks)          # (a rival can push him onto the other road)
+    assert 2 in maps, 'no map after the race'
     assert typed and not unsaved(), 'no name was entered, or it was not saved: %s %s' % (typed, saved)
     most = {'plain': 0, 'expanded': 2, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4, 9} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)

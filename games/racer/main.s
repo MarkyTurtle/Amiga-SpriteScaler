@@ -50,7 +50,15 @@ game_update:
 	bne.s	.no_name
 	tst.w	entry_row			; the last race has a place in the table: whose is it?
 	bmi.s	.no_name
+	tst.b	title_map			; (first the map, until fire is pressed)
+	beq.s	.enter
+	tst.b	d2
+	beq.s	.swallow
+	move.w	#MAP_TIME,title_time
+	bra.s	.swallow
+.enter:
 	bsr	scores_enter
+.swallow:
 	moveq	#0,d2
 	sf	fire
 .no_name:
@@ -409,6 +417,7 @@ wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 	include	"stages.i"
 	include	"stages.s"
 	include	"fork.s"
+	include	"map.s"
 	include	"weather.s"
 	include	"works.s"
 	include	"tunnel.s"
