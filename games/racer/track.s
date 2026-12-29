@@ -88,11 +88,21 @@ track_advance:
 	asr.l	#EASE_BITS-8,d0
 	add.w	last_bend,d0
 	move.w	d0,bend
-	move.w	ts_hill(a0),d0
-	sub.w	last_hill,d0
-	muls	d1,d0
-	asr.l	#8,d0
-	asr.l	#EASE_BITS-8,d0
+	move.w	d1,d0				; the hill starts and ends slowly: t * t * (3 - 2 * t), where t = along / EASE. If not, the horizon would jump, as it goes with the root of the hill
+	lsr.w	#EASE_BITS-8,d0
+	move.w	d0,d2
+	mulu	d0,d0				; t * t, 16 bits after the point
+	lsr.l	#2,d0				; (14, to fit)
+	add.w	d2,d2
+	neg.w	d2
+	add.w	#3*256,d2			; 3 - 2 * t, with 8
+	mulu	d2,d0
+	lsr.l	#7,d0				; 15
+	move.w	ts_hill(a0),d2
+	sub.w	last_hill,d2
+	muls	d2,d0
+	add.l	d0,d0
+	swap	d0
 	add.w	last_hill,d0
 	move.w	d0,hill
 	move.w	bend,d0				; last * along + (bend now - last) * along / 2

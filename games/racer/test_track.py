@@ -31,6 +31,7 @@ def shape(distance):
     for n, *this in sections:
         if distance < n:
             now = tuple(a + ((b - a) * min(distance, ease) >> ease.bit_length() - 1) for a, b in zip(last, this))
+            if distance < ease: t = distance >> 3; e = (t * t >> 2) * (768 - 2 * t) >> 7; now = (now[0], last[1] + (e * (this[1] - last[1]) >> 15)); assert 0 <= e < 32768
             if distance < ease: turned += last[0] * distance + ((now[0] - last[0]) * distance >> 1)
             else: turned += last[0] * ease // 2 + this[0] * (distance - ease // 2)
             return now + (turned >> 15 & 65535,)

@@ -152,7 +152,7 @@ if races > 1:
     most = {'plain': 0, 'expanded': 2, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4, 9} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
     has = {1, 2, 5} if machine == 'plain' else {0, 1, 2, 3, 4, 5, 7, 8, 9}; assert legs == 2 and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
-    assert {5, 7, 8} & bridges == {5, 7, 8} & set(ways) and chips.lines > 1000, 'no bridge: %s' % bridges
+    assert {5, 7, 8} & set(ways) <= bridges <= {5, 7, 8} and chips.lines > 1000, 'no bridge: %s' % bridges
     if 1 in ways: assert {(1, 'storm', 1), (1, None, 0)} <= looks, 'no sandstorm: %s' % looks
     if 3 in ways: assert {(3, None, 1), (3, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'

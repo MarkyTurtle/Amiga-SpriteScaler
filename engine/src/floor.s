@@ -6,7 +6,8 @@
 ;
 ; On the flat, line n below the horizon shows row n. For a hill, the ground at line u is moved to line u + hill / u. A
 ; positive hill gives a brow, with nothing beyond it; a negative one bends the ground up. floor_counts, made on the PC, says
-; for each hill how many lines show each row: mostly 1, but none of some, and 2 or more of others.
+; for each hill how many lines show each row: mostly 1, but none of some, and 2 or more of others. For near rows it says so for four at a time. There are so many hills that the horizon moves
+; by no more than a line or so from one to the next.
 ;
 ; So the rows are gone through once, far to near, and each is written straight to its lines. Each has colours of its own as long as it is in the haze (FAR_ROWS). After that they only
 ; differ in what alternates on a road, grass and tarmac, and the other colours are only written on lines that had something else the last time. A road may also have lane
@@ -194,16 +195,21 @@ floor_update:
 	move.w	#HILL_MAX-HILL_MIN,d0
 .not_high:
 	add.w	#HILL_STEP/2,d0			; the nearest
-	lsr.w	#5,d0				; (HILL_STEP) d0 = map number
+	lsr.w	#2,d0				; (HILL_STEP)
+	lea	hill_numbers,a3
+	move.b	(a3,d0.w),d1
+	moveq	#0,d0
+	move.b	d1,d0				; d0 = map number
 	ifd	SECOND_ROAD
 	tst.w	split_shown
 	beq.s	.as_it_is
-	move.w	#-HILL_MIN/HILL_STEP,d0		; flat
+	move.w	#FLAT_HILL,d0
 .as_it_is:
 	endc
 	move.w	d0,d1
-	lsl.w	#5,d1
-	add.w	#HILL_MIN,d1
+	add.w	d1,d1
+	lea	floor_hills,a3
+	move.w	(a3,d1.w),d1
 	ext.l	d1
 	lsl.l	#8,d1
 	divs	vw_height(a2),d1
@@ -219,7 +225,7 @@ floor_update:
 	move.w	#$7fff,d2			; no brow
 .brow:
 	move.w	d2,brow_z
-	mulu	#FLOOR_ROWS,d0
+	mulu	#FLOOR_COUNTS,d0
 	add.l	#floor_counts,d0
 	move.l	d0,counts_at
 	move.w	4(a3),first_row
@@ -396,7 +402,7 @@ floor_update:
 	move.l	d5,d1
 	asl.l	#2,d1
 	add.l	d1,d6
-	cmp.l	#$01010101,(a2)+		; one line each?
+	tst.b	(a2)+				; one line each?
 	bne	.one_by_one
 	move.w	(a1),d1
 	add.w	a4,d1
@@ -422,7 +428,13 @@ floor_update:
 	bra	.rows_done
 
 .one_by_one:
-	subq.l	#4,a2
+	move.l	a2,-(sp)
+	moveq	#0,d1
+	move.b	-(a2),d1
+	add.w	d1,d1
+	add.w	d1,d1
+	lea	floor_groups,a2
+	add.w	d1,a2
 	rept	4
 	move.w	(a1)+,d7
 	addq.l	#2,a1
@@ -441,6 +453,7 @@ floor_update:
 	bsr.w	.these_lines
 	endr
 	sub.w	#4*FLOOR_ROW*4,d3
+	move.l	(sp)+,a2
 	move.w	#FLOOR_ROW*4-FETCH_BYTES,d2
 	subq.w	#1,4(sp)
 	bpl	.four

@@ -166,7 +166,7 @@ class Pictures:
     def pack(self, at_gfx, at_lists): return b''.join(struct.pack('>2L12H', at_lists - 1 - e[0] if e[0] < 0 else e[0] + at_gfx, 0 if e[0] < 0 else e[1] + at_gfx, *e[2:]) for e in self.entries)
 
 def main(build):
-    lines = max(next(i for i, row in enumerate(mf.hill_map(hill)) if row is not None) for hill in range(mf.HILL_MIN, mf.HILL_MAX + 1, mf.HILL_STEP)) - (mf.MAX_HORIZON - mf.HORIZON)
+    lines = max(next(i for i, row in enumerate(mf.hill_map(hill)) if row is not None) for hill in mf.HILLS) - (mf.MAX_HORIZON - mf.HORIZON)
     assert lines <= SKY_COLOURS, 'over a brow %d lines are sky, more than SKY_COLOURS' % lines
     looks = [colours(s) for s in STAGES]; others = [b''.join(c.astype('>u2').tobytes() for c in colours(s, s['look'])[1]) if 'look' in s else b'' for s in STAGES]; size = len(np.concatenate(looks[0][1])) * 2
     at_colours = 32; at_picture = at_colours + size; at_rest = at_picture + 512 // 8 * 2 * mf.BACKDROP_LINES

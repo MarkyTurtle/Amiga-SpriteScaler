@@ -84,7 +84,7 @@ def main(binary, backdrop):
             mem.w_block(mem.r32(road + 8), b''.join(struct.pack('>8H', *mf.road_colours(i)) for i in range(mf.FAR_ROWS + 3)))
         name = 'road, x %d z %d bend %d hill %d: line ' % (x, cz, bend, hill)
         lines = run(road, LIST, (x, cz, mf.ROAD_HEIGHT, mf.HORIZON, bend, hill, pan)); views += 1
-        k = (min(max(hill, mf.HILL_MIN), mf.HILL_MAX) - mf.HILL_MIN + mf.HILL_STEP // 2) // mf.HILL_STEP * mf.HILL_STEP + mf.HILL_MIN
+        k = (min(max(hill, mf.HILL_MIN), mf.HILL_MAX) - mf.HILL_MIN + mf.HILL_STEP // 2) // mf.HILL_STEP * mf.HILL_STEP + mf.HILL_MIN; k = min(mf.HILLS, key=lambda h: abs(h - k))
         rows = mf.hill_map(k)[mf.MAX_HORIZON - mf.HORIZON:]
         assert mem.r16(at_line) == mf.FLOOR_FIRST + next(i for i, r in enumerate(rows) if r is not None)
         assert abs(mem.r16s(at_slope) - k * 256 / mf.ROAD_HEIGHT) <= 1

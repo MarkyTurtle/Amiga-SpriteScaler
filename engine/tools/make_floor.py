@@ -29,7 +29,9 @@ HORIZON, ROAD_HEIGHT = (int(os.environ.get(name) or usual) for name, usual in ((
 MAX_HORIZON, CAMERA_HEIGHT, Z_NEAR, FLOOR_FIRST, CLIMB_TOP = 130, 130, 256, 41, HORIZON - 30
 BACKDROP_LINES, BACKDROP_WRAP = 48, 512
 LINES, ROWS = 256 - FLOOR_FIRST, 260 - HORIZON; assert (ROWS - 36) % 4 == 0
-HILL_MIN, HILL_MAX, HILL_STEP = -224, 608, 32
+HILL_MIN, HILL_MAX, HILL_STEP = -224, 608, 4
+# The shapes a hill can have. The horizon goes up with the steepness of a climb, but with the root of that of a brow, so these are not evenly spaced: from one to the next it moves a line
+HILLS = list(range(HILL_MIN, -136, 8)) + list(range(-136, 0, 4)) + [0] + list(range(8, 60, 4)) + list(range(60, 100, 8)) + [int(round((n / 2) ** 2 / 4)) * 4 for n in range(20, 50)]; HILLS = sorted({min(h, HILL_MAX) for h in HILLS} | {HILL_MAX})
 MAP_ABOVE = MAX_HORIZON - FLOOR_FIRST               # a map starts this many lines above the horizon
 MAP = MAP_ABOVE + 256 - HORIZON
 LOWEST_HORIZON, LOWEST_CHECKER = 90, 128
@@ -142,15 +144,19 @@ def main(build, backdrop, *names):
            'FLOOR_BAND_BIT\tequ\t%d' % int(np.log2(BAND)), 'COLUMN_MIN\tequ\t%d' % COLUMN_MIN,
            '',
            'floor_columns:'] + ['\tdc.w\t%d,%d' % column(x) for x in range(COLUMN_MIN, COLUMN_MAX + 1)]
-    brows = []; out += ['', 'floor_counts:\t\t; for each hill and row: how many lines show it']
-    for hill in range(HILL_MIN, HILL_MAX + 1, HILL_STEP):
+    brows = []; groups = [(1, 1, 1, 1)]; out += ['', 'floor_counts:\t\t; for each hill: how many lines show each far row, and then for four near rows at a time which of floor_groups that is']
+    for hill in HILLS:
         m = hill_map(hill); first = m.index(next(r for r in m if r is not None)); shown = m[first:]
         assert None not in shown and shown == sorted(shown)
-        shown = shown[:LINES - (first - (MAX_HORIZON - HORIZON))]; near = next(i for i, r in enumerate(shown) if r >= FAR_ROWS)          # down to the last line of the screen
-        brows.append('\tdc.w\t%d,%d,%d,%d' % (first, round(4096 / np.sqrt(hill)) if hill > 0 else 0, shown[0], first + near)); assert shown[0] < FAR_ROWS
-        out.append('\tdc.b\t%s\t; hill %d' % (','.join(str(shown.count(r)) for r in range(ROWS)), hill))
+        shown = shown[:LINES - (first - (MAX_HORIZON - HORIZON))]; first_near = next(i for i, r in enumerate(shown) if r >= FAR_ROWS)          # down to the last line of the screen
+        brows.append('\tdc.w\t%d,%d,%d,%d' % (first, round(4096 / np.sqrt(hill)) if hill > 0 else 0, shown[0], first + first_near)); assert shown[0] < FAR_ROWS
+        counts = [shown.count(r) for r in range(ROWS)]; near = [tuple(counts[r:r + 4]) for r in range(FAR_ROWS, ROWS, 4)]; groups += [g for g in dict.fromkeys(near) if g not in groups]
+        out.append('\tdc.b\t%s\t; hill %d' % (','.join(map(str, counts[:FAR_ROWS] + [groups.index(g) for g in near])), hill))
         if hill == 0: flat = shown; out_flat = ['', 'FLAT_FIRST\tequ\t%d' % (first - (MAX_HORIZON - HORIZON)), 'floor_flat:\t\t; the row for each line, * 8, on the flat'] + ['\tdc.w\t' + ','.join(str(r * 8) for r in flat)]
-    out += ['\teven'] + out_flat
+    assert len(groups) <= 256, 'too many kinds of four rows'
+    out += ['\teven', 'FLOOR_COUNTS\tequ\t%d\t\t; bytes for each hill' % (FAR_ROWS + (ROWS - FAR_ROWS) // 4), 'FLAT_HILL\tequ\t%d' % HILLS.index(0), 'floor_groups:\t\t; the first is one line for each'] + ['\tdc.b\t%d,%d,%d,%d' % g for g in groups]
+    nearest = lambda h: min(range(len(HILLS)), key=lambda k: abs(HILLS[k] - h)); picks = [nearest(h) for h in range(HILL_MIN, HILL_MAX + 1, HILL_STEP)]
+    out += ['floor_hills:\t\t; how steep each is'] + ['\tdc.w\t%d' % h for h in HILLS] + ['hill_numbers:\t\t; which one for every HILL_STEP'] + ['\tdc.b\t' + ','.join(map(str, picks[i:i + 16])) for i in range(0, len(picks), 16)] + ['\teven'] + out_flat
     out += ['', 'floor_brows:'] + brows
     out += ['', 'sky_colours:'] + ['\tdc.w\t$%03x' % sky(FLOOR_FIRST + i) for i in range(LINES)]
     out += ['', 'backdrop_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % word(c) for c in line) for line in shades]
