@@ -103,7 +103,8 @@ try:
             if chips.regs.get(0x82) == (area + equ['MAP_COPPER']) & 0xffff:          # the map is on the screen
                 chips.fire = False; reached = get('map_stage'); way = list(mem.r_block(label['trail'], reached + 1)); point = lambda p: [mem.r16(area + 8 * p + 2 * k) for k in range(3)]; dot = lambda x, y: sum((mem.r8(area + equ['MAP_PLANES'] + equ['MAP_LINE'] * y + 40 * p + x // 8) >> 7 - x % 8 & 1) << p for p in range(5))
                 if mem.r8(label['map_dots']) == 0 and get('map_y') == (point(way[-1])[1] + point(way[-1])[2]) // 2 and reached and get('map_x') == point(way[-1])[0]:
-                    ends = [(point(a), point(b)) for a, b in zip(way, way[1:])]; assert all(3 in [dot((a[0] + b[0]) // 2 + d, (a[2] + b[1]) // 2) for d in range(-14, 15)] for a, b in ends), 'no line along the way: %s' % way; maps[len(ended)] = way
+                    ends = [(point(a), point(b)) for a, b in zip(way, way[1:])]; assert all(3 in [dot((a[0] + b[0]) // 2 + d, (a[2] + b[1]) // 2) for d in range(-14, 15)] and 2 not in [dot((a[0] + b[0]) // 2 + d, (a[2] + b[1]) // 2) for d in range(-14, 15)] for a, b in ends), 'no line along the way, or beside the road: %s' % way; maps[len(ended)] = way
+            if mem.r8(label['map_wanted']): chips.fire = False; chips.joy = 0
             if os.environ.get('SHOW') and frames % 50 == 0: print(frames // 50, phase, 'stage', get('stage') + 1, 'time', get('time_left') // 50, 'speed', get('speed'), 'x', x, 'crash', get('crash'), 'bend', get('bend'))
             if len(ended) % 2 and phase == 2 and rolled != 1 and get('time_left') < 500: mem.w16(label['time_left'], 3000)          # every second race goes on to the end
             if len(ended) % 2 and phase == 2 and not rolled and get('stage') < 5 and mem.r32(label['checkpoint']) - mem.r32(label['travelled']) < 1200 and get('speed') > 35:
@@ -155,7 +156,7 @@ if races > 1:
     row = [0]; k = 0
     for turn in route: k += turn == 'R'; row.append(ms_tree[len(row)][k])
     assert ways == row + [6], 'not the way he wanted to go: %s, not %s' % (ways, row)
-    assert maps.get(1) == ways, 'no map after the race, or not the way it went: %s' % maps
+    assert maps.get(2) == ways, 'no map after the race, or not the way it went: %s' % maps
     assert typed and not unsaved(), 'no name was entered, or it was not saved: %s %s' % (typed, saved)
     most = {'plain': 0, 'expanded': 2, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4, 9} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)

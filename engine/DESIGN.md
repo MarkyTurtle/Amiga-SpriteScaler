@@ -263,7 +263,7 @@ in the same roles (`make_scenery.py`), so the rivals and the wreck suit every st
 ### The map
 
 The places are a tree (`TREE` in `make_stages.py`), and `make_map.py` makes a picture of it from the horizon, colours and scenery of each: 320 x 256 in 5 planes, with 22 colours of its own for each row of the tree. After a
-race it is loaded over the last set, with its own copper list, and shown in place of the game's screens (`map.s`). Nothing else runs meanwhile, so it needs no memory of its own. The bike is two sprites, one over the other.
+race it is loaded as the next set would be, in the background, and then shown in place of the game's screens with a copper list of its own (`map.s`). It needs no memory of its own. The bike is two sprites, one over the other.
 
 ### More on bigger machines
 

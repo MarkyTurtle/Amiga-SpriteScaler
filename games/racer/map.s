@@ -1,58 +1,31 @@
 ; map.s - the map of the race, and the way taken on it, after a race. And what the title says about the machine
 ;
-; The map is a picture of its own, with 32 colours (make_map.py). It is loaded over the last stage's set, whose place it takes: so the title has to load the first one again, which it mostly
-; has to anyway. Nothing else goes on while it is there: this has a loop of its own, and the game's screens and copper lists just wait. What is loaded has the copper list for it too.
-;
-; The bike rides from place to place, two sprites one over the other, and leaves a yellow line on the road behind it. Fire ends it at any time.
+; The map is a picture of its own, with 32 colours (make_map.py). After a race the title's camera goes along an empty road for a moment, while stages.s loads the map as if it were the next
+; place's set. When all of it is there show_map takes over the display. That has a loop of its own, and the game's screens and copper lists just wait: what is loaded has the copper list for it
+; too. The bike rides from place to place, two sprites one over the other, and leaves a yellow line on the road behind it. Fire ends it at any time, also while it is still loading.
+; Then the title loads the first place's set again.
 ;
 ; The only thing kept during a race is where it went, in trail.
 
 MAP_STAYS	equ	5*50				; how long after the bike has stopped
 MAP_DOT		equ	3				; pixels, each way
 
-; in: a6 = CUSTOM. Called while stage still says how far the race got. set_loaded is -1 after it. Changes d0-d7/a0-a5
-show_map:
-	bsr	sound_reset
-.scores:
-	tst.w	scores_step			; the disk may be busy with those
-	beq	.disk_free
-	bsr	map_frame
-	bsr	scores_disk
-	bsr	disk_service
-	bra	.scores
-.disk_free:
-	bsr	map_frame
-	move.w	#$0020,DMACON(a6)		; the bike's sprites may be in what is loaded over
-	lea	SPR0PTH+$20(a6),a0		; (SPR0POS: nothing left on the screen of them)
-	moveq	#8-1,d0
-.sprite:
-	clr.w	2(a0)
-	addq.l	#8,a0
-	dbra	d0,.sprite
-	moveq	#-1,d0
-	move.w	d0,set_loaded
-	move.w	d0,set_loading
-	sf	colours_here
-	sf	map_skip
-	lea	map_place(pc),a4
-	lea	set_area,a5
-	movem.w	(a4),d0-d1
-	move.l	a5,a0
-	add.l	sp_to(a4),a0
-	bsr	disk_load
-.loading:
-	bsr	map_frame
-	bsr	disk_service
-	tst.w	disk_state
-	bne	.loading
-	move.l	a5,a0
-	add.l	sp_from(a4),a0
-	move.l	a5,a1
-	move.l	sp_size(a4),d0
-	bsr	unpack_start
-	move.l	#$7fffffff,d7
-	bsr	unpack_some
+; a race is over. Called while stage still says how far it got
+map_after_race:
+	move.w	stage,map_stage
+	st	map_wanted
+	rts
 
+; that was the map, or he does not want to see it: the title. Changes d0-d7/a0-a4
+map_over:
+	sf	map_wanted
+	bra	show_title
+
+; all of it has been loaded. in: a6 = CUSTOM. The set is gone after it. Changes d0-d7/a0-a5
+show_map:
+	clr.w	AUD0+$28(a6)			; nothing is left of the sounds of the race. (The music goes on)
+	clr.w	AUD0+$38(a6)
+	sf	map_skip
 	lea	set_area+MAP_COPPER+2,a0	; the pointers in its copper list count from its start
 	move.l	#set_area,d1
 	moveq	#13-1,d2
@@ -66,14 +39,12 @@ show_map:
 	move.w	d0,(a0)
 	addq.l	#8,a0
 	dbra	d2,.pointer
-	move.w	stage,d0
-	move.w	d0,map_stage
 	lea	set_area,a5
 	move.w	(a5),d0				; the bike at the start, which is place 0
 	move.w	2(a5),d1
 	bsr	map_place_bike
 	bsr	map_frame
-	move.w	#$0180,DMACON(a6)
+	move.w	#$01a0,DMACON(a6)
 	move.w	#0,COLOR00(a6)
 	move.l	#set_area+MAP_COPPER,COP1LCH(a6)
 	bsr	map_frame
@@ -131,7 +102,7 @@ show_map:
 	bsr	map_frame
 	move.w	#$81a0,DMACON(a6)
 	clr.w	vblanks_late
-	rts
+	bra	map_over
 
 ; to column d2, line d3, by no more than a line or two columns each time. If fire is pressed it is there at once. Changes d0-d6/a0-a3
 map_ride:
@@ -237,6 +208,12 @@ map_frame:
 .wait:
 	cmp.w	vblank_count,d0
 	beq	.wait
+	ifd	MUSIC
+.line:						; the sound channels that are to start: copper_first does that otherwise
+	cmp.b	#SWITCH_LINE,VHPOSR(a6)
+	bcs	.line
+	move.w	copper_music+2,DMACON(a6)
+	endc
 	rts
 ; has fire been pressed? out: Z not set if so. Changes d0-d3
 map_fire:
@@ -247,14 +224,13 @@ map_fire:
 	and.b	d3,d2
 	rts
 
-map_place:
-	MAP_PLACE
 map_x:		dc.w	0
 map_y:		dc.w	0
 map_stage:	dc.w	0				; how far he got
 trail:		ds.b	STAGES+1			; the places the race went to, stage by stage. The first is always place 0
 map_dots:	dc.b	0				; does the bike leave a line?
 map_skip:	dc.b	0
+map_wanted:	dc.b	0				; not 0: it is being loaded
 	even
 
 ; what the title says about the machine: its processor, its chips if they are AGA, and its chip memory, with a + if there is memory of another kind. Changes d0-d1/a0-a1

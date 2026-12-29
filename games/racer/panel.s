@@ -603,6 +603,8 @@ show_stage:
 
 ; the logo and the table take turns. While one is changed for the other the sprites have to be off, on every copper list that may be shown. Changes d0-d7/a0-a4
 title_pages:
+	tst.b	map_wanted
+	bne	.nothing_yet
 	move.w	verdict_time,d0
 	beq	.no_verdict
 	sub.w	ticks,d0
@@ -640,6 +642,10 @@ title_pages:
 	cmp.w	#LOGO_TIME,d0
 	blt	.done
 	move.w	#4,title_hidden			; (one more than there are lists)
+	rts
+
+.nothing_yet:
+	move.w	#1,title_hidden
 	rts
 
 ; back to the title, with the table if there is a name to enter. Changes d0-d7/a0-a4

@@ -210,7 +210,7 @@ stages_update:
 	move.w	stage,result_stage
 	move.l	race_time,result_time
 	bsr	keep_score
-	bsr	show_map
+	bsr	map_after_race
 	sf	playing
 	move.w	#-1,player_image
 	move.w	#START_SPEED,speed
@@ -222,7 +222,6 @@ stages_update:
 	bsr	track_reset
 	moveq	#PHASE_TITLE,d0
 	bsr	stages_reset
-	bsr	show_title
 .go_on:
 	tst.w	tiers_wanted
 	bpl	.memory_known
@@ -288,6 +287,10 @@ load_sets:
 	bgt	.this_one
 	move.w	next_place,d2			; (fork_update has just seen to that)
 .this_one:
+	tst.b	map_wanted			; or the map, which comes after the last of them
+	beq	.a_place
+	moveq	#PLACES,d2
+.a_place:
 	cmp.w	set_loaded,d2
 	beq	.any_more
 	cmp.w	set_loading,d2
@@ -376,6 +379,14 @@ load_sets:
 	bsr	unpack_some
 	move.l	d0,set_left
 .unpacked:
+	cmp.w	#PLACES,set_loading
+	bne	.a_set
+	tst.l	set_left
+	bne	.done
+	moveq	#-1,d0				; the map: it is shown now, and then the set for the title has to be loaded
+	move.w	d0,set_loading
+	bra	show_map
+.a_set:
 	tst.b	colours_here
 	bne	.rest
 	move.l	set_place(pc),a0		; the colours and the picture come first
@@ -427,6 +438,7 @@ sp_from		rs.l	1			; where it begins there. It is not a whole number of tracks
 sp_size		rs.l	1			; and how long it is unpacked
 set_places:
 	SET_PLACES
+	MAP_PLACE
 more_places:
 	MORE_PLACES
 huge_places:

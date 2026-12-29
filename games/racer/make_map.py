@@ -60,18 +60,22 @@ def make(ms, mf, tree, names, final):
     img = np.zeros((H, W), np.uint8); draw_on = Image.fromarray(img); d = ImageDraw.Draw(draw_on); at = {}; rows = len(tree)
     for r, row in enumerate(tree):
         for k, place in enumerate(row): at[place] = (W // 2 + round((k - r / 2) * 62), FIRST + ROW * r)
-    end = (W // 2, FIRST + ROW * rows + 3); road = lambda a, b: [d.line((a[0] + i, a[1], b[0] + i, b[1]), 2) for i in (-1, 0, 1)]
+    end = (W // 2, FIRST + ROW * rows + 3);
+    def road(a, b):
+        """As map_ride in map.s goes along it, dot by dot: so its line covers this one."""
+        dx, dy = b[0] - a[0], b[1] - a[1]; n = max(abs(dx) // 2, dy); sx, sy = (int(v * 256 / n) for v in (dx, dy))
+        for i in range(1, n + 1): x, y = a[0] + (sx * i >> 8), a[1] + (sy * i >> 8); d.rectangle((x - 1, y, x + 1, y + 2), 2)
     for r, row in enumerate(tree):
         for k, place in enumerate(row):
             x, y = at[place]; below = [at[tree[r + 1][k + j]] for j in (0, 1)] if r + 1 < rows else [(end[0], end[1])]
-            for b in below: road((x, y + TALL), (b[0], b[1]))
+            for b in below: road((x, y + TALL + 8), (b[0], b[1]))
     img = np.array(draw_on); palettes = []
     for r, row in enumerate(tree):
         views = np.concatenate([view(ms.STAGES[p], ms, mf) for p in row], 1); q = Image.fromarray(views).quantize(len(OWN), Image.MEDIANCUT, dither=Image.NONE); index = np.array(q); pal = np.array(q.getpalette()[:3 * len(OWN)] + [0] * 66)[:66].reshape(-1, 3); word = [int(round(c[0] / 17)) << 8 | int(round(c[1] / 17)) << 4 | int(round(c[2] / 17)) for c in pal]; palettes.append(word)
         for k, place in enumerate(row):
             x, y = at[place]; x -= WIDE // 2; img[y:y + TALL, x:x + WIDE] = 1; img[y + 1:y + TALL - 1, x + 1:x + WIDE - 1] = np.array(OWN)[index[:, k * (WIDE - 2):(k + 1) * (WIDE - 2)]]
             t = names[place]; w = len(t) * 5 + 3; y += TALL; img[y:y + 8, at[place][0] - w // 2 - 1:at[place][0] + w // 2 + 1] = 0; write(img, t, at[place][0], y + 1)
-    x, y = end; c = (np.arange(7)[:, None] // 3 + np.arange(60) // 4) % 2; img[y:y + 7, x - 30:x + 30] = c; write(img, 'THE WAY YOU WENT', W // 2, 3)
+    x, y = end; c = (np.arange(7)[:, None] // 3 + np.arange(60) // 4) % 2; img[y:y + 7, x - 30:x + 30] = c; write(img, 'ROUTE MAP', W // 2, 3)
     points = [(0, 0, 0)] * (final + 1 + len(ms.STAGES))
     for p, (x, y) in at.items(): points[p] = (x, y, y + TALL + 8)
     points[final] = (end[0], end[1], end[1]); points = points[:len(ms.STAGES)]

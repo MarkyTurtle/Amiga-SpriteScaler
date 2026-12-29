@@ -48,9 +48,17 @@ game_update:
 	move.b	d2,fire
 	tst.b	playing
 	bne.s	.no_name
+	tst.b	map_wanted			; fire: never mind the map
+	beq.s	.no_map
+	tst.b	d2
+	beq.s	.swallow
+	bsr	map_over
+	bra.s	.swallow
+.no_map:
 	tst.w	entry_row			; the last race has a place in the table: whose is it?
 	bmi.s	.no_name
 	bsr	scores_enter
+.swallow:
 	moveq	#0,d2
 	sf	fire
 .no_name:
