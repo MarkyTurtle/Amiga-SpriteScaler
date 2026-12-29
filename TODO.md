@@ -37,7 +37,7 @@ Kept up to date as the project goes on.
 - [ ] A setting that turns the lightning's flashes off
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
-- [x] Bridges over water, with a railing in place of grass: in Wales, in Japan and by the beach
+- [x] Bridges over water, with a railing in place of grass: in the valley, in Japan and by the beach
 - [ ] Other kinds of bridge: a causeway just above the water, an iron railway bridge, a wooden one in the jungle
 - [ ] Bridges at 50 frames a second on an A500: 30 to 40 now, for three seconds
 - [x] Tunnels: through a mountain in the snow, and under the city. Riding into the wall beside the mouth is a crash
@@ -84,7 +84,7 @@ Kept up to date as the project goes on.
 - [x] A mode without a time limit, for testing
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel, and 640 since the tunnels are drawn faster)
 - [x] A little less scenery on slow machines in the snow, on the beach, in Wales, the city and twilight (`thin` in `stages.s`)
-- [ ] What is left on an A500, in late updates: the snow (110 to 140, by how many rivals there are: 27 of them at the tunnel, about 10 at each gateway), Wales (80), twilight (75, most of them probably in the flashes), and about 30 each time the road divides
+- [ ] What is left on an A500, in late updates: the snow (110 to 140, by how many rivals there are: 27 of them at the tunnel), the valley (80), twilight (75, most of them probably in the flashes), and about 30 each time the road divides
 - [x] Bending, hilly road, steering, speed, scenery beside the road
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera

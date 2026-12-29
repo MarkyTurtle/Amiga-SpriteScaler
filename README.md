@@ -54,7 +54,7 @@ The race is a tree, as in OutRun. It begins in the meadows, and from each place 
 | Snow | Steep hills with bends hidden behind them, snow showers, and a tunnel through a mountain |
 | Twilight | Winding, up and down. A fog bank, then a thunderstorm: rain, a wet road, lightning and thunder |
 | City | Flat, with sharp corners one after another, and an underpass |
-| Wales | Over the mountains in the rain, on a wet road, with a lane closed by roadworks, and over the strait on a stone bridge |
+| Valley | Over the mountains in the rain, on a wet road, with a lane closed by roadworks, and over the strait on a stone bridge |
 | Japan | One bend flows into the next, under falling blossom, and over a bay |
 | The Alps | Up to the pass round one hairpin after another, through the mountain, and down again |
 | Autumn | Country roads over gentle hills, between barns, churches and maples |
@@ -78,11 +78,11 @@ The race is a tree, as in OutRun. It begins in the meadows, and from each place 
 * **Rivals**, from four in the first stage to eight in the last. They take the inside line, lean, slow down for bends, give way to each other and pass a slow player. A touch is a wobble, a hard hit a crash.
 * **Handling.** Bends push the bike outwards, by their sharpness and the square of the speed, and more so in the wet. The tyre smokes, the grass is slow and bumpy. Every stage has a bend that nobody gets round at full speed.
 * **Crashes** in three degrees, by speed: a knock, a slide, and over the top with the bike tumbling after.
-* **Gateways** across the road, one kind for each place. The opening is wide enough, but riding into a leg is a crash.
+* **Gateways** across the road, one kind for each place, on a fast machine. The opening is wide enough, but riding into a leg is a crash.
 
   ![Gateways](docs/gateways.png)
 
-* **Bridges** over water, with towers, cables and railings, in Wales, Japan, Norway and London, and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
+* **Bridges** over water, with towers, cables and railings, in the valley, Japan, Norway and London, and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
 
   ![Bridges](docs/bridges.png)
 
@@ -97,8 +97,8 @@ The game looks at what there is, and shows more on a bigger machine. The title s
 
 | | Scenery | Gateways | Landmarks | Speed |
 |---|---|---|---|---|
-| 512K of chip memory only | Two sets in each stage. A little less at a time where it would be too slow | Desert, snow, beach, Egypt, Norway, lava, autumn | | 50 frames a second mostly, with dips |
-| And 512K of other memory | Two more kinds of things in each stage | In every stage | | The same, or a little better |
+| 512K of chip memory only | Two sets in each stage. A little less at a time where it would be too slow | | | 50 frames a second mostly, with dips |
+| And 512K of other memory | Two more kinds of things in each stage | | | The same, or a little better |
 | A fast processor and enough memory, such as an A1200 | All of it | In every stage | In every stage | 50 frames a second |
 
 (The short run to the finish has neither gateways nor landmarks.) The landmarks and gateways are built from small blocks that are used many times. This is all of them:

@@ -116,9 +116,9 @@ try:
                 if phase == 2 and get('stage') != last: print('stage', get('stage') + 1, 'reached after %.1f s, %d s left' % (mem.r32(label['race_time']) / 50, get('time_left') // 50)); last = get('stage')
             mem.w16(label['fork_kinds'] + 2, 0xffff)                    # the second fork is a branch, to try both kinds
             if phase == 2 and frames % 100 == 0 and 'score' in label:       # what the panel says
-                points, texts = mem.r32(label['score']), label['text_shown']; read = lambda f: bytes(mem.r_block(texts + 8 * f, 6)).decode()
+                points, texts = mem.r32(label['score']), label['top_shown']; read = lambda f: bytes(mem.r_block(texts + 6 * f, 6)).decode()
                 assert points >= scored - 1000 * 10, 'the score went down: %d to %d' % (scored, points)          # (a crash may cost the places of all the rivals there are, and one digit is drawn at a time)
-                scored, overtaken = points, get('passed'); assert (mem.r32(label['travelled']) >> 8) * 10 - points < 50 * 44 // 16 and abs(int(read(1)) - points) < 10001, 'not the score: %s, %d' % (read(1), points)
+                scored, overtaken = points, get('passed'); assert (mem.r32(label['travelled']) >> 8) * 10 - points < 50 * 44 // 16 and (not read(0).isdigit() or abs(int(read(0)) - points) < 10001) and (read(0).isdigit() or mem.r8(label['fork_on'] + 1) or get('fork_ending') or calm < 50), 'not the score: %s, %d' % (read(0), points)
                 shown = mem.r8(label['time_shown']); shown = (shown >> 4) * 10 + (shown & 15); assert abs(shown - min(99, get('time_left') / 50)) < 3 or len(ended) % 2 or get('time_left') < 100 or calm < 20, 'the wrong time: %d' % shown
             if phase != 2: scored = overtaken = 0
             calm = calm + 1 if get('time_left') <= renewed else 0; renewed = get('time_left')          # (it takes a few updates to show new time)
@@ -158,9 +158,9 @@ if races > 1:
     assert ways == row + [6], 'not the way he wanted to go: %s, not %s' % (ways, row)
     assert maps.get(2) == ways, 'no map after the race, or not the way it went: %s' % maps
     assert typed and not unsaved(), 'no name was entered, or it was not saved: %s %s' % (typed, saved)
-    most = {'plain': 0, 'expanded': 2, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
+    most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4, 9} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
-    has = {1, 2, 5, 10, 11, 12, 15} if machine == 'plain' else set(range(16)) - {6}; assert legs == 2 and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
+    has = set(range(16)) - {6} if machine == 'fast' else set(); assert legs == (2 if has else 0) and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
     assert {5, 7, 8, 11, 14} & set(ways) <= bridges <= {5, 7, 8, 11, 14} and chips.lines > 1000, 'no bridge: %s' % bridges
     if 1 in ways: assert {(1, 'storm', 1), (1, None, 0)} <= looks, 'no sandstorm: %s' % looks
     if 3 in ways: assert {(3, None, 1), (3, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)

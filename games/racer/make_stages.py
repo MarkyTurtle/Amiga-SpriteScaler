@@ -106,7 +106,7 @@ STAGES = [
 # the race: the first stage, and from each place two ways on, to the one below it on the left or on the right. After the last row all roads lead to the finish. With another row there
 # is another stage; the disk has room for about four more places as they are
 TREE = [[0], [7, 8], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 12, 5]]; FINAL = 6
-NAMES = ['MEADOW', 'DESERT', 'SNOW', 'NIGHT', 'CITY', 'BEACH', 'FINISH', 'WALES', 'JAPAN', 'ALPS', 'EGYPT', 'NORWAY', 'LAVA', 'JUNGLE', 'LONDON', 'AUTUMN']
+NAMES = ['MEADOW', 'DESERT', 'SNOW', 'NIGHT', 'CITY', 'BEACH', 'FINISH', 'VALLEY', 'JAPAN', 'ALPS', 'EGYPT', 'NORWAY', 'LAVA', 'JUNGLE', 'LONDON', 'AUTUMN']
 assert sorted(p for row in TREE for p in row) == [p for p in range(len(STAGES)) if p != FINAL] and [len(row) for row in TREE] == list(range(1, len(TREE) + 1))
 
 # for machines with memory to spare: two more things in each stage, (image, half of what can be hit), and the blocks for a gateway and a landmark (blocks.py)
@@ -208,7 +208,7 @@ def main(build):
         picture, new = looks[n]
         early = b''.join(c.astype('>u2').tobytes() for c in new) + b''.join(mf.pack(row, 2) for row in picture)
         kit = KITS[stage['palette']]() if stage['palette'] in KITS else None
-        for k, own in [(k, True) for k in np.arange(1, 0.9, -0.01) if kit] + [(k, False) for k in np.arange(1, 0.7, -0.01)]:          # with the gateway if there is room for it, and everything beside the road a little smaller, until it fits
+        for k in np.arange(1, 0.7, -0.01):          # everything beside the road a little smaller, until it fits
             used = []; pictures = Pictures(); found = []
             for i, _ in stage['scenery'] + stage['scenery2']:
                 if i not in used: used += [i, i + '2'] if i in MOVING else [i]
@@ -222,10 +222,9 @@ def main(build):
                 found.append('%s_%d\tequ\t%d' % (name, n, len(pictures.entries) * ml.ENTRY_SIZE)); master, _ = ml.load(picture_of(file))
                 if isinstance(how, int): pictures.frames(file, master, how)
                 else: pictures.ladder(file, master, master.shape[1] // 2, how)
-            over = pictures.built(kit[0], [(kit[1], True)])[0] if own else 0
             wet = water(stage) if 'water' in stage else b''; at_look = at_rest + len(pattern) + len(pattern2); at_water = at_look + len(others[n]); at_entries = at_water + len(wet); at_sprites = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_lists = at_sprites + len(sprites); at_gfx = at_lists + len(pictures.lists); parts = pictures.parts
             if sprites: found.append('WINNER_AT\tequ\t%d\t\t\t; its palette and then its frames' % at_sprites)
-            data = struct.pack('>4s2H6L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern), at_look if others[n] else 0, at_entries + over * ml.ENTRY_SIZE if own else 0, at_water if wet else 0) + early + pattern + pattern2 + others[n] + wet + pictures.pack(at_gfx, at_lists) + sprites + pictures.lists + pictures.gfx
+            data = struct.pack('>4s2H6L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern), at_look if others[n] else 0, 0, at_water if wet else 0) + early + pattern + pattern2 + others[n] + wet + pictures.pack(at_gfx, at_lists) + sprites + pictures.lists + pictures.gfx
             if len(data) <= SET_SIZE - (WEATHER_SIZE if stage['palette'] in WEATHER else 512): break
         else: raise SystemExit('stage %d: too much scenery' % (n + 1))
         places += found; line_of, packed = store('stage%d.bin' % n, data, SET_SIZE); table.append(line_of)

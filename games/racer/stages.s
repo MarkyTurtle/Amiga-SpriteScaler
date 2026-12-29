@@ -6,8 +6,8 @@
 ; across the line, and the picture on the horizon is changed while it is the same colour as the sky. The scenery starts again when all of it is there. If the disk
 ; is slow there is an empty road for longer, and nothing else happens.
 ;
-; Machines with memory to spare then load more of the scenery, and a kit of blocks for large things: tiers_wanted. Those have patterns of their own, with everything in them. A gateway
-; across the road is made from the kit (over.s), and on fast machines a landmark beside it too. Some sets have the blocks for the gateway themselves.
+; Machines with memory to spare then load more of the scenery, and if they are fast too a kit of blocks for large things: tiers_wanted. Those have patterns of their own, with everything in them.
+; A gateway across the road (over.s) and a landmark beside it are made from the kit.
 ;
 ; In the middle of a stage the scenery changes too: a set has two patterns. That takes no loading.
 ;
@@ -63,6 +63,8 @@ find_spare_memory:
 	move.l	#UNPACK*4,unpack_now
 	st	big_things
 .not_fast:
+	tst.b	big_things			; what a slow machine would not draw it need not load
+	beq	.known
 	cmp.l	#MORE_SIZE+HUGE_SIZE,d0
 	blt	.known
 	moveq	#2,d1
@@ -782,9 +784,6 @@ place_scenery:
 	move.w	place,d1
 	add.w	d1,d1
 	move.w	thin(pc,d1.w),d1
-	tst.b	over_seen			; and less again while there is a gateway, which is many images
-	beq	.all_of_it
-	or.w	#%1010110110101,d1
 .all_of_it:
 	moveq	#SCENERY-1,d2
 	add.w	#Z_GONE,d4

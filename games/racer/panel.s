@@ -1,9 +1,10 @@
 ; panel.s - what the player reads, in hardware sprites: score, time and speed in a race, the name of the game and the best scores before one
 ;
 ; The game has a panel of its own, so engine.s includes this in place of hud.s (OWN_HUD). There are six sprites, and the bike needs them all. But a sprite can be used
-; again further down, so each has three lives:
+; again further down, so each has four lives:
 ;
-;	lines 6-32	score	time	split		three pairs of sprites, side by side
+;	lines 4-11	score		split		in the letters of the table of scores: three sprites each
+;	lines 13-31		time			in the middle a pair for the large digits, and small letters in the pairs beside it
 ;	lines 37-231	the bike, with rain or snow above it; or before a race the logo, and what is under it
 ;	lines 234-255	speed	km/h	stage
 ;
@@ -21,7 +22,8 @@
 HUD_TOP_END	equ	6+27
 MIDDLE_PANEL	equ	title_sprites		; what player.s shows if there is no player
 MIDDLE_SIZE	equ	TITLE_SIZE
-top_y		equ	6+$2c
+top_y		equ	4+$2c
+second_y	equ	top_y+8+1
 DASH_LINE	equ	PANEL_LINE+2		; where the lower one starts
 dash_y		equ	DASH_LINE+$2c
 DASH_ENTRY	equ	(PANEL_LINE-FLOOR_FIRST)*FLOOR_COPPER	; the first line without colour 9, from the start of the floor's lines
@@ -33,7 +35,8 @@ HURRY		equ	10*50				; from here on the time flashes
 
 ; one sprite at the top, and the same sprite at the bottom
 	rsreset
-sp_top		rs.l	1+27
+sp_top		rs.l	1+8			; a row of text,
+sp_second	rs.l	1+TIMER_LINES		; and the time, or small letters
 sp_end		rs.l	1
 SPRITE_SIZE	rs.b	0
 	rsreset
@@ -74,11 +77,17 @@ init_hud:
 	lea	sprite_x(pc),a1
 	moveq	#HUD_SPRITES-1,d7
 .sprite:
-	move.w	(a1),d0
+	move.l	a2,a3
+	move.w	-2*HUD_SPRITES(a1),d0
 	move.w	#top_y,d1
-	moveq	#27,d2
+	moveq	#8,d2
 	bsr	sprite_control
-	subq.l	#2,a2
+	lea	sp_second(a3),a2
+	move.w	(a1),d0
+	move.w	#second_y,d1
+	moveq	#TIMER_LINES,d2
+	bsr	sprite_control
+	move.l	a3,a2
 	move.w	#HUD_SPRITES-1,d5
 	sub.w	d7,d5
 	mulu	#DASH_SIZE,d5
@@ -108,13 +117,11 @@ init_hud:
 	lea	dash_sprites+2*DASH_SIZE+da_second+4+5*4,a1
 	move.w	#DASH_SIZE,d4
 	bsr	draw_text
-	lea	text_score(pc),a0
-	moveq	#0,d0
-	bsr	print_field
 	bra	show_title
 
+	dc.w	8,24,40,264,280,296		; top
 sprite_x:
-	dc.w	8,24,144,160,280,296		; top
+	dc.w	8,24,144,160,280,296		; and under that
 	dc.w	128,144,160,176,280,296		; bottom: the bar and STAGE,
 	dc.w	134,150,166,182,280,296		; speed, KMH, and which stage
 
@@ -184,11 +191,11 @@ draw_cell:
 
 ; six small letters. in: a0 = text, a1 and d4 as for draw_cell. Changes d0-d3/d5-d7/a0-a4
 draw_text:
-	lea	text_shown+7*8(pc),a4		; none of them is to be left out
+	lea	text_shown+3*8(pc),a4		; none of them is to be left out
 	move.l	#'    ',(a4)
 	move.w	#'  ',4(a4)
 	bra	print_text
-; in: a0 = text, d0.w = which field: 0 to 2 on the left, 3 to 5 on the right, 6 over the time. Only what differs is drawn. Changes d0-d7/a0-a4
+; in: a0 = text, d0.w = which field: 0 and 1 on the left, 2 on the right. Only what differs is drawn. Changes d0-d7/a0-a4
 print_field:
 	lea	text_shown(pc),a4
 	lsl.w	#3,d0
@@ -237,9 +244,20 @@ print_text:
 	bne	.letter
 	rts
 field_places:
-	dc.l	hud_sprites+4,hud_sprites+4+9*4,hud_sprites+4+18*4
-	dc.l	hud_sprites+4*SPRITE_SIZE+4,hud_sprites+4*SPRITE_SIZE+4+9*4,hud_sprites+4*SPRITE_SIZE+4+18*4
-	dc.l	hud_sprites+2*SPRITE_SIZE+4
+	dc.l	hud_sprites+sp_second+4,hud_sprites+sp_second+4+9*4,hud_sprites+4*SPRITE_SIZE+sp_second+4
+
+; the row at the top. in: a0 = six letters, d0.w = 0: on the left, 1: on the right. Only what differs is drawn. Changes d0-d5/a0-a3
+print_top:
+	lea	top_shown(pc),a1
+	lea	hud_sprites+4,a2
+	tst.w	d0
+	beq	.left
+	addq.l	#6,a1
+	lea	3*SPRITE_SIZE(a2),a2
+.left:
+	move.w	#SPRITE_SIZE,d4
+	moveq	#6,d5
+	bra	print_letters
 
 ; digits into text. in: a0 = the last of them + 1, d1.w = how many, d2.l = number, less than 655360. Changes d0-d2/a0
 put_number:
@@ -279,15 +297,16 @@ show_panel:
 panel_parts:	dc.l	show_time,show_score,show_split,show_places
 
 show_time:
-	lea	text_none(pc),a0		; nothing before a race
-	tst.b	playing
-	beq	.limit
-	lea	text_time(pc),a0
+	lea	text_score(pc),a0
 	tst.b	cheat
 	beq	.limit
 	lea	text_free(pc),a0
 .limit:
-	moveq	#6,d0
+	tst.b	names_shown
+	beq	.no_fork
+	lea	text_left(pc),a0
+.no_fork:
+	moveq	#0,d0
 	bsr	print_field
 	moveq	#11*16+11-256,d2		; two empty ones
 	tst.b	playing
@@ -319,10 +338,10 @@ show_time:
 	move.w	d1,-(sp)
 	lsr.b	#4,d2
 	ext.w	d2
-	lea	hud_sprites+2*SPRITE_SIZE+4+8*4,a1
+	lea	hud_sprites+2*SPRITE_SIZE+sp_second+4,a1
 	bsr	.digit
 	move.w	(sp)+,d2
-	lea	hud_sprites+3*SPRITE_SIZE+4+8*4,a1
+	lea	hud_sprites+3*SPRITE_SIZE+sp_second+4,a1
 .digit:
 	lea	timer_digits,a0			; each has a sprite to itself
 	mulu	#TIMER_LINES*4,d2
@@ -355,21 +374,30 @@ show_score:
 	tst.b	playing
 	beq	.number
 	bsr	work_out_score
+	tst.b	names_shown
+	bne	.name				; before a fork: where the road on this side goes
 .number:
 	lea	text_number+6(pc),a0
 	moveq	#6,d1
 	bsr	put_number
-	moveq	#1,d0				; (a0 = the first)
-	bra	print_field
+	moveq	#0,d0				; (a0 = the first)
+	bra	print_top
+.name:
+	move.l	name_left,a0
+	moveq	#0,d0
+	bra	print_top
 
 ; how long this stage is taking; for a while after a checkpoint, how long the last one took. Before a race: the best score
 show_split:
-	lea	text_split(pc),a0
-	tst.b	playing
-	bne	.word
 	lea	text_best(pc),a0
+	tst.b	playing
+	beq	.word
+	lea	text_split(pc),a0
+	tst.b	names_shown
+	beq	.word
+	lea	text_right(pc),a0
 .word:
-	moveq	#3,d0
+	moveq	#2,d0
 	bsr	print_field
 	tst.b	playing
 	bne	.race
@@ -377,9 +405,15 @@ show_split:
 	lea	text_number+6(pc),a0
 	moveq	#6,d1
 	bsr	put_number
-	moveq	#4,d0
-	bra	print_field
+	moveq	#1,d0
+	bra	print_top
+.name:
+	move.l	name_right,a0
+	moveq	#1,d0
+	bra	print_top
 .race:
+	tst.b	names_shown
+	bne	.name
 	moveq	#0,d2
 	move.w	split_time(pc),d2
 	tst.w	split_wait
@@ -410,10 +444,10 @@ show_split:
 	moveq	#2,d1
 	bsr	put_number
 	lea	text_split_time(pc),a0
-	moveq	#4,d0
-	bra	print_field
+	moveq	#1,d0
+	bra	print_top
 
-; before a fork: where the two roads go. Otherwise updates per second, on average since they were last shown
+; a new stage. Otherwise updates per second, on average since they were last shown
 show_places:
 	move.w	stage,d0
 	cmp.w	stage_shown(pc),d0
@@ -421,18 +455,6 @@ show_places:
 	move.w	d0,stage_shown
 	bra	show_stage
 .same_stage:
-	tst.b	names_shown
-	beq	.no_fork
-	move.l	name_left,a0
-	moveq	#2,d0
-	bsr	print_field
-	move.l	name_right,a0
-	moveq	#5,d0
-	bra	print_field
-.no_fork:
-	lea	text_none(pc),a0
-	moveq	#5,d0
-	bsr	print_field
 	move.w	shown_time,d0
 	cmp.w	#25,d0
 	blt	.not_now
@@ -446,7 +468,7 @@ show_places:
 	moveq	#2,d1
 	bsr	put_number
 	lea	text_fps(pc),a0
-	moveq	#2,d0
+	moveq	#1,d0
 	bra	print_field
 .not_now:
 	rts
@@ -786,7 +808,7 @@ show_words:
 .nothing:
 	rts
 
-; twelve letters of the larger font, with a dark edge. in: a0 = text, d0.w = row. Changes d0-d3/a0-a3
+; twelve letters. in: a0 = text, d0.w = row. Changes d0-d5/a0-a3
 title_print:
 	lea	title_shown(pc),a1
 	move.l	title_rows(pc),a2
@@ -795,6 +817,11 @@ title_print:
 	add.w	d0,a2				; (TITLE_ROW is three times that)
 	add.w	d0,a2
 	add.w	d0,a2
+	move.w	#TITLE_SIZE,d4
+	moveq	#12,d5
+; the larger font, with a dark edge. in: a0 = text, a1 = what is there now, a2 = first line of the first sprite, two letters in each, d4.w = bytes from one to the next, d5.w = how many letters.
+; Changes d0-d3/a0-a3
+print_letters:
 	moveq	#0,d1
 .next:
 	moveq	#0,d2
@@ -804,7 +831,7 @@ title_print:
 	move.b	d2,-1(a1)
 	move.w	d1,d3
 	lsr.w	#1,d3
-	mulu	#TITLE_SIZE,d3
+	mulu	d4,d3
 	lea	(a2,d3.w),a3
 	btst	#0,d1
 	beq	.left
@@ -840,7 +867,7 @@ title_print:
 	move.l	(sp)+,a0
 .same:
 	addq.w	#1,d1
-	cmp.w	#12,d1
+	cmp.w	d5,d1
 	bne	.next
 	rts
 ; the next line of a letter, two pixels thick. Changes d0
@@ -1152,14 +1179,16 @@ speed_shown:	dc.w	-1
 stage_shown:	dc.w	-1
 time_shown:	dc.b	-1				; two digits
 panel_turn:	dc.b	0
-text_shown:	dcb.b	8*8,' '			; the letters in each field
+text_shown:	dcb.b	4*8,' '			; the letters in each field
+top_shown:	dcb.b	2*6,' '			; and in the row at the top
 title_shown:	ds.b	TITLE_ROWS*12
 	even
 letter_now:	ds.w	2*SMALL_LINES			; low bytes stay 0
 digits_shown:	dcb.b	22,-1				; the three of the speed, 10 apart
-text_time:	dc.b	' TIME '
-text_free:	dc.b	' FREE '
+text_free:	dc.b	'FREE  '
 text_score:	dc.b	'SCORE '
+text_left:	dc.b	'LEFT  '
+text_right:	dc.b	' RIGHT'
 text_split:	dc.b	' SPLIT'
 text_stage:	dc.b	' STAGE'
 text_kmh:	dc.b	'KMH   '
