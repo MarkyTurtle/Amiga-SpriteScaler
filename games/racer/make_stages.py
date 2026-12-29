@@ -17,7 +17,7 @@ from pack import pack
 from make_scenery import PALETTES
 from blocks import KITS
 
-TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 1024, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
+TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 1536, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'spruce': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
 SKY_COLOURS = 130                                # not less than there can be lines of sky from FLOOR_FIRST, over the steepest brow: the build checks. An even number
 FADE = 4

@@ -30,6 +30,6 @@ FLOOR_COLOURS	rs.l	1			; checkerboard: the colours it was last set up with (fl_c
 BAND_LINES	rs.l	16			; checkerboard: first line and line after the last of each band, by band number
 	ifd	SECOND_ROAD
 SECOND_SHOWN	rs.w	1			; not 0: fc_second is in use
-		rs.w	1
+EDGE_LINES	rs.w	1			; how many lines have the game's own order of moves: the racer's tunnel.s
 	endc
 FLOOR_STATE_END	rs.b	0

@@ -415,34 +415,79 @@ end_in_sight:
 	moveq	#1,d0
 	rts
 
-; the road beyond the far end has the colours that it has outside, from the horizon to where the end stands. Called when a new copper list is complete. Changes d0-d3/d7/a0-a3
+; the road beyond the far end has the colours that it has outside, from the horizon to where the end stands. Called when a new copper list is complete. Changes d0-d5/d7/a0-a3
+;
+; The ground is colour 0, and so is the border of the screen, which should stay as dark as the tunnel. So on these lines colour 0 changes twice: to the tunnel's at the right edge of the picture,
+; and to the outside's at the left edge. That takes another wait and another move, but a line has no more than its eight. So the moves have another order:
+;
+;	fc_wait		the right edge, a little earlier: the wall beside the opening hides that
+;	fc_scroll	colour 0, the tunnel's
+;	fc_modulo	as always
+;	fc_colour0	BPLCON1
+;	fc_colour10, 11	as always
+;	fc_second	a wait for the left edge. There is no second road here
+;	fc_colour9	colour 0, the outside's. Colour 9 itself is set once, on the first of them in place of colour 11
+;
+; The line after the last has colour 0 first, too, for the right edge of the last.
+;
+; floor.s does not know: it goes on writing the values where they were, each time, and they are moved afterwards.
 DAYLIGHT_LINE	equ	HORIZON+FIRST_ROW
 CLEARER		equ	14				; it has the colours of rows so much nearer, or it would be lost in the haze
+RIGHT_EDGE	equ	$d9
+LEFT_EDGE	equ	$3f
 tunnel_daylight:
-	cmp.w	#2,tunnel_on
-	bne	.done
-	tst.w	look_shown
-	beq	.done
-	bsr	end_in_sight
-	bne	.done
-	move.w	end_ground(pc),d7
-	sub.w	#DAYLIGHT_LINE,d7		; d7 = lines
-	ble	.done
 	move.l	back_copper,a0
 	lea	copper_head_end-copper_head(a0),a0
+	moveq	#0,d7				; d7 = lines
+	cmp.w	#2,tunnel_on
+	bne	.known
+	tst.w	look_shown
+	beq	.known
+	bsr	end_in_sight
+	bne	.known
+	move.w	end_ground(pc),d7
+	sub.w	#DAYLIGHT_LINE,d7
+	bpl	.some
+	moveq	#0,d7
+.some:
 	move.w	d7,d0
 	add.w	#DAYLIGHT_LINE-FLOOR_FIRST,d0
 	cmp.w	COLOURS_WRONG(a0),d0		; floor.s will have to put them back
 	ble	.known
 	move.w	d0,COLOURS_WRONG(a0)
 .known:
+	move.w	EDGE_LINES(a0),d1
+	tst.w	d7
+	beq	.none_now
+	addq.w	#1,d7				; (with the one after the last)
+.none_now:
+	move.w	d7,EDGE_LINES(a0)
 	lea	(DAYLIGHT_LINE-FLOOR_FIRST)*FLOOR_COPPER(a0),a0
+	sub.w	d7,d1				; are there lines that were like this in this list, and are not any more?
+	ble	.none_back
+	move.w	d7,d0
+	mulu	#FLOOR_COPPER,d0
+	lea	(a0,d0.l),a3
+	subq.w	#1,d1
+.back:
+	move.b	#$df,fc_wait+1(a3)		; (as in copper.s)
+	move.w	#BPLCON1,fc_scroll(a3)
+	move.w	#COLOR00,fc_colour0(a3)
+	move.w	#COLOR00+11*2,fc_colour11(a3)
+	move.w	#$1fe,fc_second(a3)
+	move.w	#COLOR00+9*2,fc_colour9(a3)
+	lea	FLOOR_COPPER(a3),a3
+	dbra	d1,.back
+.none_back:
+	subq.w	#2,d7
+	bmi	.done
+	move.l	a0,-(sp)
 	lea	colours_new+sc_road+(FIRST_ROW+CLEARER)*FAR_COLOURS,a1
 	move.l	road_floor+fl_rows,a2
 	lea	FIRST_ROW*4(a2),a2
 	move.w	camera_z,d2
-	moveq	#FAR_ROWS-FIRST_ROW-CLEARER,d3		; rows with colours of their own
-	subq.w	#1,d7
+	moveq	#FAR_ROWS-FIRST_ROW-CLEARER,d3	; rows with colours of their own
+	move.w	#((DAYLIGHT_LINE+$2c)<<8)|LEFT_EDGE,d4
 .row:
 	move.w	(a2),d0
 	addq.l	#4,a2
@@ -452,17 +497,37 @@ tunnel_daylight:
 	bpl.s	.even
 	addq.l	#8,a3
 .even:
-	move.w	(a3)+,fc_colour0+2(a0)
-	move.w	(a3)+,fc_colour9+2(a0)
-	move.w	(a3)+,fc_colour10+2(a0)
-	move.w	(a3)+,fc_colour11+2(a0)
+	bsr.s	.right_edge
+	move.l	4(a3),d0
+	move.w	d0,fc_colour11+2(a0)
+	swap	d0
+	move.w	d0,fc_colour10+2(a0)
+	move.w	d4,fc_second(a0)
+	move.w	#$fffe,fc_second+2(a0)
+	move.w	#COLOR00,fc_colour9(a0)
+	move.w	(a3),fc_colour9+2(a0)
+	add.w	#$100,d4
 	lea	FLOOR_COPPER(a0),a0
 	subq.w	#1,d3
 	bmi.s	.near
 	lea	FAR_COLOURS(a1),a1
 .near:
 	dbra	d7,.row
+	bsr.s	.right_edge			; after the last: as it was, but for the order
+	move.w	#$1fe,fc_second(a0)
+	move.w	#COLOR00+9*2,fc_colour9(a0)
+	move.l	(sp)+,a0
+	move.w	#COLOR00+9*2,fc_colour11(a0)
+	move.w	colours_new+sc_road+FAR_ROWS*FAR_COLOURS+2,fc_colour11+2(a0)
 .done:
+	rts
+.right_edge:
+	move.b	#RIGHT_EDGE,fc_wait+1(a0)
+	move.w	fc_scroll+2(a0),d5
+	move.w	#COLOR00,fc_scroll(a0)
+	move.w	fc_colour0+2(a0),fc_scroll+2(a0)
+	move.w	#BPLCON1,fc_colour0(a0)
+	move.w	d5,fc_colour0+2(a0)
 	rts
 
 ; two of them, at the distance of tunnel_scale. d4.w = planes. Changes d0-d3/d5-d6/a0/a2

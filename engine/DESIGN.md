@@ -241,7 +241,7 @@ first part goes there, which leaves its place in chip memory free (`spare_chip`)
 
 | | Memory in use | Free in 512K |
 |---|---|---|
-| Racer | 507K | 0.1K |
+| Racer | 506K | 0.6K |
 | Shooter | 432K | 75K |
 
 (K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 80K more of chip memory. It uses 31K of that for scenery, or 68K on a fast machine.
@@ -288,7 +288,9 @@ A set can have a second set of colours, for everything on the screen, and the ga
   strike, with seconds in between, for the sake of those who are sensitive to it;
 * tunnels (`tunnel.s`). Outside, the front playfield is a rock face with a black mouth in it, which grows until it fills the screen. At that moment the colours change, and the sky is the roof. Inside, ribs and lamps come past. It is
   all rectangles, filled by the blitter one plane at a time. Through the far end the road beyond can be seen: from the horizon down to where the end stands, the copper list gets the outside's colours, as on a bridge, and two rectangles
-  are the walls beside the opening. The border of the screen has the ground's colour on those lines, so there is a bright mark at each side of the picture. The original chips have no way to turn that off.
+  are the walls beside the opening. The ground is colour 0, and so is the
+  border of the screen. To keep the border as dark as the tunnel, the copper changes colour 0 twice on those lines, at the right edge of the picture and at the left. That is a wait and a move more than there is room for, so the moves have
+  another order there, and colour 9 stays the same (`tunnel_daylight`).
 
 ### Bridges
 

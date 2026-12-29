@@ -4,7 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Racer: memory on a plain A500**. 272 bytes are left, so nothing of any size can be added before some is freed. Some ways: a smaller `SET_SIZE` (83K; it has given 1K already). The city,
+1. [ ] **Racer: memory on a plain A500**. 608 bytes are left, so nothing of any size can be added before some is freed. Some ways: a smaller `SET_SIZE` (83K; it has given 1.5K already). The city,
    the Alps and Egypt fill it, and so do the places with weather, which keep 13K of it for that: their scenery would have to be drawn a little smaller. Smaller hill tables. And the FPS figure can go when the testing is over
 2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; the racer missed about 640 updates in a race of 12,000 when that was last measured, most of
    them in the last stages, with seven or eight rivals. Since then it has lost its gateways on an A500 and gained bridges: measure again
