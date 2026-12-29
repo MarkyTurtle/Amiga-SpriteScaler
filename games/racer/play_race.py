@@ -2,13 +2,13 @@
 """play_race.py disk.adf racer.hunks main.lst [races]: ride whole races on an emulated 68000, with models of the blitter, the vertical blank, the
 disk, the sound channels and the joystick.
 
-Every blit must stay inside a screen that is not being shown, and none may start while another is running. There must be no
+Every blit must stay inside a screen that is not being shown, everything drawn must be cleared before the next picture goes there, and none may start while another is running. There must be no
 exception, nor may anything be written over the program. The interrupts come at random moments. Three kinds of MACHINE, in the environment, show different scenery. The rider keeps to the road as well as
 he can, which does not save him from the rivals. In every second race he takes the second road at the first and the third fork. In every second race he is given more time, so that he gets to the end, and the cup;
 but at one checkpoint the time runs out just before the line."""
 import os, random, re, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '../../engine/tests'), os.path.join(HERE, '../../engine/tools')]
-import machine68k as mk
+import machine68k as mk, numpy as np
 from floppy import Drive
 from link import link
 
@@ -45,6 +45,8 @@ class Chips(Drive):
         if r in (0x9a, 0x9c):
             name = 'enabled' if r == 0x9a else 'requests'; old = getattr(self, name); setattr(self, name, old | v & 0x7fff if v & 0x8000 else old & ~v)
         assert not (self.running and r in (0x88, 0x8a)), 'the copper restarted while the blitter was running'
+        if r == 0x96 and v == 0x8400:                                       # drawing starts
+            k = next(i for i in range(3) if mem.r32(label['back_buffer']) == screens[i]); assert not self.dirty[k].any(), 'not everything has been cleared: at %s' % np.flatnonzero(self.dirty[k])[:9]
         if r == 0x86: self.shown = self.regs[0x84] << 16 | v
         if r == 0x58: self.blit(v)
         super().w16(a, v)
@@ -56,13 +58,14 @@ class Chips(Drive):
         k = max((i for i, s in enumerate(screens) if s - SPARE <= to and end <= s + screen + SPARE), key=lambda i: self.shown != coppers[i], default=None)          # (a line at the end of one could be the first of the next)
         assert k is not None and mod >= 0, name + 'outside the screens'
         assert self.shown != coppers[k], name + 'on the screen that is being shown'
+        first = (to - screens[k] + SPARE) // 2; places = first + np.arange(lines)[:, None] * (words + mod // 2) + np.arange(words); self.dirty[k][places] = bool(g[0x40] & 0x0e00)          # what is drawn has to be cleared again
         self.running = True; time = words * lines * (8 if g[0x40] & 0x0e00 else 4); self.busy = self.now + time
         if g[0x40] & 0x0e00: self.now = self.busy                          # it leaves the CPU nothing
         self.blits += 1
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
-screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); flashes = 0; gates = set(); typed = set(); saved = {}; unsaved = lambda: typed - set(saved); legs = gone = scored = overtaken = renewed = most_points = 0
+screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = 0; looks = set(); flashes = 0; gates = set(); typed = set(); saved = {}; unsaved = lambda: typed - set(saved); legs = gone = scored = overtaken = renewed = calm = most_points = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
@@ -97,9 +100,9 @@ try:
                 points, texts = mem.r32(label['score']), label['text_shown']; read = lambda f: bytes(mem.r_block(texts + 8 * f, 6)).decode()
                 assert points >= scored - 1000 * 10, 'the score went down: %d to %d' % (scored, points)          # (a crash may cost the places of all the rivals there are)
                 scored, overtaken = points, get('passed'); assert (mem.r32(label['travelled']) >> 8) * 10 - points < 50 * 44 // 16 and abs(int(read(1)) - points) < 3000, 'not the score: %s, %d' % (read(1), points)
-                shown = mem.r8(label['time_shown']); shown = (shown >> 4) * 10 + (shown & 15); assert abs(shown - min(99, get('time_left') / 50)) < 3 or len(ended) % 2 or get('time_left') < 100 or renewed != get('time_left') // 1000, 'the wrong time: %d' % shown
+                shown = mem.r8(label['time_shown']); shown = (shown >> 4) * 10 + (shown & 15); assert abs(shown - min(99, get('time_left') / 50)) < 3 or len(ended) % 2 or get('time_left') < 100 or calm < 20, 'the wrong time: %d' % shown
             if phase != 2: scored = overtaken = 0
-            renewed = get('time_left') // 1000
+            calm = calm + 1 if get('time_left') <= renewed else 0; renewed = get('time_left')          # (it takes a few updates to show new time)
             if phase == 2 and get('stage') not in stages: stages.append(get('stage'))
             if phase == 2 and len(ended) % 2 and get('place') not in ways: ways.append(get('place'))
             if phase == 2:                                              # the other colours come and go with what they are for

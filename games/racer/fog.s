@@ -136,6 +136,7 @@ make_flash:
 draw_bolt:
 	tst.b	flash_on
 	beq	.none
+	bsr	fill_ready
 	move.w	bolt_x(pc),d7
 	move.w	d7,d0
 	sub.w	#BOLT_REACH,d0

@@ -104,6 +104,24 @@ rivals_update:
 	lsr.w	#2,d1
 	add.w	d1,d0
 	move.w	d0,bend_slows
+	moveq	#2,d1				; which of five leans in this bend: upright, or over to one side, once or twice
+	move.w	bend,d0
+	cmp.w	#BEND_LINE,d0
+	ble	.not_right_bend
+	addq.w	#1,d1
+	cmp.w	#BEND_DEEP,d0
+	ble	.bend_done
+	addq.w	#1,d1
+	bra	.bend_done
+.not_right_bend:
+	cmp.w	#-BEND_LINE,d0
+	bge	.bend_done
+	subq.w	#1,d1
+	cmp.w	#-BEND_DEEP,d0
+	bge	.bend_done
+	subq.w	#1,d1
+.bend_done:
+	move.w	d1,bend_lean
 	lea	rivals(pc),a2
 	lea	objects+OBJECT*(SCENERY+FLAGS),a3
 	moveq	#RIVALS-1,d7
@@ -340,23 +358,7 @@ rivals_update:
 	blt	.not_seen
 	cmp.w	#Z_FAR,d3
 	bge	.not_seen
-	moveq	#2,d1				; d1 = which of five leans: upright,
-	move.w	bend,d0				; over in a bend,
-	cmp.w	#BEND_LINE,d0
-	ble	.not_right_bend
-	addq.w	#1,d1
-	cmp.w	#BEND_DEEP,d0
-	ble	.bend_done
-	addq.w	#1,d1
-	bra	.bend_done
-.not_right_bend:
-	cmp.w	#-BEND_LINE,d0
-	bge	.bend_done
-	subq.w	#1,d1
-	cmp.w	#-BEND_DEEP,d0
-	bge	.bend_done
-	subq.w	#1,d1
-.bend_done:
+	move.w	bend_lean(pc),d1		; d1 = which of five leans: for the bend,
 	move.w	rv_lane(a2),d0			; and to where it is going
 	sub.w	rv_x(a2),d0
 	cmp.w	#6*16,d0
@@ -547,6 +549,7 @@ rivals_start:
 rivals:
 	GRID
 rival_numbers:	dc.w	4,5,6,6,7,8,4			; how many in each stage
+bend_lean:	dc.w	0
 bend_slows:	dc.w	0				; what the bend here takes off their speed,
 bend_most:	dc.w	0				; and the most that it allows
 rivals_now:	dc.w	0

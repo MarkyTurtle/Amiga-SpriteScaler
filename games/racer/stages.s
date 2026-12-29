@@ -765,13 +765,15 @@ place_scenery:
 	move.w	place,d1
 	add.w	d1,d1
 	move.w	thin(pc,d1.w),d1
+	tst.b	over_seen			; and less again while there is a gateway, which is many images
+	beq	.all_of_it
+	or.w	#%1010110110101,d1
 .all_of_it:
 	moveq	#SCENERY-1,d2
+	add.w	#Z_GONE,d4
 .object:
-	move.w	ob_z(a0),d0
-	sub.w	d4,d0
-	cmp.w	#Z_GONE,d0
-	bge	.next
+	cmp.w	ob_z(a0),d4
+	ble	.next
 	tst.w	d3
 	beq	.nothing
 	btst	d2,d1

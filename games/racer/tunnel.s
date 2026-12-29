@@ -16,13 +16,14 @@ TUNNEL_HIGH	equ	200				; and to the roof
 TUNNEL_EDGE	equ	24				; the stones around the mouth
 TUNNEL_X	equ	166				; how far to the side the bike can go in there
 WALL_X		equ	174				; and who is further out than this when he gets there hits the wall
-RIB_SPACE	equ	384
-RIBS		equ	6				; the most to be drawn
+RIB_SPACE	equ	448
+RIBS		equ	5				; the most to be drawn
 RIB_FAR		equ	2300
 RIB_NEAR	equ	900				; lighter from here on
 RIB_WIDE	equ	18
 RIB_FAINT	equ	1500				; from here on only its lamps can be seen
 STONES_SEEN	equ	2600				; how near it has to be for the small things on the rock,
+FACE_NEAR	equ	2200				; and for all the steps of the mountain,
 LAMPS_SEEN	equ	1800				; and the first lamps in the mouth
 END_ASIDE	equ	60				; the far end is seen when it is no more than so many pixels to the side
 NEAREST		equ	72				; what is nearer is not drawn
@@ -71,8 +72,11 @@ tunnel_update:
 	move.l	d1,tunnel_end
 	move.l	tn_face(a0),tunnel_face
 	move.w	tn_light(a0),light
+	tst.b	big_things			; nothing new beside the road from here on; on a slow machine nothing beside the mountain at all
+	beq	.no_more
 	cmp.l	#Z_FAR,d0
 	bge	.scenery
+.no_more:
 	cmp.l	#Z_FAR-100,d1
 	blt	.scenery
 	st	no_scenery
@@ -115,6 +119,13 @@ tunnel_update:
 	clr.w	look_time			; at once, in and out
 	rts
 
+; so many units, at this scale, in pixels. d7.w = scale. \2 = where to
+SIZE	macro
+	move.w	#(\1)*8,\2
+	mulu	d7,\2
+	swap	\2
+	endm
+
 ; before the objects, in place of a second road. in: a1 = screen buffer, a4 = its clear list. The blitter must have finished. out: a4 moved on. Changes d0-d7/a0/a2-a3/a5
 draw_tunnel:
 	move.w	tunnel_on(pc),d0
@@ -134,17 +145,64 @@ draw_tunnel:
 	lsr.l	#8,d0
 	move.w	d0,rise
 .risen:
+	bsr	fill_ready
 	move.l	tunnel_face(pc),a3
+	cmp.l	#FACE_NEAR,tunnel_z
+	blt	.close
+	move.l	(a3),a3				; the same with fewer parts
+.close:
+	addq.l	#4,a3
 	movem.w	(a3)+,d0-d1/d3			; how wide and high it is
 	moveq	#0,d2
 	bsr	world_box
 	bsr	clear_box
+	movem.w	(a3)+,d0-d3			; and a narrower part on top of that
+	tst.w	d3
+	beq	.no_top
+	bsr	world_box
+	bsr	clear_box
+.no_top:
+	move.w	#-1,row_bottom
 .step:
 	movem.w	(a3)+,d0-d4			; from, to; bottom, top; which planes
 	tst.w	d4
 	beq	.steps_done
-	bsr	world_fill
+	cmp.w	row_bottom(pc),d2		; they come in rows, upwards
+	beq	.same_row
+	move.w	d2,row_bottom
+	move.w	rise(pc),d5
+	mulu	d5,d2
+	lsl.l	#3,d2
+	swap	d2
+	mulu	d5,d3
+	lsl.l	#3,d3
+	swap	d3
+	neg.w	d2
+	neg.w	d3
+	add.w	ground(pc),d2
+	ble	.above				; this one is above the screen, and so are all the others
+	add.w	ground(pc),d3
+	move.w	d3,row_lines
+	move.w	d2,row_lines+2
+.same_row:
+	move.w	scale(pc),d5
+	sub.w	camera_x,d0
+	muls	d5,d0
+	lsl.l	#3,d0
+	swap	d0
+	add.w	middle(pc),d0
+	sub.w	camera_x,d1
+	muls	d5,d1
+	lsl.l	#3,d1
+	swap	d1
+	add.w	middle(pc),d1
+	movem.w	row_lines(pc),d2-d3
+	bsr	fill_box
 	bra	.step
+.above:
+	lea	10(a3),a3
+	tst.w	-2(a3)
+	bne	.above
 .steps_done:
 	cmp.l	#STONES_SEEN,tunnel_z
 	bge	.stones_done
@@ -178,6 +236,7 @@ draw_tunnel:
 
 ; --- inside
 .inside:
+	bsr	fill_ready
 	move.l	tunnel_end(pc),d0
 	cmp.l	#TUNNEL_SEEN,d0
 	bge	.no_end
@@ -229,33 +288,80 @@ draw_tunnel:
 	moveq	#%011,d4
 .dark:
 	movem.l	d5/d7,-(sp)
+; everything about it is worked out here at once: sizes on the screen, from the scale
+	move.w	scale(pc),d7
+	move.w	camera_x,d0
+	muls	d7,d0
+	lsl.l	#3,d0
+	swap	d0
+	neg.w	d0
+	add.w	middle(pc),d0
+	move.w	d0,rib_middle			; the middle of the tunnel, not of the screen
+	SIZE	TUNNEL_HALF,d1
+	move.w	d1,rib_half
+	SIZE	TUNNEL_HIGH,d2
+	neg.w	d2
+	add.w	ground(pc),d2
+	move.w	d2,rib_roof			; the line where the roof is
 	cmp.w	#RIB_FAINT,d5
 	bge	.roof
-	move.w	#-TUNNEL_HALF,d1
+	mulu	d7,d6
+	lsl.l	#3,d6
+	swap	d6
+	move.w	d6,-(sp)
+	move.w	rib_middle(pc),d1		; left
+	sub.w	rib_half(pc),d1
+	ble	.no_left
 	move.w	d1,d0
 	sub.w	d6,d0
-	move.w	d6,-(sp)
+	move.w	ground(pc),d3
 	bsr	.bar
-	move.w	(sp)+,d6
-	move.w	#TUNNEL_HALF,d0
+.no_left:
+	move.w	(sp)+,d1
+	move.w	rib_middle(pc),d0		; right
+	add.w	rib_half(pc),d0
+	cmp.w	#SCREEN_W,d0
+	bge	.roof
+	add.w	d0,d1
+	move.w	rib_roof(pc),d2
+	move.w	ground(pc),d3
+	bsr	.bar
+.roof:						; the roof, with the lamps
+	SIZE	16,d3
+	add.w	rib_roof(pc),d3
+	ble	.no_roof			; above the screen
+	move.w	d3,rib_lamps+2
+	SIZE	2,d2
+	add.w	rib_roof(pc),d2
+	move.w	d2,rib_lamps
+	SIZE	14,d2
+	neg.w	d2
+	add.w	rib_roof(pc),d2
+	move.w	rib_middle(pc),d0
 	move.w	d0,d1
-	add.w	d6,d1
-	bsr	.bar
-.roof:
-	move.w	#-TUNNEL_HALF,d0
-	move.w	#TUNNEL_HALF,d1
-	move.w	#TUNNEL_HIGH-16,d2		; the roof, with the lamps
-	move.w	#TUNNEL_HIGH+14,d3
-	bsr	world_box
+	sub.w	rib_half(pc),d0
+	add.w	rib_half(pc),d1
+	movem.w	d0-d2,-(sp)
 	bsr	clear_box
-	beq	.no_roof
-	move.w	#-TUNNEL_HALF,d0
-	move.w	#TUNNEL_HALF,d1
-	move.w	#TUNNEL_HIGH,d2
-	move.w	#TUNNEL_HIGH+14,d3
-	bsr	world_fill
+	movem.w	(sp)+,d0-d2
+	move.w	rib_roof(pc),d3
+	bsr	fill_box
 	moveq	#%110,d4
-	bsr	lamps
+	SIZE	112,d0
+	SIZE	64,d1
+	movem.w	d0-d1,-(sp)
+	neg.w	d0
+	neg.w	d1
+	add.w	rib_middle(pc),d0
+	add.w	rib_middle(pc),d1
+	movem.w	rib_lamps(pc),d2-d3
+	bsr	fill_box
+	movem.w	(sp)+,d0-d1
+	exg	d0,d1
+	add.w	rib_middle(pc),d0
+	add.w	rib_middle(pc),d1
+	movem.w	rib_lamps(pc),d2-d3
+	bsr	fill_box
 .no_roof:
 	movem.l	(sp)+,d5/d7
 	add.l	#RIB_SPACE,d5
@@ -264,9 +370,6 @@ draw_tunnel:
 	sf	over_light
 	rts
 .bar:
-	moveq	#0,d2
-	move.w	#TUNNEL_HIGH,d3
-	bsr	world_box
 	movem.w	d0-d3,-(sp)
 	bsr	clear_box
 	movem.w	(sp)+,d0-d3
@@ -383,7 +486,7 @@ clear_box:
 ; add some bits to the colours in it. in: as for world_box, d4.w = planes. Changes d0-d3/d5-d6/a0/a2
 world_fill:
 	bsr	world_box
-; in: as from world_box, d4.w = planes. The same
+; in: as from world_box, d4.w = planes. The same. fill_ready has to be called before the first
 fill_box:
 	ON_SCREEN
 	lea	first_masks,a0
@@ -394,42 +497,150 @@ fill_box:
 	and.w	d0,d1
 	add.w	d1,d1
 	move.w	last_masks-first_masks(a0,d1.w),d1
+	tst.b	over_light
+	bne	.over
+	cmp.w	#6,d5				; a large one?
+	blt	.small
+	cmp.w	#16,d3
+	bge	.large
+.small:
 	move.w	#SCREEN_ROW,d2
 	sub.w	d5,d2
 	sub.w	d5,d2
 	lsl.w	#6,d3
 	or.w	d5,d3
 	WAITBLIT
-	move.l	#$03fa0000,BLTCON0(a6)		; D = A or C, where A is all ones, but for the masks
-	move.w	#$ffff,BLTADAT(a6)
 	move.w	d6,BLTAFWM(a6)
 	move.w	d1,BLTALWM(a6)
 	move.w	d2,BLTCMOD(a6)
 	move.w	d2,BLTDMOD(a6)
-	moveq	#0,d0
+	move.w	d4,d0
 .plane:
-	btst	d0,d4
-	beq.s	.not_this
+	lsr.w	#1,d0
+	bcc	.next_plane
 	WAITBLIT
-	move.w	#$03fa,BLTCON0(a6)
-.go:
 	move.l	a2,BLTCPTH(a6)
 	move.l	a2,BLTDPTH(a6)
 	move.w	d3,BLTSIZE(a6)
 .next_plane:
 	lea	PLANE_ROW(a2),a2
-	addq.w	#1,d0
-	cmp.w	#PLANES,d0
-	blt.s	.plane
+	tst.w	d0
+	bne	.plane
 .none:
 	rts
-.not_this:
-	tst.b	over_light
-	beq.s	.next_plane
-	WAITBLIT
-	move.w	#$030a,BLTCON0(a6)		; C, but not where A is
-	bra.s	.go
 
+; a large one: only its first and last word have to be read. The others are written, which takes half the time
+.large:
+	movem.l	d4/d7/a3,-(sp)
+	lsl.w	#6,d3				; d3 = lines, for BLTSIZE
+	move.l	a2,a3				; a3 = where the inner part starts,
+	cmp.w	#-1,d6
+	beq	.whole_first
+	addq.l	#2,a3
+	subq.w	#1,d5				; d5 = its words
+.whole_first:
+	move.w	d5,d7
+	cmp.w	#-1,d1
+	beq	.whole_last
+	subq.w	#1,d5
+.whole_last:
+	add.w	d7,d7
+	lea	-2(a3,d7.w),a0			; a0 = the last word
+	move.w	#SCREEN_ROW,d2
+	sub.w	d5,d2
+	sub.w	d5,d2				; d2 = its modulo
+	or.w	d3,d5
+	addq.w	#1,d3
+	move.w	d4,d0
+.large_plane:
+	lsr.w	#1,d0
+	bcc	.next_large
+	WAITBLIT
+	move.w	#$01ff,BLTCON0(a6)		; all ones
+	move.w	d2,BLTDMOD(a6)
+	move.l	a3,BLTDPTH(a6)
+	move.w	d5,BLTSIZE(a6)
+	move.w	#SCREEN_ROW-2,d4
+	cmp.w	#-1,d6
+	beq	.no_first
+	WAITBLIT
+	move.w	#$03fa,BLTCON0(a6)
+	move.w	#-1,BLTALWM(a6)
+	move.w	d6,BLTAFWM(a6)
+	move.w	d4,BLTCMOD(a6)
+	move.w	d4,BLTDMOD(a6)
+	move.l	a2,BLTCPTH(a6)
+	move.l	a2,BLTDPTH(a6)
+	move.w	d3,BLTSIZE(a6)
+.no_first:
+	cmp.w	#-1,d1
+	beq	.no_last
+	WAITBLIT
+	move.w	#$03fa,BLTCON0(a6)
+	move.w	#-1,BLTALWM(a6)
+	move.w	d1,BLTAFWM(a6)
+	move.w	d4,BLTCMOD(a6)
+	move.w	d4,BLTDMOD(a6)
+	move.l	a0,BLTCPTH(a6)
+	move.l	a0,BLTDPTH(a6)
+	move.w	d3,BLTSIZE(a6)
+.no_last:
+.next_large:
+	lea	PLANE_ROW(a2),a2
+	lea	PLANE_ROW(a3),a3
+	lea	PLANE_ROW(a0),a0
+	tst.w	d0
+	bne	.large_plane
+	WAITBLIT
+	move.w	#$03fa,BLTCON0(a6)		; as fill_ready left it
+	movem.l	(sp)+,d4/d7/a3
+	rts
+
+; in front of the light at the far end: the bits that are not in d4 go
+.over:
+	move.w	#SCREEN_ROW,d2
+	sub.w	d5,d2
+	sub.w	d5,d2
+	lsl.w	#6,d3
+	or.w	d5,d3
+	WAITBLIT
+	move.w	d6,BLTAFWM(a6)
+	move.w	d1,BLTALWM(a6)
+	move.w	d2,BLTCMOD(a6)
+	move.w	d2,BLTDMOD(a6)
+	moveq	#0,d0
+.over_plane:
+	move.w	#$030a,d1			; C, but not where A is
+	btst	d0,d4
+	beq	.take_away
+	move.w	#$03fa,d1
+.take_away:
+	WAITBLIT
+	move.w	d1,BLTCON0(a6)
+	move.l	a2,BLTCPTH(a6)
+	move.l	a2,BLTDPTH(a6)
+	move.w	d3,BLTSIZE(a6)
+	lea	PLANE_ROW(a2),a2
+	addq.w	#1,d0
+	cmp.w	#PLANES,d0
+	blt	.over_plane
+	WAITBLIT
+	move.w	#$03fa,BLTCON0(a6)
+	rts
+
+; what the blitter needs for all of them
+fill_ready:
+	WAITBLIT
+	move.l	#$03fa0000,BLTCON0(a6)		; D = A or C, where A is all ones, but for the masks
+	move.w	#$ffff,BLTADAT(a6)
+	rts
+
+row_bottom:	dc.w	0
+row_lines:	dc.w	0,0				; top and bottom of the row
+rib_middle:	dc.w	0
+rib_half:	dc.w	0
+rib_roof:	dc.w	0
+rib_lamps:	dc.w	0,0
 tunnel_on:	dc.w	0				; 1: its mouth is ahead, 2: inside
 tunnel_z:	dc.l	0				; to the mouth, negative beyond it
 tunnel_end:	dc.l	0				; to the far end
@@ -450,9 +661,12 @@ mouth:
 	dc.w	TUNNEL_HALF,EDGE,0,TUNNEL_HIGH,%011
 	dc.w	-EDGE,EDGE,TUNNEL_HIGH,HIGH_EDGE,%011
 
-; what the mouth is in: left, right, top; then the parts of it, which must not overlap; then what lies on them
+; what the mouth is in: a simpler one for far away; left, right, top of its lower part; left, right, bottom, top of the narrower one above, or 0s;
+; then the parts of it, which must not overlap, row by row upwards; then what lies on them
 face_mountain:						; a shaded side and a lit one, and snow from half way up
-	dc.w	-1500,1420,985
+	dc.l	face_mountain_far
+	dc.w	-1500,1420,465
+	dc.w	-830,720,465,985
 	dc.w	-1500,-214,0,60,%010
 	dc.w	214,1420,0,60,%010
 	dc.w	-1430,-214,60,120,%010
@@ -508,8 +722,38 @@ face_mountain:						; a shaded side and a lit one, and snow from half way up
 	dc.w	420,560,340,356,%001
 	dc.w	120,290,430,446,%001
 	dc.w	0,0,0,0,0
+; two rows in one
+face_mountain_far:
+	dc.l	0
+	dc.w	-1465,1375,510
+	dc.w	-680,625,510,985
+	dc.w	-1465,-214,0,120,%010
+	dc.w	214,1375,0,120,%010
+	dc.w	-1370,-214,120,224,%010
+	dc.w	214,1270,120,224,%010
+	dc.w	-1190,1110,224,325,%010
+	dc.w	-1190,-15,224,325,%001
+	dc.w	-1010,955,325,415,%010
+	dc.w	-1010,30,325,415,%001
+	dc.w	-860,785,415,510,%010
+	dc.w	-860,0,415,510,%001
+	dc.w	-680,-300,510,600,%100
+	dc.w	-300,625,510,600,%010
+	dc.w	-300,30,510,600,%001
+	dc.w	-530,-15,600,690,%100
+	dc.w	-15,455,600,690,%011
+	dc.w	-390,15,690,780,%100
+	dc.w	15,315,690,780,%011
+	dc.w	-262,-10,780,865,%100
+	dc.w	-10,202,780,865,%011
+	dc.w	-125,13,865,985,%100
+	dc.w	13,80,865,985,%011
+	dc.w	0,0,0,0,0
+	dc.w	0,0,0,0,0
 face_wall:
+	dc.l	face_wall
 	dc.w	-1500,1500,372
+	dc.w	0,0,0,0
 	dc.w	-1500,-EDGE,0,HIGH_EDGE,%010
 	dc.w	EDGE,1500,0,HIGH_EDGE,%010
 	dc.w	-1500,1500,HIGH_EDGE,340,%010

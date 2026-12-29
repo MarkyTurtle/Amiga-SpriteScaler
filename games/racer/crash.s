@@ -52,13 +52,13 @@ crash_check:
 	lea	objects,a0
 	lea	hit_half,a1
 	moveq	#HITS-1,d2
+	move.w	#HIT_Z,d5
+	add.w	d4,d5
 .object:
-	move.w	ob_z(a0),d0			; does it get to the bike in this step?
-	cmp.w	#HIT_Z,d0
+	cmp.w	ob_z(a0),d5			; does it get to the bike in this step?
+	blt.s	.next
+	cmp.w	#HIT_Z,ob_z(a0)
 	ble.s	.next
-	sub.w	d4,d0
-	cmp.w	#HIT_Z,d0
-	bgt.s	.next
 	move.w	bend,d1
 	moveq	#BIKE_BEND,d0
 	asr.w	d0,d1

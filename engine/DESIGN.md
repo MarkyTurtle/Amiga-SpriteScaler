@@ -232,10 +232,10 @@ first part goes there, which leaves its place in chip memory free (`spare_chip`)
 
 | | Memory in use | Free in 512K |
 |---|---|---|
-| Racer | 501K | 5K |
+| Racer | 503K | 4K |
 | Shooter | 428K | 78K |
 
-(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 73K more of chip memory, and uses 61K of it for scenery.
+(K = 1,000 bytes. The loader needs the top 16K, `$7C000`-`$7FFFF`, only while loading.) With 512K of other memory the racer has 75K more of chip memory, and uses 61K of it for scenery.
 
 ## Sound (`music.s`)
 
