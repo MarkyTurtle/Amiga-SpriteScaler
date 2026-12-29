@@ -3,7 +3,7 @@
 
 Everything has the four colours of a hardware sprite: 0 transparent, 1 the face, whose colour the copper changes from line to line, 2 the dark edge,
 3 a bright edge along the top. In panel.i:
-  panel_logo        the two words, LOGO_LINES each: for each line three longs of plane 1, then three of plane 2
+  panel_logo        its two lines, LOGO_1_LINES and LOGO_2_LINES high: for each line three longs of plane 1, then three of plane 2
   timer_digits      16 x TIMER_LINES: two words a line, 0 to 9, a dash and an empty one
   speed_digits      10 x SPEED_LINES, the same way
   small_letters     5 x SMALL_LINES, space to Z
@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 BIG = 8                                         # everything is drawn this much larger first
-TOP, TIMER_LINES, SPEED_LINES, SMALL_LINES, LOGO_LINES, LOGO_WIDE = 6, 19, 12, 7, 23, 96
+TOP, TIMER_LINES, SPEED_LINES, SMALL_LINES, LOGO_LINES, LOGO_WIDE = 6, 19, 12, 7, (15, 31), 96
 BANDS = {0: '$036', 14: '$047', 28: '$158'}     # the top of the sky: the screen line where each starts
 
 # --- shapes
@@ -66,23 +66,28 @@ def letter(c):
         face = np.array([[x == '#' for x in line] for line in LETTERS[c].split()]); out[1:, 1:][face] = 2; out[:6, :4][face] = 1
     return out
 
-def word(text, lean=0.28, t=5.6):
-    """Thick leaning letters, with speed lines cut into the first."""
-    high = LOGO_LINES - 2; h = t / 2; x = 1.0; lines = []; areas = []; wides = dict(K=20, N=19.4, E=17, D=19, O=19, W=25); gap = 1.7
-    for c in text:
-        w = wides[c]; l, r, u, b = x, x + w, 0, high; bar = lambda x0: [(x0, u), (x0 + t, u), (x0 + t, b), (x0, b)]; m = high / 2
-        flat = lambda y, x0=l, x1=r: [(x0, y), (x1, y), (x1, y + t * .82), (x0, y + t * .82)]
-        if c == 'K': areas += [bar(l), [(r - 7.5, u), (r, u), (l + t + 4.5, m + 1.8), (l + t - 1, m + 1.8), (l + t - 1, m - 1.6)], [(l + t + 1, m - 1), (l + t + 5, m - 4), (r + .5, b), (r - 7, b)]]
-        if c == 'E': areas += [bar(l), flat(u), flat(m - t * .41, l, r - 2.5), flat(b - t * .82)]
-        if c == 'N': areas += [bar(l), bar(r - t), [(l, u), (l + t + 1, u), (r, b), (r - t - 1, b)]]
-        if c == 'D': areas += [bar(l), [(l, u), (r - 6, u), (r, u + 6), (r, b - 6), (r - 6, b), (l, b), (l, b - t * .82), (r - t - 2, b - t * .82), (r - t, b - 7), (r - t, u + 7), (r - t - 2, u + t * .82), (l, u + t * .82)]]
-        if c == 'O': areas += [[(l + 5, u), (r - 5, u), (r, u + 5), (r, b - 5), (r - 5, b), (l + 5, b), (l, b - 5), (l, u + 5)]]
-        if c == 'W': areas += [[(l, u), (l + t, u), (l + t + 2, b), (l + 3, b)], [(r - t, u), (r, u), (r - 3, b), (r - t - 2, b)], [(l + 3, b), (l + t + 3, b), (l + w / 2 + 2.6, u + 4), (l + w / 2 - 2.6, u + 4)], [(r - 3, b), (r - t - 3, b), (l + w / 2 - 2.6, u + 4), (l + w / 2 + 2.6, u + 4)]]
-        if c == 'O': hole = [(l + t + 1.2, u + t * .82), (r - t - 1.2, u + t * .82), (r - t, u + t * .82 + 1.6), (r - t, b - t * .82 - 1.6), (r - t - 1.2, b - t * .82), (l + t + 1.2, b - t * .82), (l + t, b - t * .82 - 1.6), (l + t, u + t * .82 + 1.6)]
-        x += w + gap
-    slant = lambda area: [(px + (high - py) * lean, py) for px, py in area]
-    im = shape(LOGO_WIDE, high, areas=[slant(a) for a in areas])
-    if 'O' in text: ImageDraw.Draw(im).polygon([(px * BIG, py * BIG) for px, py in slant(hole)], 0)
+def word(text, high, t, wides, gap):
+    """Thick leaning letters, high lines with their edge. t: how thick, wides: how wide each letter is, gap: between two."""
+    high -= 2; m = high / 2; f = t * .84; c = t * .8; x = 1.0; areas = []; holes = []
+    box = lambda l, u, r, b: [(l, u), (r, u), (r, b), (l, b)]
+    def ring(l, u, r, b, square):       # with its corners cut off, but for those on the left if square
+        k = 0 if square else c; i = 0 if square else c * .45; q = c * .45
+        areas.append([(l + k, u), (r - c, u), (r, u + c), (r, b - c), (r - c, b), (l + k, b), (l, b - k), (l, u + k)])
+        l, u, r, b = l + t, u + f, r - t, b - f
+        holes.append([(l + i, u), (r - q, u), (r, u + q), (r, b - q), (r - q, b), (l + i, b), (l, b - i), (l, u + i)])
+    for ch in text:
+        w = wides[ch]; l, r, u, b = x, x + w, 0, high; x += w + gap; bar = lambda at: areas.append(box(at, u, at + t, b))
+        if ch == 'I': bar(l)
+        if ch == 'N': bar(l); bar(r - t); areas.append([(l, u), (l + t * 1.15, u), (r, b), (r - t * 1.15, b)])
+        if ch == 'T': areas += [box(l, u, r, u + f), box((l + r - t) / 2, u, (l + r + t) / 2, b)]
+        if ch == 'H': bar(l); bar(r - t); areas.append(box(l, m - f / 2, r, m + f / 2))
+        if ch == 'E': bar(l); areas += [box(l, u, r, u + f), box(l, m - f / 2, r - t * .4, m + f / 2), box(l, b - f, r, b)]
+        if ch == 'O': ring(l, u, r, b, False)
+        if ch == 'D': ring(l, u, r, b, True)
+        if ch == 'R': ring(l, u, r, u + high * .62, True); bar(l); areas.append([(l + w * .38, u + high * .55), (l + w * .38 + t * 1.2, u + high * .55), (r + t * .1, b), (r - t * 1.15, b)])
+    slant = lambda area: [(px + (high - py) * .28, py) for px, py in area]
+    im = shape(LOGO_WIDE, high, areas=[slant(a) for a in areas]); d = ImageDraw.Draw(im)
+    for hole in holes: d.polygon([(px * BIG, py * BIG) for px, py in slant(hole)], 0)
     face = small(im); assert not face[:, LOGO_WIDE - 1:].any(), 'the logo is too wide: ' + text
     return coloured(np.pad(face, ((1, 1), (0, 0))))
 
@@ -96,12 +101,12 @@ def fade(*stops):
     return ['$' + c for c in out + [stops[-1][1]]]
 
 GOLD = fade((0, 'fff'), (4, 'ff6'), (9, 'f90'), (10, 'a40'), (18, 'fd4')); LATE = fade((0, 'fff'), (4, 'f88'), (9, 'f11'), (10, '900'), (18, 'f55'))
-KNEE = fade((0, 'fff'), (4, 'aff'), (12, '0af'), (13, '03a'), (22, '3df')); DOWN = fade((0, 'fff'), (4, 'ff6'), (12, 'f80'), (13, 'a10'), (22, 'fb2'))
+LOGO = fade((0, 'fff'), (3, 'ff8'), (7, 'fb0'), (8, 'b50'), (14, 'fe4')), fade((0, 'fff'), (4, 'f99'), (9, 'f33'), (16, 'e00'), (17, '700'), (30, 'f44'))
 
 def logo_lines(first, words, rows):
     """The face's colour on every line of the title, by line from the first."""
     out = ['$fff'] * (rows[-1] + 8 - first)
-    for at, colours in ((words[0], KNEE), (words[1], DOWN), (rows[0], fade((0, 'ffc'), (7, 'fc2'))), (rows[1], fade((0, 'ff8'), (7, 'fa2')))): out[at - first:at - first + len(colours)] = colours
+    for at, colours in ((words[0], LOGO[0]), (words[1], LOGO[1]), (rows[0], fade((0, 'ffc'), (7, 'fc2'))), (rows[1], fade((0, 'ff8'), (7, 'fa2')))): out[at - first:at - first + len(colours)] = colours
     return out
 
 # the bottom panel: colours 17 to 27 to begin with, then one change on each of its lines
@@ -130,21 +135,21 @@ def planes(a):
 def words(a): return ['\tdc.w\t' + ','.join('$%04x' % w for w in line) for line in planes(a)]
 
 def main(build, preview=None):
-    logo = [word('KNEE'), word('DOWN')]
+    logo = [word('INTO THE', LOGO_LINES[0], 3.4, {'I': 3.4, 'N': 12, 'T': 10.5, 'O': 12, ' ': 3.5, 'H': 12, 'E': 10}, 1.7), word('RED', LOGO_LINES[1], 8.2, dict(R=26, E=23, D=26.5), 3.2)]
     timer = [coloured(digit(n, 15, TIMER_LINES, 4)) if n < 11 else np.zeros((TIMER_LINES, 16), int) for n in range(12)]
     speed = [coloured(digit(n, 10, SPEED_LINES, 2), False) if n < 11 else np.zeros((SPEED_LINES, 10), int) for n in range(12)]
-    out = ['; made by games/racer/make_panel.py: do not edit', 'TIMER_LINES\tequ\t%d' % TIMER_LINES, 'SPEED_LINES\tequ\t%d' % SPEED_LINES, 'SMALL_LINES\tequ\t%d' % SMALL_LINES, 'LOGO_LINES\tequ\t%d' % LOGO_LINES]
+    out = ['; made by games/racer/make_panel.py: do not edit', 'TIMER_LINES\tequ\t%d' % TIMER_LINES, 'SPEED_LINES\tequ\t%d' % SPEED_LINES, 'SMALL_LINES\tequ\t%d' % SMALL_LINES, 'LOGO_1_LINES\tequ\t%d' % LOGO_LINES[0], 'LOGO_2_LINES\tequ\t%d' % LOGO_LINES[1]]
     for name, pictures in (('panel_logo', logo), ('timer_digits', timer), ('speed_digits', speed), ('small_letters', [letter(chr(c)) for c in range(32, 91)])):
         out.append(name + ':'); [out.extend(words(p)) for p in pictures]
     dc = lambda name, l: out.extend([name + ':', '\tdc.w\t' + ','.join(l)])
     dc('timer_normal', GOLD); dc('timer_late', LATE); dc('timer_at', ['ch_timer%d-copper_head+2' % n for n in range(TIMER_LINES)])
-    rows = dict(first=128, words=(128, 152), rows=(188, 200)); dc('logo_colours', logo_lines(**rows))
+    rows = dict(first=128, words=(128, 145), rows=(188, 200)); dc('logo_colours', logo_lines(**rows))
     out += ['TITLE_FIRST\tequ\t%d' % rows['first'], 'LOGO_2\tequ\t%d' % rows['words'][1], 'TITLE_ROW_1\tequ\t%d' % rows['rows'][0], 'TITLE_ROW_2\tequ\t%d' % rows['rows'][1], 'TITLE_COLOURS\tequ\t%d' % len(logo_lines(**rows))]
     dc('dash_colours', [x for r, c in DASH.items() for x in ('COLOR00+%d' % (r * 2), c)]); dc('dash_moves', [x for r, c in DASH_MOVES for x in ('COLOR00+%d' % (r * 2), c)])
     out += ['DASH_COLOURS\tequ\t%d' % len(DASH), 'DASH_MOVES\tequ\t%d' % len(DASH_MOVES), '']
     open(os.path.join(build, 'panel.i'), 'w').write('\n'.join(out)); open(os.path.join(build, 'panel_top.i'), 'w').write('\n'.join(['; made by games/racer/make_panel.py: do not edit'] + top_copper() + ['']))
     if preview:
-        row = lambda l: np.hstack([np.pad(p, ((0, 0), (0, 2))) for p in l]); parts = [np.hstack(logo), row(timer), row(speed), row([letter(c) for c in 'SCORE 0123456789:.']), row([letter(c) for c in 'ABDFGHIJKLMNPQTUVWXYZ'])]
+        row = lambda l: np.hstack([np.pad(p, ((0, 0), (0, 2))) for p in l]); parts = [*logo, row(timer), row(speed), row([letter(c) for c in 'SCORE 0123456789:.']), row([letter(c) for c in 'ABDFGHIJKLMNPQTUVWXYZ'])]
         w = max(p.shape[1] for p in parts); a = np.vstack([np.pad(p, ((0, 3), (0, w - p.shape[1]))) for p in parts])
         Image.fromarray(np.array([(90, 110, 90), (255, 170, 20), (10, 10, 50), (255, 255, 255)], np.uint8)[a]).resize((w * 5, len(a) * 5), 0).save(preview)
 

@@ -42,8 +42,8 @@ da_second	rs.l	1+SPEED_LINES		; and digits
 da_end		rs.l	1
 DASH_SIZE	rs.b	0
 	rsreset
-ti_word1	rs.l	1+LOGO_LINES
-ti_word2	rs.l	1+LOGO_LINES
+ti_word1	rs.l	1+LOGO_1_LINES
+ti_word2	rs.l	1+LOGO_2_LINES
 ti_row1		rs.l	1+8
 ti_row2		rs.l	1+8
 ti_end		rs.l	1
@@ -597,18 +597,20 @@ show_title:
 	moveq	#0,d7
 .sprite:
 	move.l	a3,a2
-	move.w	#80,d0
+	move.w	#92,d0
 	move.w	#TITLE_FIRST+$2c,d1
-	moveq	#LOGO_LINES,d2
+	moveq	#LOGO_1_LINES,d2
 	bsr	.place
+	move.l	a4,a0
+	moveq	#LOGO_1_LINES-1,d0
 	bsr	.word
-	move.w	#128,d0				; the second word is further to the right
+	move.w	#128,d0				; the second line is further to the right
 	move.w	#LOGO_2+$2c,d1
-	moveq	#LOGO_LINES,d2
+	moveq	#LOGO_2_LINES,d2
 	bsr	.place
-	lea	LOGO_LINES*24(a4),a4
+	lea	LOGO_1_LINES*24(a4),a0
+	moveq	#LOGO_2_LINES-1,d0
 	bsr	.word
-	lea	-LOGO_LINES*24(a4),a4
 	move.w	#112,d0
 	move.w	#TITLE_ROW_1+$2c,d1
 	moveq	#8,d2
@@ -632,8 +634,6 @@ show_title:
 	addq.l	#2,a2
 	rts
 .word:
-	move.l	a4,a0
-	moveq	#LOGO_LINES-1,d0
 .line:
 	move.w	(a0),(a2)+
 	move.w	12(a0),(a2)+
@@ -888,7 +888,7 @@ panel_lines:
 	dbra	d0,.colours
 	move.w	vblank_count,d0			; and now and then light runs down it
 	and.w	#127,d0
-	cmp.w	#LOGO_2-TITLE_FIRST+LOGO_LINES-6,d0
+	cmp.w	#LOGO_2-TITLE_FIRST+LOGO_2_LINES-6,d0
 	bge	.no_light
 	mulu	#FLOOR_COPPER,d0
 	lea	TITLE_LINES+2(a1),a0

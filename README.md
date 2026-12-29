@@ -24,7 +24,7 @@ Joystick in port 2. Press fire, wait for the green lights, then:
 
 ![The title](docs/title.png)
 
-The game is called **Knee Down**. At the top of the screen are the score, the time left and the time for this stage (SPLIT); at the bottom the speed, with its power band, and the stage. The time flashes red for
+The game is called **Into the Red**. At the top of the screen are the score, the time left and the time for this stage (SPLIT); at the bottom the speed, with its power band, and the stage. The time flashes red for
 the last ten seconds. Points: the distance, 1000 for each bike passed (lost again if it comes back past), 100 for each second left at a checkpoint, and 10000 for the finish.
 
 Reach each checkpoint before the time runs out, and leave the disk in: the next stage loads while you ride.
