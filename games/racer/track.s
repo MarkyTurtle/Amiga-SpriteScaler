@@ -299,12 +299,57 @@ BRIDGE_8_LENGTH	equ	ROAD_LENGTH-BRIDGE_8_AT-256
 	ROAD	3840,-2800,-100
 	ROAD	10240,0,0
 	STAGE_END	STAGE_8
+track_8:
+; Japan: flowing from one bend into the next, and over a bay
+	ROAD	5120,0,0
+	ROAD	6400,2200,0
+	ROAD	5120,-2600,200
+	ROAD	5120,0,0
+	ROAD	3840,3800,-100
+	ROAD	3840,-3800,0
+	ROAD	4608,0,400
+	ROAD	5120,4600,0
+	ROAD	3840,-2400,0
+	ROAD	6656,0,0
+BRIDGE_9_AT	equ	ROAD_LENGTH-128
+	ROAD	6272,1000,0
+BRIDGE_9_LENGTH	equ	ROAD_LENGTH-BRIDGE_9_AT-256
+	ROAD	5120,-3400,250
+	ROAD	3840,3200,0
+	ROAD	3584,-6000,0
+	ROAD	5120,0,300
+	ROAD	10240,0,0
+	STAGE_END	STAGE_9
+track_9:
+; the Alps: up to the pass round one hairpin after another, through the mountain, and down again
+	ROAD	5120,0,0
+	ROAD	3840,2400,-208
+	ROAD	3584,-6000,-208
+	ROAD	3840,1200,-208
+	ROAD	3584,6200,-208
+	ROAD	3840,0,-208
+	ROAD	3584,-6400,-160
+	ROAD	4096,0,592
+	ROAD	3840,3600,300
+	ROAD	6656,0,0
+TUNNEL_10_AT	equ	ROAD_LENGTH-128
+	ROAD	3584,-1400,0
+	ROAD	4096,1400,0
+TUNNEL_10_LENGTH	equ	ROAD_LENGTH-TUNNEL_10_AT
+	ROAD	5120,2800,0
+	ROAD	3584,-6200,450
+	ROAD	3584,6200,450
+	ROAD	3840,0,-100
+	ROAD	3840,-3600,500
+	ROAD	5120,1800,300
+	ROAD	10240,0,0
+	STAGE_END	STAGE_10
 ; beyond the finish
 track_tail:
 	ROAD	16384,0,0
 	dc.w	0
 track_starts:
-	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_tail
+	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_tail
 
 ; for each stage its length, and the time it adds, in seconds. Without a mistake they take about 39, 40, 47, 37, 47, 47 and 14, and Wales 44
 STAGE_TIME	macro
@@ -320,3 +365,5 @@ stage_table:
 	STAGE_TIME	STAGE_6,48
 	STAGE_TIME	STAGE_7,15
 	STAGE_TIME	STAGE_8,49
+	STAGE_TIME	STAGE_9,46
+	STAGE_TIME	STAGE_10,50

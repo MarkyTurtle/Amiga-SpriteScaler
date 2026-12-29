@@ -152,11 +152,48 @@ def gatehouse():
     f += [Part(rod((26, 90, 0), (26, 133, 0), 1.2), 'c8c8d0'), Part(box((43, 120, 0), (16, 9.4, 0.8), 0.2), 'ffffff', tag=cloth)]
     return f + [Part(rough(ball((x, -2, -14), (22, 9, 8)), 1.4, 4), '3c8a50') for x in (-56, 58)]
 
+# --- Japan
+def daruma():
+    """It gets up again however often it falls."""
+    def face(p):
+        f = p[:, 2] < 0; x, y = np.abs(p[:, 0]), p[:, 1]; c = np.full(len(p), 7); inside = f & (np.hypot(x / 13, (y - 25) / 9.6) < 1); c[inside] = 4
+        c[inside & (np.hypot(x - 5.4, y - 26) < 3.4)] = 1; c[inside & (np.hypot(p[:, 0] - 4.6, y - 27) < 1.2)] = 4; c[inside & (np.abs(y - 31 - 0.12 * x) < 1.2) & (x > 2)] = 1; c[inside & (np.abs(y - 19.6 + 0.2 * x) < 0.9) & (x < 6)] = 1
+        c[f & (x < 2.4) & (y < 12) & (y > 4)] = 6; c[f & (x > 7) & (x < 9.4) & (y < 13) & (y > 3)] = 6; return c
+    return [Part(blend(5, ball((0, 13, 0), (20, 15, 17)), ball((0, 25, 0), (17, 16, 15))), 'e04038', 0.3, tag=face)]
+def nobori():
+    """A tall banner with a sun on it."""
+    cloth = lambda p: np.where(np.hypot(p[:, 0] - 1, p[:, 1] - 66) < 6.4, 7, np.where((p[:, 1] < 40) & (np.abs((p[:, 1] - 12) % 9 - 4.5) < 2.2) & (np.abs(p[:, 0] - 1) < 5), 7, np.where(np.abs(p[:, 0] - 1) > 9.4, 6, 4)))
+    return [Part(rod((-12, -4, 0), (-12, 88, 0), 1.4), '6a4844', 0.2), Part(rod((-12, 85, 0), (12, 85, 0), 1.1), '6a4844'), Part(box((1, 46, 0), (11.6, 38, 1), 0.4), 'ffffff', tag=cloth)]
+def torii():
+    """One leg of a gate, and a piece of each of its beams, for blocks.py."""
+    red = 'e04438'; f = [Part(rod((-40, -4, 0), (-40, 60, 0), 12), red, 0.35, tag=lambda p: np.where(p[:, 1] < 13, 1, 0)), Part(box((10, 60, 0), (40, 8, 9), 0.6), red, 0.1), Part(box((10, 30, 0), (40, 11, 10), 1), red, 0.1), Part(box((10, 43, 0), (42, 3, 13), 0.6), '302028', 0.1)]
+    return f
+def pagoda():
+    """Two roofs, a wall and the spire, side by side, for blocks.py."""
+    f = []
+    for x, w in ((-52, 50), (52, 38)):
+        roof = (lambda x, w: lambda p: np.maximum((p[:, 1] - 26 + np.abs(p[:, 0] - x) * 20 / w * (1.6 - 0.6 * np.abs(p[:, 0] - x) / w)) * 0.75, np.maximum(np.maximum(np.abs(p[:, 2]) - w * 0.5, 4.5 + 5.5 * (np.abs(p[:, 0] - x) / w) ** 2.2 - p[:, 1]), np.abs(p[:, 0] - x) - w)))(x, w)
+        f.append(Part(roof, '584858', 0.05, tag=lambda p, x=x: np.where(p[:, 1] < 6.4 + 5.5 * (np.abs(p[:, 0] - x) / 50) ** 2.2, 7, np.where((p[:, 0] + 200) % 6 < 1.2, 1, 2))))
+    return f
+def flagman():
+    """A cheering fan with a cow bell and a flag."""
+    f = [Part(rod((x, -3, 0), (x, 16, 0), 3.4), '484c58') for x in (-4, 4)] + [Part(rod((0, 19, 0), (0, 32, 0), 7.2, 6.4), 'd04030', tag=7), Part(ball((0, 43, 0), 5.6), 'f0c8a8', tag=lambda p: np.where((np.abs(np.abs(p[:, 0]) - 2.2) < 0.9) & (np.abs(p[:, 1] - 44) < 1) & (p[:, 2] < 0) | (np.abs(p[:, 0]) < 2.4) & (np.abs(p[:, 1] - 40.6) < 0.9) & (p[:, 2] < 0), 1, 4)), Part(box((0, 48.6, 0), (6.4, 2.6, 6), 1.4), 'd04030', tag=7)]
+    f += [Part(rod((-6, 31, -2), (-17, 40, -5), 2.5, 2.2), 'd04030', tag=7), Part(ball((-19, 41, -6), (4, 4.4, 3.4)), 'ffd050', 0.5, tag=6), Part(rod((6, 31, -2), (17, 42, -3), 2.5, 2.2), 'd04030', tag=7), Part(rod((14, 32, -4), (24, 66, -4), 1.0), 'c8c8d0')]
+    cross = lambda p: np.where((np.abs(p[:, 0] - 33) < 2.2) & (np.abs(p[:, 1] - 57) < 6.6) | (np.abs(p[:, 1] - 57) < 2.2) & (np.abs(p[:, 0] - 33) < 6.6), 4, 7)
+    return f + [Part(lambda p: np.maximum(np.abs(p[:, 2] + 4 - 0.8 * np.sin(p[:, 0] * 0.4)) - 0.8, np.maximum(np.abs(p[:, 0] - 33) - 10.5, np.abs(p[:, 1] - 57 - np.sin(p[:, 0] * 0.35)) - 9.6)) * 0.7, 'd04030', tag=cross)]
+def viaduct():
+    """An arch and a pier, and an engine and a carriage of a mountain railway, for blocks.py."""
+    def carriage(x0, x1, nose):
+        def c(p):
+            x = p[:, 0]; w = (p[:, 1] > 13) & (p[:, 1] < 20) & (p[:, 2] < -7) & ((x - x0) % 10 > 2.6) & (x > x0 + 2) & (x < x1 - 2); return np.where(p[:, 1] < 4, 1, np.where(w, 6 if not nose else 1, np.where(np.abs(p[:, 1] - 9.4) < 1.0, 4, np.where(p[:, 1] > 24, 3, 7))))
+        return Part(box(((x0 + x1) / 2, 13, 0), ((x1 - x0) / 2, 13, 8), 1.6), 'd83830', 0.3, tag=c)
+    return [carriage(-66, -3, False), carriage(3, 66, True)]
 sc.SCENERY.update({
     'cow': ('meadow', cow, 72, 48, 0.98), 'gate': ('meadow', gate, 72, 42, 0.98), 'church': ('meadow', church, 156, 182, 0.98), 'wagon': ('desert', wagon, 80, 50, 0.98), 'dune': ('desert', dune, 100, 30, 0.98), 'arch': ('desert', arch, 208, 118, 0.98),
     'crystals': ('snow', crystals, 72, 70, 0.98), 'lift': ('snow', lift, 48, 98, 0.98), 'icecastle': ('snow', icecastle, 172, 172, 0.98), 'scarecrow': ('twilight', scarecrow, 76, 84, 0.98), 'gates': ('twilight', gates, 76, 66, 0.98), 'manor': ('twilight', manor, 172, 182, 0.98),
     'taxi': ('city', taxi, 80, 40, 0.98), 'billboard': ('city', billboard, 72, 84, 0.98), 'skyscraper': ('city', skyscraper, 92, 216, 0.98), 'boat': ('beach', boat, 84, 92, 0.98), 'lookout': ('beach', lookout, 56, 90, 0.98), 'lighthouse': ('beach', lighthouse, 116, 196, 0.98),
-    'cromlech': ('wales', cromlech, 76, 48, 0.98), 'phonebox': ('wales', phonebox, 32, 64, 0.98), 'gatehouse': ('wales', gatehouse, 212, 142, 0.98)})
+    'cromlech': ('wales', cromlech, 76, 48, 0.98), 'phonebox': ('wales', phonebox, 32, 64, 0.98), 'gatehouse': ('wales', gatehouse, 212, 142, 0.98),
+    'daruma': ('japan', daruma, 48, 48, 0.98), 'nobori': ('japan', nobori, 36, 96, 0.98), 'torii': ('japan', torii, 116, 80, 0.98), 'pagoda': ('japan', pagoda, 212, 34, 0.98), 'flagman': ('alpine', flagman, 96, 74, 0.98), 'viaduct': ('alpine', viaduct, 140, 34, 0.98)})
 LANDMARKS = [n for n in sc.SCENERY if sc.SCENERY[n][1].__module__ == __name__]
 if __name__ == '__main__':
     with Pool() as pool: print(pool.map(draw, sys.argv[1:] or LANDMARKS, 1))

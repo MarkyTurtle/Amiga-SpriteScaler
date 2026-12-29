@@ -72,14 +72,17 @@ fork_reset:
 	move.w	#ROAD_LEFT,road_floor+fl_left
 	rts
 
-; which stage comes next? in: d0.w = 0: the first in place_order that has not been visited, 1: the second. out: next_place. Changes d0-d2/a0
+; which stage comes next? in: d0.w = 0: the first in this fork's part of place_order that has not been visited, 1: the second. out: next_place. Changes d0-d2/a0
 choose_place:
 	move.w	stage,d1
 	addq.w	#1,d1
 	cmp.w	#5,d1				; the beach, the finish, and what is beyond that are always the same
 	bge.s	.always
-	move.w	visited,d2
+	move.w	stage,d1
+	mulu	#CHOICES*2,d1
 	lea	place_order(pc),a0
+	add.w	d1,a0
+	move.w	visited,d2
 .next:
 	move.w	(a0)+,d1
 	btst	d1,d2
@@ -88,9 +91,9 @@ choose_place:
 	bpl.s	.next
 	bra.s	.chosen
 .always:
-	cmp.w	#7,d1				; beyond the finish: see track_starts
+	cmp.w	#STAGES,d1			; beyond the finish: see track_starts
 	bne.s	.chosen
-	moveq	#8,d1
+	moveq	#PLACES,d1
 .chosen:
 	move.w	d1,next_place
 	rts
@@ -1108,14 +1111,19 @@ name_places:
 	move.l	a0,name_right
 	rts
 names_left:
-	dc.b	'DESERT',0,0,'SNOW  ',0,0,'NIGHT ',0,0,'CITY  ',0,0,'BEACH ',0,0,'FINISH',0,0,'WALES ',0,0
+	dc.b	'DESERT',0,0,'SNOW  ',0,0,'NIGHT ',0,0,'CITY  ',0,0,'BEACH ',0,0,'FINISH',0,0,'WALES ',0,0,'JAPAN ',0,0,'ALPS  ',0,0
 names_right:
-	dc.b	'DESERT',0,0,'  SNOW',0,0,' NIGHT',0,0,'  CITY',0,0,' BEACH',0,0,'FINISH',0,0,' WALES',0,0
+	dc.b	'DESERT',0,0,'  SNOW',0,0,' NIGHT',0,0,'  CITY',0,0,' BEACH',0,0,'FINISH',0,0,' WALES',0,0,' JAPAN',0,0,'  ALPS',0,0
 	even
 name_left:	dc.l	names_left
 name_right:	dc.l	names_right
 
-place_order:	dc.w	7,1,2,3,4			; Wales, desert, snow, twilight, city. A race goes to four of them
+CHOICES		equ	3
+place_order:						; for each fork: two places, and what there is instead if the race has been to one of them
+	dc.w	8,7,1				; Japan or Wales
+	dc.w	9,1,2				; the Alps or the desert
+	dc.w	3,2,4				; twilight or snow
+	dc.w	4,7,8				; the city, or the one that was not chosen at the first
 fork_kinds:	dc.w	SPLIT,SPLIT,SPLIT,SPLIT		; in each stage: SPLIT, or 1 or -1 for a branch to the right or left
 split_shown:	dc.w	0				; not 0: fork_on, and it is a split
 split_side:	dc.w	0				; the half taken: 1 = right. 0 before that, and when its bend is over

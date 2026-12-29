@@ -60,3 +60,5 @@ over_at:						; for each place, from its start. Not where there is a tunnel, con
 	dc.w	14000,33000,52000
 	dc.w	0,0,0
 	dc.w	15000,30000,56000
+	dc.w	19000,33000,63000
+	dc.w	21500,64000,0

@@ -42,6 +42,9 @@ tunnels:
 	dc.w	4					; and under the city
 	dc.l	STAGE_5-TUNNEL_5_AT,TUNNEL_5_LENGTH,face_wall
 	dc.w	%101
+	dc.w	9					; and the top of the pass
+	dc.l	STAGE_10-TUNNEL_10_AT,TUNNEL_10_LENGTH,face_mountain
+	dc.w	%100
 	dc.w	-1
 
 ; how far is it? Called when travelled is up to date. in: d4.w = distance this time. Changes d0-d3/a0

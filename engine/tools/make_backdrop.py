@@ -165,7 +165,27 @@ def valleys(w, h, haze):
     img[(np.abs(up - 17 - 2 * np.sin(x * 0.05)) < 1.2) & (np.sin(x * 2 * np.pi * 5 / w) > 0.45)] = 3                 # and a strip of mist in the valley
     return img, shades(h, haze, (0x354, 0x576, 0xabb), (0x354, 0x576, 0xabb), 0, 0.5)
 
-BACKDROPS = {'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
+def fuji(w, h, haze):
+    """Japan: one great cone with snow on it, wooded hills in front, and strips of mist."""
+    rng = np.random.default_rng(2020); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; high = np.zeros(w)
+    for c, top, wide in ((190, 45, 46), (440, 20, 40)):
+        d = np.abs((np.arange(w) - c + w / 2) % w - w / 2); high = np.maximum(high, np.where(d < 5, top - 0.6 * (d % 3), top * np.exp(-np.maximum(d - 5, 0) / wide)))
+    solid = up < high; img[solid] = 2; snow = 29 + 4.5 * np.sin(x * 0.55) + 2.5 * np.sin(x * 1.3 + 1); img[solid & (up > snow)] = 3; img[solid & (up > snow) & (x > 193) & (np.sin(x * 0.9 + up * 0.5) > 0.1) & (x < 260)] = 2
+    near = 7 + 4.5 * wave(rng, w, [(3, 0.6), (5, 0.5), (11, 0.3)]) + 0.9 * np.abs(np.sin(np.arange(w) * 0.8)); img[up < near] = 1
+    for v, s, k in ((15, 0.0, 3), (22, 2.0, 2), (31, 4.0, 2)): img[(np.abs(up - v - 0.8 * np.sin(x * 0.09)) < 1.1) & (np.sin(x * 2 * np.pi * k / w + s) > 0.35)] = 3
+    return img, shades(h, haze, (0x79c, 0x79c, 0xfff), (0x475, 0x68b, 0xfff), 20, 0.6)
+
+def horn(w, h, haze):
+    """The Alps: a steep, leaning pyramid of rock above glaciers, and others behind it."""
+    rng = np.random.default_rng(1865); x = np.arange(w); height = 7 + 20 * jagged(rng, w, 10, 0.08)
+    for c, top, left, right in ((150, 47, 1.15, 0.80), (395, 37, 0.8, 1.1)):
+        d = (x - c + w / 2) % w - w / 2; height = np.maximum(height, top + np.where(d < 0, d * left, -d * right) + 1.6 * np.sin(x * 0.7) * (np.abs(d) > 3) + np.where((d > 3) & (d < 9), 2.5, 0))
+    img = ridge(rng, np.zeros((h, w), int), height, 15); y = np.mgrid[0:h, 0:w][0]; up = h - y - 0.5; low = 6 + 3 * wave(rng, w, [(4, 0.7), (9, 0.5)]) + 1.2 * (x % 5 < 2); img[up < low] = 1
+    out = shades(h, haze, (0x468, 0x79b, 0xfff), (0x468, 0x79b, 0xfff), 0, 0.4)
+    for i in range(h - 9, h): out[i][0] = rgb(0x254) * 0.75 + haze * 0.25
+    return img, out
+
+BACKDROPS = {'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
 
 if __name__ == '__main__':
     from PIL import Image

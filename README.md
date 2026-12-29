@@ -41,7 +41,7 @@ stage, up to where the next fork comes into view.
 
 ![Stages](docs/stages.png)
 
-A race begins in the meadows and ends on the beach and the run to the finish. In between it goes to four of the other five places.
+A race begins in the meadows and ends on the beach and the run to the finish. In between it goes to four of the other seven places.
 
 | | What is there |
 |---|---|
@@ -50,16 +50,18 @@ A race begins in the meadows and ends on the beach and the run to the finish. In
 | Snow | Steep hills with bends hidden behind them, snow showers, and a tunnel through a mountain |
 | Twilight | Winding, up and down. A fog bank, then a thunderstorm: rain, a wet road, lightning and thunder |
 | City | Flat, with sharp corners one after another, and an underpass |
-| Wales | Over the mountains in the rain, on a wet road, with a lane closed by roadworks |
-| Beach | Dunes to jump over, and the sharpest bends of all |
+| Wales | Over the mountains in the rain, on a wet road, with a lane closed by roadworks, and over the strait on a stone bridge |
+| Japan | One bend flows into the next, under falling blossom, and over a bay |
+| The Alps | Up to the pass round one hairpin after another, through the mountain, and down again |
+| Beach | Dunes to jump over, the sharpest bends of all, and a red bridge over the bay |
 | The finish | Crowds, a podium, a cup, fireworks and a fanfare |
 
 ![Events](docs/events.png)
 
 ### On the way
 
-* **Forks.** The road divides near the end of the first four stages, and each way leads somewhere else. The names at the top say where. There are sixteen ways to the finish. The engine has a second kind,
-  where the road goes straight on and another leaves it to one side: `fork_kinds` in `games/racer/fork.s`.
+* **Forks.** The road divides near the end of the first four stages, and each way leads somewhere else. The names at the top say where. There are sixteen ways to the finish; `place_order` in `games/racer/fork.s` says what each fork offers. The engine has a second kind,
+  where the road goes straight on and another leaves it to one side: `fork_kinds`.
 
   ![Fork](docs/fork.png)
 
@@ -69,6 +71,10 @@ A race begins in the meadows and ends on the beach and the run to the finish. In
 * **Gateways** across the road, one kind for each place. The opening is wide enough, but riding into a leg is a crash.
 
   ![Gateways](docs/gateways.png)
+
+* **Bridges** over water, with towers, cables and railings, in Wales, in Japan and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
+
+  ![Bridges](docs/bridges.png)
 
 * **Signs** before sharp bends, more of them where the bike has to brake, and a banner at each checkpoint.
 * **The clock.** If it runs out just before the line, the race goes on if the bike still rolls over it.

@@ -1,4 +1,4 @@
-; stages.s - a race from one place to another through six stages, against the clock, and a seventh to the finish. There is one place more than that
+; stages.s - a race from one place to another through six stages, against the clock, and a seventh to the finish. There are more places than that
 ;
 ; What a stage looks like - colours, horizon, scenery - is a set, made by make_stages.py. Only one is in memory, in set_area. Towards the end of a
 ; stage nothing new appears beside the road. When the last of it has gone past, the next set is loaded over it, in the background
@@ -791,7 +791,7 @@ place_scenery:
 	dbra	d2,.object
 	rts
 ; for each place a bit for each of the SCENERY objects that stays empty: where an A500 cannot keep up with all of them
-thin:	dc.w	0,0,%0010010010010,%0000100001000,%0000100001000,%0010010010010,0,%0001000100010
+thin:	dc.w	0,0,%0010010010010,%0000100001000,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010
 
 ; windmills, lamps and people: from one picture to the other and back. in: d5.w = fiftieths. Changes d0-d1/a0-a1
 move_scenery:

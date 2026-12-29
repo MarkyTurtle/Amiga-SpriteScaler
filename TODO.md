@@ -12,12 +12,13 @@ Kept up to date as the project goes on.
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and a large landmark if the machine is fast too
-- [ ] Bigger music: about 17K is left with a 512K expansion (9K beside the blocks, and the 4K that every A500 has), and more than 400K with 1M of chip memory
+- [ ] Bigger music: about 14K is left with a 512K expansion (8K beside the blocks, and the 6K that every A500 has), and more than 400K with 1M of chip memory
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 490K of the disk is free, and they load three to five times sooner
+- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 404K of the disk is free, room for about eight more places, and they load three to five times sooner
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
-- [ ] Themes: Alpine pass, Japan in blossom, Monaco harbour, Route 66, Norway under northern lights, Egypt, Brazilian jungle, Iceland, autumn in New England,
+- [x] Japan in blossom, and an Alpine pass
+- [ ] More themes: Monaco harbour, Route 66, Norway under northern lights, Egypt, Brazilian jungle, Iceland, autumn in New England,
       London at night, the Australian outback
 - [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
 - [ ] Spray from the wheels in the rain
@@ -31,13 +32,15 @@ Kept up to date as the project goes on.
 - [ ] A setting that turns the lightning's flashes off
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
-- [ ] Bridges over water and causeways, with a barrier in place of grass
+- [x] Bridges over water, with a railing in place of grass: in Wales, in Japan and by the beach
+- [ ] Other kinds of bridge: a causeway just above the water, an iron railway bridge, a wooden one in the jungle
+- [ ] Bridges at 50 frames a second on an A500: 30 to 40 now, for three seconds
 - [x] Tunnels: through a mountain in the snow, and under the city. Riding into the wall beside the mouth is a crash
 - [ ] An echo in the tunnels: the engine's sound again, a little later
 
 ## Engine
 
-- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 4K left on a 512K A500, since the new panel and the high scores
+- [x] Smaller hill tables: how many lines show each row, instead of which row each line shows. The racer has about 6K left on a 512K A500
 - [x] Ladder of image sizes, table-driven drawing with clipping, clearing only what was drawn, triple buffering
 - [x] Dual playfield: objects in front, floor behind
 - [x] Floor: road with bends, and checkerboard, in four colours with the copper

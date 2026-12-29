@@ -62,7 +62,30 @@ def beach():
 def wales():
     leg = filled(cut('gatehouse', 65, 72, 97, 114), 2); top = cut('gatehouse', 62, 45, 98, 60); stone = filled(cut('gatehouse', 42, 88, 63, 109), 3); wall = np.tile(stone, (2, 4))[:30, :63]; lintel = np.vstack([crenels(63, 21, 7, 3), wall, band(63, 1, 1)]); flag = cut('gatehouse', 129, 8, 165, 47)
     kit = dict(leg=leg, lintel=lintel, top=top, flag=flag); return kit, gateway(leg, 6, lintel, 6, top) + [('flag', OPEN + 14, 264)], [('lintel', -80, 0), ('lintel', -17, 0), ('lintel', 46, 0), ('flag', 22, 98), ('leg', -40, 0), ('leg', -40, 42), ('top', -42, 83), ('leg', 8, 0), ('leg', 8, 42), ('top', 6, 83)]
-KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales)}
+def rounded(w, h, shades):
+    """A column: its colours from left to right, each as wide as its share."""
+    at = np.arange(w) * len(shades) // w; return np.array(shades, np.uint8)[at][None].repeat(h, 0)
+def japan():
+    """A torii, and a pagoda."""
+    leg = rounded(28, 42, [1, 2, 7, 7, 6, 7, 7, 7, 7, 7, 7, 2, 2, 1]); beam = np.vstack([band(62, 1, 1), band(62, 15, 7), band(62, 3, 2), band(62, 1, 1)]); cap = np.vstack([band(62, 9, 1), band(62, 1, 3), band(62, 12, 7), band(62, 3, 2), band(62, 1, 1)])
+    horn = np.zeros((36, 18), np.uint8)
+    for x in range(18): up = int(round(10 * (x / 17) ** 2)); horn[10 - up:36 - up, x] = cap[:, 0]
+    big = cut('pagoda', 0, 0, 106, 29); used = np.flatnonzero(big.any(0)); big = big[:, used[0]:used[-1] + 1]
+    wall = band(54, 22, 4); wall[:, ::9] = 7; wall[:2] = 7; wall[10] = 2; wall[6:20, 22:32] = 1; wall[:, 0] = wall[:, -1] = 1; spire = np.zeros((34, 9), np.uint8); spire[:, 4] = 1
+    for y in range(6, 30, 5): spire[y:y + 2, 1:8] = 2; spire[y, 1:8] = 6
+    kit = dict(leg=leg, lintel=beam, cap=cap, horn=horn, back=horn[:, ::-1], wall=wall, big=big, top=spire)
+    over = [('cap', -217 + 62 * k, 248) for k in range(7)] + [('back', -235, 248), ('horn', 217, 248)] + [('lintel', -186 + 62 * k, 200) for k in range(6)] + [('leg', x, 42 * k) for x in (-OPEN - 28, OPEN) for k in range(6)]
+    tiers = [t for k in range(4) for t in (('wall', -27, 40 * k), ('big', -big.shape[1] // 2, 40 * k + 19))]
+    return kit, over, [('top', -4, 166)] + tiers[::-1]
+def alpine():
+    """A railway over the road on arches of stone, and a train on it."""
+    def stone(w, h, seed): 
+        y, x = np.mgrid[0:h, 0:w]; row = y // 6; out = np.where((y % 6 == 5) | ((x + row * 5) % 11 == 0), 2, np.where(np.sin(row * 7.7 + (x + row * 5) // 11 * 5.1 + seed) > 0.75, 4, 3)).astype(np.uint8); return out
+    leg = edged(stone(44, 42, 0), 6); lintel = stone(64, 42, 2); y, x = np.mgrid[0:42, 0:64]; d = np.hypot(x - 31.5, (41.5 - y) * 1.0); lintel[d < 24] = 0; lintel[(d >= 24) & (d < 28)] = 4; lintel[(d >= 24) & (d < 25)] = 1; lintel[0:2] = 4; lintel[2:4] = 1; lintel[4:6] = 3
+    car = cut('viaduct', 3, 1, 67, 29); engine = cut('viaduct', 72, 1, 136, 29)
+    kit = dict(leg=leg, lintel=lintel, car=car, engine=engine); train = [('car', -160, 242), ('car', -95, 242), ('car', -30, 242), ('engine', 35, 242)]
+    return kit, train + gateway(leg, 5, lintel, 7), [('car', -76, 126), ('engine', -11, 126), ('lintel', -96, 84), ('lintel', -32, 84), ('lintel', 32, 84)] + [('leg', a, h) for a in (-118, -54, 10, 74) for h in (0, 42)]
+KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine)}
 
 def build(kit, layout):
     """The whole of it, as one picture. Returns that, and the column of the middle."""
@@ -74,7 +97,7 @@ if __name__ == '__main__':
     from make_scenery import PALETTES
     rows = []
     for name, f in KITS.items():
-        kit, over, side = f(); pal = np.array([[int(c, 16) * 17 for c in p] for p in PALETTES[name]] , np.uint8); pal[0] = (96, 104, 130); sheet = np.full((350, 760, 3), pal[0], np.uint8)
+        kit, over, side = f(); pal = np.array([[int(c, 16) * 17 for c in p] for p in PALETTES[name]] , np.uint8); pal[0] = (96, 104, 130); sheet = np.full((350, 800, 3), pal[0], np.uint8)
         for a, x in ((build(kit, over)[0], 0), (build(kit, side)[0], 540)): h, w = a.shape; sheet[350 - h:350, x:x + w] = pal[a]
         rows.append(sheet); area = sum(a.size for a in kit.values()); print('%-9s %5d pixels, about %d bytes; %d parts over the road, %d beside it' % (name, area, area * 0.75 * 2.6, len(over), len(side)))
     while len(rows) % 2: rows.append(np.zeros_like(rows[0]))

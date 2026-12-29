@@ -251,7 +251,7 @@ one image, which halves the memory. That makes room for two lots of scenery in e
 loading anything, and for second pictures of what moves: windmill sails, casino lamps, cheering people. The first set also has the start banner and
 lights, and the last the finish banner, podium, cup and fireworks (`games/racer/ceremony.s`), and frames for the player's sprites.
 
-The racer has eight places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to seven of them. They are packed to between 14K and 24K. The next is loaded over the last around the
+The racer has ten places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to seven of them. They are packed to between 14K and 24K. The next is loaded over the last around the
 checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
 without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
 draw. A set is loaded into the end of the memory that it is unpacked to, a kilobyte at a time. The bike never waits: until everything has arrived there is just nothing beside the road.
@@ -262,7 +262,7 @@ in the same roles (`make_scenery.py`), so the rivals and the wreck suit every st
 
 ### More on bigger machines
 
-After the set, a machine with memory for it loads two more parts of 30K (`tiers_wanted` in `stages.s`): two more kinds of things for beside the road, and the blocks for gateways and landmarks. Each comes with patterns of its own, that say what stands where. Landmarks are left out on
+After the set, a machine with memory for it loads two more parts of 30K and 36K (`tiers_wanted` in `stages.s`): two more kinds of things for beside the road, and the blocks for gateways and landmarks. Each comes with patterns of its own, that say what stands where. Landmarks are left out on
 slow machines. On those some places also have a few objects less at a time (`thin`).
 
 ### Colours that change on the way
@@ -274,6 +274,15 @@ A set can have a second set of colours, for everything on the screen, and the ga
   strike, with seconds in between, for the sake of those who are sensitive to it;
 * tunnels (`tunnel.s`). Outside, the front playfield is a rock face with a black mouth in it, which grows until it fills the screen. At that moment the colours change, and the sky is the roof. Inside, ribs and lamps come past. It is
   all rectangles, filled by the blitter one plane at a time.
+
+### Bridges
+
+On a bridge (`bridge.s`) the ground beside the road is water. That is not a second set of colours: from the row of the road where the bridge begins to the one where it ends, the copper list gets other ground colours after `floor_update`, so
+the shore comes nearer as everything else does. The road is flat there, so row n is n lines below the horizon.
+
+Towers are rectangles, as in tunnels. Cables and railings are blitter lines from point to point, 512 apart, where the posts are. They are in one plane, so only that one is cleared. Just in front of a tower they
+also take away the other planes' bits, or they would change colour there. It all takes less than 2K of code and tables and no images, and a bridge can go wherever the road is flat for long enough. A slow machine draws
+half as many pieces, and nothing far away but the towers.
 
 All of it, the gateways, the signs and the roadworks depend on the distance alone, and keep nothing in memory from one update to the next.
 

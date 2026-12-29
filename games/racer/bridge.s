@@ -36,6 +36,10 @@ bridges:
 	dc.l	STAGE_8-BRIDGE_8_AT
 	dc.w	BRIDGE_8_LENGTH
 	dc.l	tower_stone,cable_short
+	dc.w	8					; and in Japan
+	dc.l	STAGE_9-BRIDGE_9_AT
+	dc.w	BRIDGE_9_LENGTH
+	dc.l	tower_white,cable_short
 	dc.w	-1
 
 ; how far is it? Called when travelled is up to date, after tunnel_update. in: d4.w = distance this time. Changes d0-d3/a0
@@ -634,6 +638,15 @@ tower_red:
 	dc.w	-196,196,208,216,%010
 	dc.w	-196,196,330,350,%111
 	dc.w	-196,196,440,464,%111
+	dc.w	0,0,0,0,0
+tower_white:
+	dc.w	-232,-198,0,390,%100
+	dc.w	-232,-222,0,390,%011
+	dc.w	198,232,0,390,%100
+	dc.w	198,208,0,390,%011
+	dc.w	-198,198,214,240,%100
+	dc.w	-198,198,206,214,%011
+	dc.w	-198,198,366,386,%100
 	dc.w	0,0,0,0,0
 tower_stone:
 	dc.w	-262,-198,0,390,%011
