@@ -57,8 +57,8 @@ Kept up to date as the project goes on.
 - [x] Structures (`compose.s`): things made of several cached images, each used many times. The racer's gateways and landmarks
 - [ ] Rotation (`rotate.s`): exact positions, images at 16 angles
 - [ ] Run-time cache (`cache.s`): sizes and angles made when needed, for sets too big to hold
-- [ ] A picture logo in the middle panel: 96 pixels wide in 3 colours, or 48 in 15 with attached sprites
-- [ ] High-score table: 5 rows of 12 characters fit the middle panel (`1 MAG 001234`); saving it to disk
+- [x] Racer: a name and a logo, Knee Down, in sprites over the road; a panel with score, large timer, split, power band, digital speed and stage, with copper colours
+- [ ] High-score table with initials, and saving it to disk. The best score since the start is on the title
 - [x] Backdrop: mountains and clouds, turning with the bends and moving with the player
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
@@ -72,7 +72,7 @@ Kept up to date as the project goes on.
 ## Racer
 
 - [x] A mode without a time limit, for testing
-- [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745
+- [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel)
 - [x] A little less scenery on slow machines in the snow, on the beach, in Wales, the city and twilight (`thin` in `stages.s`)
 - [ ] What is left on an A500, in late updates: the snow (172, around its gateways and coming up to the tunnel), Wales (80), twilight (75, most of them probably in the flashes), and about 30 each time the road divides, which still takes two passes
 - [x] Bending, hilly road, steering, speed, scenery beside the road

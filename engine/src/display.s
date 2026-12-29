@@ -86,20 +86,17 @@ colours_changed:
 	clr.w	BACKDROP_AT(a0)
 	rts
 
-; the three colours at the top of the sky. a0 = them. Changes d0/a0-a3
+; the three colours at the top of the sky. a0 = them. Changes a1
 set_top_colours:
-	lea	copper_a+(ch_top-copper_head+6),a1
-	lea	copper_b+(ch_top-copper_head+6),a2
-	lea	copper_c+(ch_top-copper_head+6),a3
-	moveq	#3-1,d0
-.band:
-	move.w	(a0),(a1)
-	move.w	(a0),(a2)
-	move.w	(a0)+,(a3)
-	addq.l	#8,a3
-	addq.l	#8,a1
-	addq.l	#8,a2
-	dbra	d0,.band
+	lea	copper_a+2,a1
+	bsr.s	.list
+	lea	copper_b+2,a1
+	bsr.s	.list
+	lea	copper_c+2,a1
+.list:
+	move.w	(a0),ch_band0-copper_head(a1)
+	move.w	2(a0),ch_band1-copper_head(a1)
+	move.w	4(a0),ch_band2-copper_head(a1)
 	rts
 
 ; the back buffer is ready to be shown when its turn comes. The blitter must have finished

@@ -6,18 +6,22 @@ fc_wait		rs.l	1
 fc_scroll	rs.l	1	; BPLCON1
 fc_modulo	rs.l	1	; BPL2MOD: from the end of this line to the start of the next
 fc_colour0	rs.l	1
-fc_colour9	rs.l	1
 fc_colour10	rs.l	1
 fc_colour11	rs.l	1
 	ifd	SECOND_ROAD
 fc_second	rs.l	1			; a colour of the front playfield, or nothing
 	endc
+fc_colour9	rs.l	1			; the last: see PANEL_LINE in floor.s
 FLOOR_COPPER	rs.b	0
 
 FIRST_MODULO	equ	fc_modulo+2-FLOOR_COPPER
 
 ; after the end of a copper list, what is in it now
+	ifd	OWN_HUD
+	rsset	FLOOR_LINES*FLOOR_COPPER+32
+	else
 	rsset	FLOOR_LINES*FLOOR_COPPER+16
+	endc
 COLOURS_WRONG	rs.w	1			; road: lines, from the first, that may not have the colours of near rows
 SKY_LINES	rs.w	1			; lines before the floor
 BACKDROP_SHIFT	rs.w	1			; its BPLCON1

@@ -153,7 +153,9 @@ stages_update:
 	move.w	stage,d0
 	cmp.w	#STAGES-1,d0
 	bne	.next_stage
-	move.w	#PHASE_FINISHED,phase
+	moveq	#PHASE_FINISHED,d0
+	move.w	d0,phase
+	bsr	split_reached
 	moveq	#MSG_FINISH,d0
 	bsr	show_message
 	bra	.go_on
@@ -165,6 +167,8 @@ stages_update:
 .next_stage:
 	addq.w	#1,d0
 	move.w	d0,stage
+	moveq	#PHASE_RACE,d0
+	bsr	split_reached
 	sf	fork_passed
 	move.w	next_place,d0
 	move.w	d0,place
@@ -202,6 +206,7 @@ stages_update:
 	move.w	phase,result
 	move.w	stage,result_stage
 	move.l	race_time,result_time
+	bsr	keep_score
 	sf	playing
 	move.w	#-1,player_image
 	move.w	#START_SPEED,speed
@@ -213,6 +218,7 @@ stages_update:
 	bsr	track_reset
 	moveq	#PHASE_TITLE,d0
 	bsr	stages_reset
+	bsr	show_title
 .go_on:
 	tst.w	tiers_wanted
 	bpl	.memory_known

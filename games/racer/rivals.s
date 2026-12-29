@@ -67,6 +67,7 @@ rivals_reset:
 	dbra	d0,.copy
 	clr.w	bump_time
 	clr.w	give_way_to
+	clr.w	passed
 	rts
 
 ; d0.w = a random number. Changes nothing else
@@ -318,7 +319,13 @@ rivals_update:
 	and.w	#511,d0
 	move.w	#LEFT_BEHIND+100,d3
 	add.w	d0,d3
-.set_distance:
+.set_distance:					; (that is not passing the player)
+	moveq	#0,d0
+	cmp.w	#HIT_Z,d3
+	ble	.now_behind
+	moveq	#1,d0
+.now_behind:
+	move.w	d0,rv_ahead(a2)
 	ext.l	d3
 	move.l	d3,d0
 	lsl.l	#8,d0
@@ -439,6 +446,7 @@ rivals_update:
 	blt	.pair
 	rts
 give_way_to:	dc.w	0
+passed:		dc.w	0				; how many the player has passed, less those that have passed him, but not less than 0
 
 ; has the player touched one? Changes d0-d3/d7/a0/a2
 rivals_touch:
@@ -459,6 +467,12 @@ rivals_touch:
 	moveq	#1,d0
 .level:
 	move.w	d0,rv_ahead(a2)
+	add.w	d2,passed			; one more if it was in front and is not now, one less if the other way round
+	sub.w	d0,passed
+	bpl	.none_lost
+	clr.w	passed				; (it was never in front of him)
+.none_lost:
+	tst.w	d0
 	bne	.next
 	cmp.w	#HIT_Z-BIKE_LENGTH,d3
 	bge	.beside

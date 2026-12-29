@@ -21,6 +21,8 @@ PANEL	macro
 	PANEL	top,6,3
 	PANEL	middle,112,5
 HUD_TOP_END	equ	6+3*HUD_ROW_LINES
+MIDDLE_PANEL	equ	hud_sprites+sp_middle		; for player.s
+MIDDLE_SIZE	equ	SPRITE_SIZE
 
 ; one sprite's data: for each panel two control words, then two words a line; then two zero words
 	rsreset
@@ -49,42 +51,17 @@ init_hud:
 .sprite:
 	move.w	(a1),d0
 	move.w	#top_y,d1
-	move.w	#top_y+top_lines,d2
+	moveq	#top_lines,d2
 	lea	sp_top(a0),a2
-	bsr.s	.control
+	bsr	sprite_control
 	move.w	HUD_SPRITES*2(a1),d0
 	move.w	#middle_y,d1
-	move.w	#middle_y+middle_lines,d2
+	moveq	#middle_lines,d2
 	lea	sp_middle(a0),a2
-	bsr.s	.control
+	bsr	sprite_control
 	addq.l	#2,a1
 	lea	SPRITE_SIZE(a0),a0
 	dbra	d7,.sprite
-	rts
-
-; in: d0 = x, d1 = first raster line, d2 = line after the last, a2 = control words. Changes d0-d4
-.control:
-	add.w	#$80,d0
-	moveq	#0,d3				; second word: end line, high bits, low bit of x
-	move.b	d2,d3
-	lsl.w	#8,d3
-	btst	#8,d1
-	beq.s	.start_low
-	addq.w	#4,d3
-.start_low:
-	btst	#8,d2
-	beq.s	.end_low
-	addq.w	#2,d3
-.end_low:
-	lsr.w	#1,d0
-	bcc.s	.even
-	addq.w	#1,d3
-.even:
-	move.w	d1,d4
-	lsl.w	#8,d4
-	move.b	d0,d4
-	move.w	d4,(a2)+
-	move.w	d3,(a2)
 	rts
 
 ; print a string. Only characters that differ from what is there are drawn, so printing every frame is cheap.

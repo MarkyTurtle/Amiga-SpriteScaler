@@ -62,7 +62,7 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + 41400     # (the last of what is loaded at the start)
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; chips = Chips()
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0; walls = strange = 0; looks = set(); flashes = 0; gates = set(); legs = gone = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = 0; walls = strange = 0; looks = set(); flashes = 0; gates = set(); legs = gone = scored = overtaken = renewed = most_points = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races:
@@ -85,6 +85,13 @@ try:
                 for n in range(7): mem.w16(label['rival_numbers'] + 2 * n, 0)
                 if phase == 2 and get('stage') != last: print('stage', get('stage') + 1, 'reached after %.1f s, %d s left' % (mem.r32(label['race_time']) / 50, get('time_left') // 50)); last = get('stage')
             mem.w16(label['fork_kinds'] + 2, 0xffff)                    # the second fork is a branch, to try both kinds
+            if phase == 2 and frames % 100 == 0 and 'score' in label:       # what the panel says
+                points, texts = mem.r32(label['score']), label['text_shown']; read = lambda f: bytes(mem.r_block(texts + 8 * f, 6)).decode()
+                assert points >= scored - 1000 * max(0, 3 - get('passed') + overtaken), 'the score went down: %d to %d' % (scored, points)
+                scored, overtaken = points, get('passed'); assert (mem.r32(label['travelled']) >> 8) * 10 - points < 50 * 44 // 16 and abs(int(read(1)) - points) < 3000, 'not the score: %s, %d' % (read(1), points)
+                shown = mem.r8(label['time_shown']); shown = (shown >> 4) * 10 + (shown & 15); assert abs(shown - min(99, get('time_left') / 50)) < 3 or len(ended) % 2 or get('time_left') < 100 or renewed != get('time_left') // 1000, 'the wrong time: %d' % shown
+            if phase != 2: scored = overtaken = 0
+            renewed = get('time_left') // 1000
             if phase == 2 and get('stage') not in stages: stages.append(get('stage'))
             if phase == 2 and len(ended) % 2 and get('place') not in ways: ways.append(get('place'))
             if phase == 2:                                              # the other colours come and go with what they are for
@@ -106,6 +113,7 @@ try:
             if get('fork_on'): forks.add((get('stage'), get('fork_taken') or int(get('split_side') > 0)))
             elif not get('fork_ending'): assert get('centre_x') == 160, 'the view has not been put back'
             if phase == 0 and over: ended.append(('finished' if over > 3 else 'out of time in stage %d' % (get('result_stage') + 1))); over = 0
+            if phase > 1: most_points = max(most_points, mem.r32(label['score']))
             if phase > 2: over = phase; seen.add(phase)
             if frames % 100 == 0: assert bytes(mem.r_block(gfx, gfx_end - gfx)) == program.contents[gfx - address:gfx_end - address], 'the images have been written over'
         if chips.enabled & 0x4000 and chips.enabled & chips.requests & 0x60 and cpu.r_sr() >> 8 & 7 < 3:      # an interrupt of level 3
@@ -122,4 +130,4 @@ if races > 1:
     if 3 in ways: assert {(3, None, 1), (3, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
-print('race on a%s machine: %s; %d seconds, stages %s, %d blits' % ({'plain': ' plain', 'expanded': 'n expanded', 'fast': ' fast'}[machine], ', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), chips.blits))
+print('race on a%s machine: %s; %d seconds, stages %s, best score %d, %d blits' % ({'plain': ' plain', 'expanded': 'n expanded', 'fast': ' fast'}[machine], ', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), most_points, chips.blits))

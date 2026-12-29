@@ -248,6 +248,10 @@ floor_update:
 	move.w	near_line(pc),d0
 	move.w	COLOURS_WRONG(a4),d1
 	move.w	d0,COLOURS_WRONG(a4)
+	ifd	PANEL_LINE
+	move.w	d1,d2
+	sub.w	#PANEL_LINE-FLOOR_FIRST+1,d2	; from that line on the game has another use for the move to colour 9, which is always the same there
+	endc
 	sub.w	d0,d1
 	ble.s	.colours_right
 	mulu	#FLOOR_COPPER,d0
@@ -255,7 +259,12 @@ floor_update:
 	subq.w	#1,d1
 .put_back:
 	move.w	(a2),fc_colour0+2(a4)
+	ifd	PANEL_LINE
+	cmp.w	d2,d1
+	ble.s	.not_colour9
+	endc
 	move.w	2(a2),fc_colour9+2(a4)
+.not_colour9:
 	move.w	4(a2),fc_colour10+2(a4)
 	move.w	6(a2),fc_colour11+2(a4)
 	lea	FLOOR_COPPER(a4),a4

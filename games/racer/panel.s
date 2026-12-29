@@ -1,0 +1,937 @@
+; panel.s - what the player reads, in hardware sprites: score, time and speed in a race, the name of the game before one
+;
+; The game has a panel of its own, so engine.s includes this in place of hud.s (OWN_HUD). There are six sprites, and the bike needs them all. But a sprite can be used
+; again further down, so each has three lives:
+;
+;	lines 6-32	score	time	split		three pairs of sprites, side by side
+;	lines 37-231	the bike, with rain or snow above it; or before a race the logo, and what is under it
+;	lines 234-255	speed	km/h	stage
+;
+; A pair of sprites shares three colours, and the copper changes them on the way down: that is where the metal of the digits comes from. For the panel at the top there is room for it
+; in the copper list (panel_top.i). Further down the list belongs to the road. There, on every line from PANEL_LINE on, the move that sets colour 9 has nothing to do,
+; as that colour does not change so near (floor.s leaves those alone). It is the last move of a line. So the first of them starts a piece of
+; copper list elsewhere, that hands the sprites over and jumps back; the second does the same for their colours; and each of the others changes one colour.
+; The first jumps to COP2LC and the second to COP1LC. The list puts both back at its end, before the next frame needs them.
+;
+; The score is the distance, SCORE_PASS for each bike passed, and what the checkpoints give.
+;
+; Only what has changed is drawn, and one thing at each update.
+; The pictures and colours are made by make_panel.py.
+
+HUD_TOP_END	equ	6+27
+MIDDLE_PANEL	equ	title_sprites		; what player.s shows if there is no player
+MIDDLE_SIZE	equ	TITLE_SIZE
+top_y		equ	6+$2c
+DASH_LINE	equ	PANEL_LINE+2		; where the lower one starts
+dash_y		equ	DASH_LINE+$2c
+DASH_ENTRY	equ	(PANEL_LINE-FLOOR_FIRST)*FLOOR_COPPER	; the first line without colour 9, from the start of the floor's lines
+SCORE_PASS	equ	1000				; for each bike passed; and lost to one that comes past
+SCORE_FINISH	equ	10000
+SCORE_LEFT	equ	2				; for each fiftieth left at a checkpoint: 100 a second
+SPLIT_SHOWN	equ	120				; how long the time for a stage stays after its end
+HURRY		equ	10*50				; from here on the time flashes
+
+; one sprite at the top, and the same sprite at the bottom
+	rsreset
+sp_top		rs.l	1+27
+sp_end		rs.l	1
+SPRITE_SIZE	rs.b	0
+	rsreset
+da_first	rs.l	1+8			; the bar, or a word,
+da_second	rs.l	1+SPEED_LINES		; and digits
+da_end		rs.l	1
+DASH_SIZE	rs.b	0
+	rsreset
+ti_word1	rs.l	1+LOGO_LINES
+ti_word2	rs.l	1+LOGO_LINES
+ti_row1		rs.l	1+8
+ti_row2		rs.l	1+8
+ti_end		rs.l	1
+TITLE_SIZE	rs.b	0
+
+; what copper.s leaves room for after each list
+	rsreset
+pc_sprites	rs.l	HUD_SPRITES*4+3		; the first detour,
+pc_colours	rs.l	DASH_COLOURS+3		; the second
+pc_timer	rs.l	1			; the timer's colours now
+pc_title	rs.w	1			; not 0: the lines have the logo's colours
+		rs.w	1
+PANEL_COPPER	rs.b	0
+
+; Changes d0-d7/a0-a3
+init_hud:
+	lea	hud_sprites,a0
+	move.w	#(SPRITE_SIZE*HUD_SPRITES+4+DASH_SIZE*HUD_SPRITES)/4-1,d0
+.clear:
+	clr.l	(a0)+
+	dbra	d0,.clear
+	lea	hud_sprites,a2
+	lea	sprite_x(pc),a1
+	moveq	#HUD_SPRITES-1,d7
+.sprite:
+	move.w	(a1),d0
+	move.w	#top_y,d1
+	moveq	#27,d2
+	bsr	sprite_control
+	subq.l	#2,a2
+	move.w	#HUD_SPRITES-1,d5
+	sub.w	d7,d5
+	mulu	#DASH_SIZE,d5
+	lea	dash_sprites,a3
+	add.w	d5,a3
+	move.l	a2,-(sp)
+	move.l	a3,a2
+	move.w	2*HUD_SPRITES(a1),d0
+	move.w	#dash_y,d1
+	moveq	#8,d2
+	bsr	sprite_control
+	lea	da_second(a3),a2
+	move.w	4*HUD_SPRITES(a1),d0
+	move.w	#dash_y+9,d1
+	moveq	#SPEED_LINES,d2
+	bsr	sprite_control
+	move.l	(sp)+,a2
+	addq.l	#2,a1
+	lea	SPRITE_SIZE(a2),a2
+	dbra	d7,.sprite
+	bsr	panel_reset
+	lea	text_stage(pc),a0		; what never changes
+	lea	dash_sprites+4*DASH_SIZE+da_first+4,a1
+	move.w	#DASH_SIZE,d4
+	bsr	draw_text
+	lea	text_kmh(pc),a0
+	lea	dash_sprites+2*DASH_SIZE+da_second+4+5*4,a1
+	move.w	#DASH_SIZE,d4
+	bsr	draw_text
+	lea	text_score(pc),a0
+	moveq	#0,d0
+	bsr	print_field
+	bra	show_title
+
+sprite_x:
+	dc.w	8,24,144,160,280,296		; top
+	dc.w	128,144,160,176,280,296		; bottom: the bar and STAGE,
+	dc.w	134,150,166,182,280,296		; speed, KMH, and which stage
+
+; to the start of a race. Changes d0/a0
+panel_reset:
+	clr.l	bonus
+	clr.l	split_from
+	clr.w	split_time
+	rts
+
+; --- drawing
+
+; one letter or digit into a pair of sprites, over what is there. in: a0 = picture, two words a line, a1 = first line of the first sprite, d4.w = bytes from there to the second,
+; d0.w = pixels from the left, d1.l = mask, from the left, of what it covers, d2.w = lines. out: a0 after the picture. Changes d0-d3/d5-d6/a1-a2
+draw_cell:
+	cmp.w	#16,d0
+	blt	.not_second
+	lea	(a1,d4.w),a1
+	sub.w	#16,d0
+	bra	.one_sprite
+.not_second:
+	move.l	d1,d3
+	lsr.l	d0,d3
+	tst.w	d3
+	bne	.both
+.one_sprite:					; mostly it is in one of the two only
+	swap	d1
+	lsr.w	d0,d1
+	not.w	d1
+	subq.w	#1,d2
+.word_line:
+	rept	2
+	move.w	(a0)+,d3
+	lsr.w	d0,d3
+	move.w	(a1),d5
+	and.w	d1,d5
+	or.w	d3,d5
+	move.w	d5,(a1)+
+	endr
+	dbra	d2,.word_line
+	rts
+.both:
+	lsr.l	d0,d1
+	not.l	d1
+	lea	(a1,d4.w),a2
+	move.w	d1,d6				; d6 = what stays in the second sprite,
+	swap	d1				; d1 = and in the first
+	subq.w	#1,d2
+.line:
+	rept	2
+	moveq	#0,d3
+	move.w	(a0)+,d3
+	swap	d3
+	lsr.l	d0,d3
+	move.w	(a2),d5
+	and.w	d6,d5
+	or.w	d3,d5
+	move.w	d5,(a2)+
+	swap	d3
+	move.w	(a1),d5
+	and.w	d1,d5
+	or.w	d3,d5
+	move.w	d5,(a1)+
+	endr
+	dbra	d2,.line
+	rts
+
+; six small letters. in: a0 = text, a1 and d4 as for draw_cell. Changes d0-d3/d5-d7/a0-a4
+draw_text:
+	lea	text_shown+7*8(pc),a4		; none of them is to be left out
+	move.l	#'    ',(a4)
+	move.w	#'  ',4(a4)
+	bra	print_text
+; in: a0 = text, d0.w = which field: 0 to 2 on the left, 3 to 5 on the right, 6 over the time. Only what differs is drawn. Changes d0-d7/a0-a4
+print_field:
+	lea	text_shown(pc),a4
+	lsl.w	#3,d0
+	add.w	d0,a4
+	lsr.w	#1,d0
+	move.l	field_places(pc,d0.w),a1
+	move.w	#SPRITE_SIZE,d4
+print_text:
+	moveq	#0,d7				; d7 = pixels from the left
+	move.l	a1,a3
+.letter:
+	moveq	#0,d1
+	move.b	(a0)+,d1
+	cmp.b	(a4)+,d1
+	beq	.same
+	move.b	d1,-1(a4)
+	sub.w	#' ',d1
+	mulu	#SMALL_LINES*4,d1
+	move.l	a0,-(sp)
+	lea	small_letters,a0
+	add.w	d1,a0
+	move.l	a3,a1
+	move.w	d7,d0
+	move.l	#$f8000000,d1
+	moveq	#SMALL_LINES,d2
+	bsr	draw_cell
+	move.l	(sp)+,a0
+.same:
+	addq.w	#5,d7
+	cmp.w	#30,d7
+	bne	.letter
+	rts
+field_places:
+	dc.l	hud_sprites+4,hud_sprites+4+9*4,hud_sprites+4+18*4
+	dc.l	hud_sprites+4*SPRITE_SIZE+4,hud_sprites+4*SPRITE_SIZE+4+9*4,hud_sprites+4*SPRITE_SIZE+4+18*4
+	dc.l	hud_sprites+2*SPRITE_SIZE+4
+
+; digits into text. in: a0 = the last of them + 1, d1.w = how many, d2.l = number, less than 655360. Changes d0-d2/a0
+put_number:
+	subq.w	#1,d1
+.digit:
+	divu	#10,d2
+	swap	d2
+	add.b	#'0',d2
+	move.b	d2,-(a0)
+	clr.w	d2
+	swap	d2
+	dbra	d1,.digit
+	rts
+
+; --- one part each time
+
+; Changes d0-d7/a0-a5
+show_panel:
+	bsr	panel_copper
+	move.w	ticks,d0
+	sub.w	d0,split_wait
+	bpl	.showing
+	clr.w	split_wait
+.showing:
+	addq.b	#1,panel_turn
+	btst	#0,panel_turn
+	beq	show_speed			; that changes the most
+	moveq	#6,d0
+	and.b	panel_turn,d0
+	add.w	d0,d0
+	move.l	panel_parts(pc,d0.w),a0
+	jmp	(a0)
+panel_parts:	dc.l	show_time,show_score,show_split,show_places
+
+show_time:
+	lea	text_none(pc),a0		; nothing before a race
+	tst.b	playing
+	beq	.limit
+	lea	text_time(pc),a0
+	tst.b	cheat
+	beq	.limit
+	lea	text_free(pc),a0
+.limit:
+	moveq	#6,d0
+	bsr	print_field
+	moveq	#11*16+11-256,d2		; two empty ones
+	tst.b	playing
+	beq	.known
+	moveq	#10*16+10-256,d2		; no limit: two dashes
+	tst.b	cheat
+	bne	.known
+	moveq	#0,d2
+	move.w	time_left,d2
+	add.w	#49,d2
+	divu	#50,d2
+	cmp.w	#99,d2
+	ble	.two_digits
+	moveq	#99,d2
+.two_digits:
+	ext.l	d2
+	divu	#10,d2
+	move.w	d2,d1
+	lsl.w	#4,d1
+	swap	d2
+	or.w	d1,d2
+.known:
+	cmp.b	time_shown(pc),d2
+	beq	.same
+	move.b	d2,time_shown
+	move.w	#SPRITE_SIZE,d4
+	moveq	#$f,d1
+	and.w	d2,d1
+	move.w	d1,-(sp)
+	lsr.b	#4,d2
+	ext.w	d2
+	lea	hud_sprites+2*SPRITE_SIZE+4+8*4,a1
+	bsr	.digit
+	move.w	(sp)+,d2
+	lea	hud_sprites+3*SPRITE_SIZE+4+8*4,a1
+.digit:
+	lea	timer_digits,a0			; each has a sprite to itself
+	mulu	#TIMER_LINES*4,d2
+	add.w	d2,a0
+	moveq	#TIMER_LINES-1,d0
+.line:
+	move.l	(a0)+,(a1)+
+	dbra	d0,.line
+.same:
+	rts
+
+; distance, bikes passed and time left at the checkpoints. Worked out from those each time, so it cannot go wrong
+; out: score, and in d2.l
+work_out_score:
+	move.l	travelled,d2			; in tens, as fewer digits change then
+	lsr.l	#8,d2
+	mulu	#10,d2
+	move.w	passed,d0
+	muls	#SCORE_PASS,d0
+	add.l	d0,d2
+	add.l	bonus(pc),d2
+	bpl	.some
+	moveq	#0,d2
+.some:
+	move.l	d2,score
+	rts
+
+show_score:
+	move.l	score(pc),d2			; before a race: the last one's
+	tst.b	playing
+	beq	.number
+	bsr	work_out_score
+.number:
+	lea	text_number+6(pc),a0
+	moveq	#6,d1
+	bsr	put_number
+	moveq	#1,d0				; (a0 = the first)
+	bra	print_field
+
+; how long this stage is taking; for a while after a checkpoint, how long the last one took. Before a race: the best score
+show_split:
+	lea	text_split(pc),a0
+	tst.b	playing
+	bne	.word
+	lea	text_best(pc),a0
+.word:
+	moveq	#3,d0
+	bsr	print_field
+	tst.b	playing
+	bne	.race
+	move.l	best(pc),d2
+	lea	text_number+6(pc),a0
+	moveq	#6,d1
+	bsr	put_number
+	moveq	#4,d0
+	bra	print_field
+.race:
+	moveq	#0,d2
+	move.w	split_time(pc),d2
+	tst.w	split_wait
+	bne	.known
+	cmp.w	#PHASE_LATE,phase
+	bgt	.known
+	move.l	race_time,d2
+	sub.l	split_from(pc),d2
+.known:
+	divu	#5,d2				; tenths
+	ext.l	d2
+	divu	#600,d2				; : minutes
+	lea	text_split_time+1(pc),a0
+	move.w	d2,d0
+	add.b	#'0',d0
+	move.b	d0,-1(a0)
+	clr.w	d2
+	swap	d2
+	divu	#10,d2				; tenths : seconds
+	lea	text_split_time+6(pc),a0
+	swap	d2
+	move.b	d2,d0
+	add.b	#'0',d0
+	move.b	d0,-1(a0)
+	clr.w	d2
+	swap	d2
+	lea	text_split_time+4(pc),a0
+	moveq	#2,d1
+	bsr	put_number
+	lea	text_split_time(pc),a0
+	moveq	#4,d0
+	bra	print_field
+
+; before a fork: where the two roads go. Otherwise updates per second, on average since they were last shown
+show_places:
+	move.w	stage,d0
+	cmp.w	stage_shown(pc),d0
+	beq	.same_stage
+	move.w	d0,stage_shown
+	bra	show_stage
+.same_stage:
+	tst.b	names_shown
+	beq	.no_fork
+	move.l	name_left,a0
+	moveq	#2,d0
+	bsr	print_field
+	move.l	name_right,a0
+	moveq	#5,d0
+	bra	print_field
+.no_fork:
+	lea	text_none(pc),a0
+	moveq	#5,d0
+	bsr	print_field
+	move.w	shown_time,d0
+	cmp.w	#25,d0
+	blt	.not_now
+	moveq	#50,d2
+	mulu	shown_updates,d2
+	divu	d0,d2
+	and.l	#$ffff,d2
+	clr.w	shown_time
+	clr.w	shown_updates
+	lea	text_fps+6(pc),a0
+	moveq	#2,d1
+	bsr	put_number
+	lea	text_fps(pc),a0
+	moveq	#2,d0
+	bra	print_field
+.not_now:
+	rts
+
+show_speed:
+	tst.b	playing
+	beq	show_words
+	moveq	#0,d0
+	move.w	speed,d0
+	cmp.w	speed_shown(pc),d0
+	beq	.same
+	move.w	d0,speed_shown
+
+; the bar: the part of it that is lit has colour 1 or 3, the rest 2
+	lsl.w	#4,d0
+	add.w	#MAX_SPEED/2,d0
+	divu	#MAX_SPEED,d0			; d0 = blocks of 16
+	moveq	#-1,d4
+	move.w	d0,d1
+	subq.w	#8,d1
+	bpl	.half
+	moveq	#0,d1
+.half:
+	cmp.w	#8,d0
+	ble	.not_all
+	moveq	#8,d0
+.not_all:
+	lsl.w	#2,d0
+	lsl.w	#2,d1
+	moveq	#0,d2				; d2 = mask for the left half
+	tst.w	d0
+	beq	.none
+	moveq	#32,d3
+	sub.w	d0,d3
+	move.l	d4,d2
+	lsl.l	d3,d2
+.none:
+	moveq	#0,d3				; d3 = for the right half
+	tst.w	d1
+	beq	.none_2
+	moveq	#32,d5
+	sub.w	d1,d5
+	move.l	d4,d3
+	lsl.l	d5,d3
+.none_2:
+	lea	dash_sprites+da_first+4,a1
+	lea	bar_shape(pc),a0
+	move.l	#$00000eee,d6			; the last three of the left half are yellow
+	bsr	.half_bar
+	move.l	d3,d2
+	lea	dash_sprites+2*DASH_SIZE+da_first+4,a1
+	move.l	#$0000eeee,d6			; and four of the right half red
+	bsr	.half_bar
+
+	move.w	speed_shown(pc),d5
+	mulu	#7,d5
+	moveq	#0,d6				; not 0 once there is a digit
+	moveq	#0,d7				; d7 = pixels from the left
+	divu	#100,d5
+	bsr	.digit
+	clr.w	d5
+	swap	d5
+	divu	#10,d5
+	bsr	.digit
+	swap	d5
+	moveq	#1,d6
+.digit:
+	moveq	#10+1,d0			; an empty one
+	or.b	d5,d6
+	beq	.leading
+	move.w	d5,d0
+.leading:
+	lea	digits_shown(pc),a0
+	add.w	d7,a0
+	cmp.b	(a0),d0
+	beq	.the_same
+	move.b	d0,(a0)
+	mulu	#SPEED_LINES*4,d0
+	lea	speed_digits,a0
+	add.w	d0,a0
+	lea	dash_sprites+da_second+4,a1
+	movem.l	d5-d6,-(sp)
+	move.w	#DASH_SIZE,d4
+	move.w	d7,d0
+	move.l	#$ffc00000,d1
+	moveq	#SPEED_LINES,d2
+	bsr	draw_cell
+	movem.l	(sp)+,d5-d6
+.the_same:
+	add.w	#10,d7
+.same:
+	rts
+
+; in: a0 = shape, a long for each line, a1 = first line of the first sprite, d2.l = what is lit, d6.l = which of it is colour 3. Changes d0-d1/d4-d5/d7/a0-a2
+.half_bar:
+	lea	DASH_SIZE(a1),a2
+	not.l	d2
+	or.l	d2,d6				; colours 2 and 3
+	not.l	d2
+	moveq	#8-1,d7
+.bar_line:
+	move.l	(a0)+,d0
+	move.l	d0,d1
+	and.l	d2,d0
+	and.l	d6,d1
+	move.w	d0,(a2)+
+	move.w	d1,(a2)+
+	swap	d0
+	swap	d1
+	move.w	d0,(a1)+
+	move.w	d1,(a1)+
+	dbra	d7,.bar_line
+	rts
+; 16 blocks, higher and higher: three pixels and a gap
+bar_shape:
+	dc.l	$00000000,$00000000,$00000000,$0000000e,$00000eee,$00eeeeee,$eeeeeeee,$eeeeeeee
+	dc.l	$000000ee,$0000eeee,$00eeeeee,$eeeeeeee,$eeeeeeee,$eeeeeeee,$eeeeeeee,$eeeeeeee
+
+; --- the bike has reached a checkpoint, or the finish: d0.w = PHASE_FINISHED then. Before there is new time. Changes d0-d1
+split_reached:
+	moveq	#0,d1
+	move.w	time_left,d1
+	mulu	#SCORE_LEFT,d1
+	tst.b	cheat				; (no limit, so none left)
+	beq	.limit
+	moveq	#0,d1
+.limit:
+	cmp.w	#PHASE_FINISHED,d0
+	bne	.stage
+	add.l	#SCORE_FINISH,d1
+.stage:
+	add.l	d1,bonus
+	move.l	race_time,d0
+	sub.l	split_from(pc),d0
+	move.w	d0,split_time
+	move.l	race_time,split_from
+	move.w	#SPLIT_SHOWN,split_wait
+	rts
+
+; which stage. in: d0.w = 0 for the first. Changes d0-d7/a0-a4
+show_stage:
+	addq.w	#1,d0
+	mulu	#SPEED_LINES*4,d0
+	lea	speed_digits,a0
+	add.w	d0,a0
+	lea	dash_sprites+4*DASH_SIZE+da_second+4,a1
+	move.w	#DASH_SIZE,d4
+	moveq	#9,d0
+	move.l	#$ffc00000,d1
+	moveq	#SPEED_LINES,d2
+	bra	draw_cell
+
+; --- the title
+
+; build its sprites, in memory that is only needed in a crash. The race before it has just ended. Changes d0-d7/a0-a4
+show_title:
+	clr.l	wreck_now			; crash.s has to make its mask again
+	move.l	#$01010101,d0			; nothing like it
+	lea	title_shown(pc),a0
+	moveq	#2*12/4-1,d1
+.nothing:
+	move.l	d0,(a0)+
+	dbra	d1,.nothing
+	lea	title_sprites,a0
+	move.w	#TITLE_SIZE*HUD_SPRITES/4-1,d0
+.clear:
+	clr.l	(a0)+
+	dbra	d0,.clear
+
+	lea	title_sprites,a3
+	lea	panel_logo,a4
+	moveq	#0,d7
+.sprite:
+	move.l	a3,a2
+	move.w	#80,d0
+	move.w	#TITLE_FIRST+$2c,d1
+	moveq	#LOGO_LINES,d2
+	bsr	.place
+	bsr	.word
+	move.w	#128,d0				; the second word is further to the right
+	move.w	#LOGO_2+$2c,d1
+	moveq	#LOGO_LINES,d2
+	bsr	.place
+	lea	LOGO_LINES*24(a4),a4
+	bsr	.word
+	lea	-LOGO_LINES*24(a4),a4
+	move.w	#112,d0
+	move.w	#TITLE_ROW_1+$2c,d1
+	moveq	#8,d2
+	bsr	.place
+	lea	8*4(a2),a2
+	move.w	#112,d0
+	move.w	#TITLE_ROW_2+$2c,d1
+	moveq	#8,d2
+	bsr	.place
+	lea	TITLE_SIZE(a3),a3
+	addq.l	#2,a4
+	addq.w	#1,d7
+	cmp.w	#HUD_SPRITES,d7
+	bne	.sprite
+	rts
+.place:
+	move.w	d7,d3
+	lsl.w	#4,d3
+	add.w	d3,d0
+	bsr	sprite_control
+	addq.l	#2,a2
+	rts
+.word:
+	move.l	a4,a0
+	moveq	#LOGO_LINES-1,d0
+.line:
+	move.w	(a0),(a2)+
+	move.w	12(a0),(a2)+
+	lea	24(a0),a0
+	dbra	d0,.line
+	rts
+
+; the two rows under the logo. Changes d0-d7/a0-a3
+show_words:
+	lea	text_none(pc),a0
+	btst	#5,vblank_count+1
+	bne	.off
+	lea	text_press(pc),a0
+.off:
+	moveq	#0,d0
+	bsr	title_print
+	lea	text_none(pc),a0		; and how the last race ended
+	move.w	result,d0
+	beq	.row
+	lea	text_reached(pc),a0
+	cmp.w	#PHASE_FINISHED,d0
+	bge	.finished
+	move.w	result_stage,d0
+	add.b	#'1',d0
+	move.b	d0,9(a0)
+	bra	.row
+.finished:
+	move.l	result_time,d2
+	divu	#50,d2
+	ext.l	d2
+	divu	#60,d2				; seconds : minutes
+	lea	text_finished(pc),a0
+	move.w	d2,d0
+	add.b	#'0',d0
+	move.b	d0,7(a0)
+	clr.w	d2
+	swap	d2
+	lea	11(a0),a0
+	moveq	#2,d1
+	bsr	put_number
+	lea	text_finished(pc),a0
+.row:
+	moveq	#1,d0
+
+; twelve letters of the larger font. in: a0 = text, d0.w = row, 0 or 1. Changes d0-d3/a0-a3
+title_print:
+	lea	title_shown(pc),a1
+	lea	title_sprites+ti_row1+4,a2
+	tst.w	d0
+	beq	.first
+	lea	12(a1),a1
+	lea	ti_row2-ti_row1(a2),a2
+.first:
+	moveq	#0,d1
+.next:
+	moveq	#0,d2
+	move.b	(a0)+,d2
+	cmp.b	(a1)+,d2
+	beq	.same
+	move.b	d2,-1(a1)
+	move.w	d1,d3
+	lsr.w	#1,d3
+	mulu	#TITLE_SIZE,d3
+	lea	(a2,d3.w),a3
+	btst	#0,d1
+	beq	.left
+	addq.l	#1,a3
+.left:
+	sub.w	#' ',d2
+	lsl.w	#3,d2
+	move.l	a0,-(sp)
+	lea	font(pc),a0
+	add.w	d2,a0
+	moveq	#0,d3				; the line above, moved right: the shadow
+	rept	8
+	move.b	(a0)+,d2
+	move.b	d2,(a3)
+	move.b	d3,2(a3)
+	addq.l	#4,a3
+	move.b	d2,d3
+	lsr.b	#1,d3
+	endr
+	move.l	(sp)+,a0
+.same:
+	addq.w	#1,d1
+	cmp.w	#12,d1
+	bne	.next
+	rts
+
+; a race is over. Changes d0-d2
+keep_score:
+	bsr	work_out_score
+	tst.b	cheat
+	bne	.not_better
+	cmp.l	best(pc),d2
+	ble	.not_better
+	move.l	d2,best
+.not_better:
+	rts
+
+; --- the copper
+
+; after the last line of a list: put the two pointers back. Then, after its end, the detours. a1 = list, a2 = where to build. Changes d0-d2/a0/a2
+build_panel_copper:
+	move.l	a1,d1
+	add.l	#COPPER_PANEL,d1		; the detours go there
+	move.l	d1,d0
+	POINTER	ch_detours-copper_head
+	move.l	d1,d0
+	add.l	#pc_colours,d0
+	POINTER	ch_detours+8-copper_head
+
+	lea	COPPER_PANEL(a1),a2
+	lea	dash_sprites,a0
+	move.w	#SPR0PTH,d1
+	moveq	#HUD_SPRITES-1,d2
+.sprite:
+	move.l	a0,d0
+	addq.l	#4,d0
+	move.w	d1,(a2)+
+	swap	d0
+	move.w	d0,(a2)+
+	addq.w	#2,d1
+	move.w	d1,(a2)+
+	swap	d0
+	move.w	d0,(a2)+
+	addq.w	#2,d1
+	move.w	d1,d0
+	sub.w	#SPR0PTH+4,d0
+	add.w	d0,d0
+	add.w	#SPR0POS,d0
+	move.w	d0,(a2)+
+	clr.w	(a2)+				; shown when there is a race: panel_lines
+	addq.w	#2,d0
+	move.w	d0,(a2)+
+	clr.w	(a2)+
+	lea	DASH_SIZE(a0),a0
+	dbra	d2,.sprite
+	move.l	a1,d0
+	add.l	#copper_head_end-copper_head+DASH_ENTRY+FLOOR_COPPER,d0
+	bsr	.back
+	lea	dash_colours,a0
+	moveq	#DASH_COLOURS-1,d2
+.colour:
+	move.l	(a0)+,(a2)+
+	dbra	d2,.colour
+	add.l	#FLOOR_COPPER,d0
+	bsr	.back
+	clr.l	(a2)+				; pc_timer
+	clr.l	(a2)+				; pc_title: it has to be set up
+
+	lea	copper_head_end-copper_head+DASH_ENTRY+fc_colour9(a1),a2
+	move.l	#COPJMP2<<16,(a2)
+	lea	FLOOR_COPPER(a2),a2
+	move.l	#COPJMP1<<16,(a2)
+	lea	dash_moves,a0
+	moveq	#DASH_MOVES-1,d2
+.move:
+	lea	FLOOR_COPPER(a2),a2
+	move.l	(a0)+,(a2)
+	dbra	d2,.move
+	rts
+.back:						; go on at d0
+	move.w	#COP2LCH,(a2)+
+	swap	d0
+	move.w	d0,(a2)+
+	move.w	#COP2LCH+2,(a2)+
+	swap	d0
+	move.w	d0,(a2)+
+	move.l	#COPJMP2<<16,(a2)+
+	rts
+
+; the back buffer's list: the timer's colours, if they should be others. Changes d0-d1/a0-a3
+panel_copper:
+	lea	timer_normal,a0
+	cmp.w	#HURRY,time_left
+	bge	.plenty
+	cmp.w	#PHASE_RACE,phase
+	bne	.plenty
+	tst.b	cheat
+	bne	.plenty
+	btst	#4,time_left+1
+	beq	.plenty
+	lea	timer_late,a0
+.plenty:
+	move.l	back_copper,a1
+	lea	COPPER_PANEL(a1),a2
+	cmp.l	pc_timer(a2),a0
+	beq	.same
+	move.l	a0,pc_timer(a2)
+	lea	timer_at,a3
+	moveq	#TIMER_LINES-1,d1
+.line:
+	move.w	(a3)+,d0
+	move.w	(a0)+,(a1,d0.w)
+	dbra	d1,.line
+.same:
+	rts
+
+; the lower panel if there is a race, and the logo's colours if there is none. After second_road_colour, whose move those are in, and which is not at work then. Changes d0-d2/a0-a2
+TITLE_LINES	equ	copper_head_end-copper_head+(TITLE_FIRST-FLOOR_FIRST)*FLOOR_COPPER+fc_second
+panel_lines:
+	move.l	back_copper,a1
+	lea	COPPER_PANEL(a1),a2
+	lea	TITLE_LINES(a1),a0
+	tst.b	playing
+	beq	.title
+	cmp.w	#1,pc_title(a2)
+	beq	.done
+	move.w	#1,pc_title(a2)
+	move.w	#TITLE_COLOURS-1,d0
+.line:
+	move.w	#$1fe,(a0)			; which does nothing
+	lea	FLOOR_COPPER(a0),a0
+	dbra	d0,.line
+	lea	dash_sprites,a0
+	moveq	#HUD_SPRITES-1,d0
+.sprite:
+	move.w	(a0),10(a2)
+	move.w	2(a0),14(a2)
+	lea	16(a2),a2
+	lea	DASH_SIZE(a0),a0
+	dbra	d0,.sprite
+.done:
+	rts
+.title:
+	cmp.w	#2,pc_title(a2)
+	beq	.ready
+	move.w	#2,pc_title(a2)
+	move.w	#TITLE_COLOURS/3-1,d0
+.three:						; the three pairs of sprites take turns
+	move.w	#COLOR00+17*2,(a0)
+	move.w	#COLOR00+21*2,FLOOR_COPPER(a0)
+	move.w	#COLOR00+25*2,2*FLOOR_COPPER(a0)
+	lea	3*FLOOR_COPPER(a0),a0
+	dbra	d0,.three
+	moveq	#HUD_SPRITES-1,d0
+.hide:
+	clr.w	10(a2)
+	clr.w	14(a2)
+	lea	16(a2),a2
+	dbra	d0,.hide
+.ready:
+	lea	logo_colours,a2
+	lea	TITLE_LINES+2(a1),a0
+	moveq	#TITLE_COLOURS/4-1,d0
+.colours:
+	rept	4
+	move.w	(a2)+,REPTN*FLOOR_COPPER(a0)
+	endr
+	lea	4*FLOOR_COPPER(a0),a0
+	dbra	d0,.colours
+	move.w	vblank_count,d0			; and now and then light runs down it
+	and.w	#127,d0
+	cmp.w	#LOGO_2-TITLE_FIRST+LOGO_LINES-6,d0
+	bge	.no_light
+	mulu	#FLOOR_COPPER,d0
+	lea	TITLE_LINES+2(a1),a0
+	add.w	d0,a0
+	moveq	#6-1,d0
+.light:
+	move.w	#$fff,(a0)
+	lea	FLOOR_COPPER(a0),a0
+	dbra	d0,.light
+.no_light:
+	rts
+
+; 16 to 31, as in the lists at first: the top row, the logo's edges, and what is under it
+hud_colours:
+	dc.w	0,$fc4,$112,$fff, 0,$fc4,$112,$fff, 0,$fc4,$112,$fff, 0,0,0,0
+
+score:		dc.l	0
+best:		dc.l	0				; since the machine was started
+bonus:		dc.l	0
+split_from:	dc.l	0				; race_time at the last checkpoint
+split_time:	dc.w	0				; how long the stage before it took
+split_wait:	dc.w	0				; for so long yet
+speed_shown:	dc.w	-1
+stage_shown:	dc.w	-1
+time_shown:	dc.b	-1				; two digits
+panel_turn:	dc.b	0
+text_shown:	dcb.b	8*8,' '			; the letters in each field
+title_shown:	ds.b	2*12
+digits_shown:	dcb.b	22,-1				; the three of the speed, 10 apart
+text_time:	dc.b	' TIME '
+text_free:	dc.b	' FREE '
+text_score:	dc.b	'SCORE '
+text_split:	dc.b	' SPLIT'
+text_stage:	dc.b	' STAGE'
+text_kmh:	dc.b	'KMH   '
+text_fps:	dc.b	'FPS 50'
+text_number:	dc.b	'000000'
+text_split_time: dc.b	'0:00.0'
+text_none:	dc.b	'            '
+text_press:	dc.b	' PRESS FIRE '
+text_best:	dc.b	'  BEST'
+text_reached:	dc.b	'   STAGE    '
+text_finished:	dc.b	'  TIME 0:00 '
+	even
+font:	include	"font.i"
+	even

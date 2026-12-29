@@ -173,6 +173,18 @@ from his left at the right. That takes 117,000 bytes, and no time.
 
 The smoke from the back tyre in a sharp bend (`games/racer/smoke.s`) is two overlays, which take turns.
 
+### The racer's panels (`games/racer/panel.s`)
+
+A game can have a panel of its own in place of `hud.s` (`OWN_HUD`). The racer uses each of the six sprites three times on the way down: score, time and split at the top; the bike, or before a race the logo;
+and from line 234 the speed and the stage. The bike stands 14 lines higher than the screen would allow, to leave room.
+
+Everything there has four colours, and the copper changes them from line to line. At the top there is room for that in the list. Further down the list is the road's, with a fixed number of moves on
+each line. But the road's colour 9 is the same on all near lines, so from `PANEL_LINE` (232) on, the move that sets it is free, and it is the last on its line. On the first such line it is a jump to
+a piece of list elsewhere that hands the sprites over and jumps back; on the second a jump to another that sets their colours; and on the other 22 it sets one colour. The two jumps need both of
+the copper's pointers, and the end of the list puts them back for the next frame. On the title the logo's colours are in the move that the road's divisions use, as there are none.
+
+The title's sprites are in memory that otherwise holds the mask of the crashed bike. Only letters and digits that differ are drawn, and one part of the panel at each update.
+
 ### Weather in the sprites (`games/racer/weather.s`)
 
 Between the panel and the top of the bike the player's six sprites have nothing to do, and a sprite can be used again further down. So each has a chain of nine small pictures and then the bike: rain, snow or blown sand,

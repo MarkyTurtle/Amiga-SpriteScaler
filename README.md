@@ -22,6 +22,11 @@ Joystick in port 2. Press fire, wait for the green lights, then:
 | Up | Throttle. Let go and it rolls on |
 | Down | Brake |
 
+![The title](docs/title.png)
+
+The game is called **Knee Down**. At the top of the screen are the score, the time left and the time for this stage (SPLIT); at the bottom the speed, with its power band, and the stage. The time flashes red for
+the last ten seconds. Points: the distance, 1000 for each bike passed (lost again if it comes back past), 100 for each second left at a checkpoint, and 10000 for the finish.
+
 Reach each checkpoint before the time runs out, and leave the disk in: the next stage loads while you ride.
 
 **For testing**, hold the joystick down (backwards) while pressing fire on the title. Then there is no time limit: the panel says FREE in place of TIME. Fire during the race moves the bike on by part of the
@@ -111,7 +116,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `floor.s`, `checker.s`, `copper.s` | The road, with bends and hills; the checkerboard, from any height |
 | `backdrop.s` | Mountains and clouds on the horizon |
 | `player.s` | The player's character, in hardware sprites |
-| `hud.s`, `font.i` | Text in hardware sprites |
+| `hud.s`, `font.i` | Text in hardware sprites. A game can have a panel of its own instead |
 | `music.s` | A ProTracker module on two channels, which leaves the other two for sound effects |
 | `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
 | `unpack_boot.s`, `startup.s` | The first thing the boot block starts: looks at the machine, unpacks the game and places it. Then the game's own start |
@@ -126,6 +131,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `stages.s` | From stage to stage: loading, colours, scenery |
 | `fork.s` | Forks, and the second road |
 | `rivals.s`, `crash.s`, `smoke.s` | The other bikes, crashes, tyre smoke |
+| `panel.s`, `make_panel.py` | Score, times and speed, and the logo, in hardware sprites with copper colours |
 | `weather.s`, `storm.s`, `fog.s` | Rain, snow and sand in the sprites; the sandstorm; fog and lightning |
 | `tunnel.s`, `works.s`, `over.s` | Tunnels, roadworks, gateways |
 | `ceremony.s`, `sound.s` | Start, banners, signs and finish; sounds |

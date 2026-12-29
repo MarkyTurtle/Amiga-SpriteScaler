@@ -24,6 +24,8 @@ START_SPEED	equ	20				; of the camera, before there is a race
 MUSIC		equ	1
 WEATHER		equ	1				; weather.s
 SECOND_ROAD	equ	1				; fork.s
+OWN_HUD		equ	1				; panel.s
+PANEL_LINE	equ	232				; from this screen line on, below the bike, it has the sprites again
 EXTRA_CLEARS	equ	40				; tunnel.s, and the parts of what compose.s draws
 
 	include	"engine.s"
@@ -34,7 +36,7 @@ game_update:
 	move.w	#ROAD_HEIGHT,camera_height
 	move.w	d0,-(sp)
 	move.w	d0,ticks
-	bsr	show_hud
+	bsr	show_panel
 	bsr	read_joystick
 	move.w	d1,stick
 	move.b	fire_held,d3			; only when it has just been pressed
@@ -76,7 +78,6 @@ game_update:
 	tst.w	stick				; fire with the joystick held down: no time limit
 	sgt	cheat
 	movem.l	d0-d1,-(sp)
-	bsr	hud_clear_middle
 	bsr	start_race
 	movem.l	(sp)+,d0-d1
 .no_fire:
@@ -258,7 +259,7 @@ game_update:
 .no_wobble:
 	move.w	d7,player_image
 	move.w	#SCREEN_W/2,player_x
-	move.w	#SCREEN_H-10,player_y
+	move.w	#RIDER_LINE,player_y
 	move.w	road_x,d0			; the grass is bumpy
 	bpl.s	.right_side
 	neg.w	d0
@@ -351,6 +352,7 @@ start_race:
 	moveq	#PHASE_START,d0
 	bsr	stages_reset
 	bsr	rivals_reset
+	bsr	panel_reset
 	bra	track_reset
 
 ; for each speed, what the bike gains and what it loses by itself in a fiftieth, in 1/256
@@ -389,8 +391,11 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 	section	sets,bss
 wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 	section	copper,bss_c
+title_sprites:					; (panel.s: not needed at the same time)
 wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES
+		ds.b	TITLE_SIZE*HUD_SPRITES-WRECK_WORDS*WRECK_LINES*PLANES*2
 	section	program,code
+	include	"panel.i"
 	include	"track.s"
 	include	"crash.s"
 	include	"smoke.s"
@@ -407,124 +412,7 @@ wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES
 	include	"ceremony.s"
 	include	"sound.s"
 
-; the time, the speed, and the title until fire is pressed
-; one part each time, as working out the digits takes a while
-show_hud:
-	addq.b	#1,hud_turn
-	moveq	#3,d0
-	and.b	hud_turn,d0
-	bne.s	.not_statistics
-	tst.b	names_shown			; before a fork: where the left road goes
-	beq	show_statistics
-	move.l	name_left,a0
-	moveq	#2,d0
-	moveq	#0,d1
-	bra	hud_print
-.not_statistics:
-	subq.b	#1,d0
-	beq.s	.time
-	subq.b	#1,d0
-	beq.s	.speed
-	bra	.title
-.time:
-	lea	text_time(pc),a0
-	tst.b	cheat
-	beq.s	.limit
-	lea	text_free(pc),a0
-.limit:
-	moveq	#0,d0
-	moveq	#0,d1
-	bsr	hud_print
-	tst.b	names_shown			; and the right one
-	beq.s	.stage
-	move.l	name_right,a0
-	moveq	#2,d0
-	moveq	#6,d1
-	bsr	hud_print
-	bra.s	.seconds
-.stage:
-	lea	text_stage(pc),a0
-	moveq	#2,d0
-	moveq	#6,d1
-	bsr	hud_print
-	moveq	#0,d2
-	move.w	stage,d2
-	addq.w	#1,d2
-	moveq	#2,d0
-	moveq	#11,d1
-	moveq	#1,d3
-	bsr	hud_number
-.seconds:
-	moveq	#0,d2
-	move.w	time_left,d2
-	add.w	#49,d2
-	divu	#50,d2
-	ext.l	d2
-	moveq	#1,d0
-	moveq	#0,d1
-	moveq	#3,d3
-	bra	hud_number
-.speed:
-	lea	text_speed(pc),a0
-	moveq	#0,d0
-	moveq	#7,d1
-	bsr	hud_print
-	move.w	speed,d2
-	mulu	#7,d2
-	moveq	#1,d0
-	moveq	#9,d1
-	moveq	#3,d3
-	bra	hud_number
-.title:
-	tst.b	playing
-	bne.s	.playing
-	lea	text_title(pc),a0
-	moveq	#3,d0
-	moveq	#0,d1
-	bsr	hud_print
-	moveq	#5,d0
-	moveq	#0,d1
-	bsr	hud_print
-	move.w	result,d0			; how the last race ended
-	beq.s	.playing
-	cmp.w	#PHASE_FINISHED,d0
-	bge.s	.finished
-	lea	text_reached(pc),a0
-	moveq	#7,d0
-	moveq	#0,d1
-	bsr	hud_print
-	moveq	#0,d2
-	move.w	result_stage,d2
-	addq.w	#1,d2
-	moveq	#7,d0
-	moveq	#9,d1
-	moveq	#1,d3
-	bra	hud_number
-.finished:
-	lea	text_finished(pc),a0
-	moveq	#7,d0
-	moveq	#0,d1
-	bsr	hud_print
-	move.l	result_time,d2
-	divu	#50,d2
-	ext.l	d2
-	moveq	#7,d0
-	moveq	#8,d1
-	moveq	#3,d3
-	bra	hud_number
-.playing:
-	rts
-
-text_time:	dc.b	'TIME',0
-text_free:	dc.b	'FREE',0
-text_stage:	dc.b	'STAGE',0
-text_reached:	dc.b	'   STAGE    ',0
-text_finished:	dc.b	' TIME       ',0
-text_speed:	dc.b	'SPEED',0
-text_title:	dc.b	'   RACER    ',0
-		dc.b	' PRESS FIRE ',0
 playing:	dc.b	0
-hud_turn:	dc.b	0
 	even
 
 	section	tables,data

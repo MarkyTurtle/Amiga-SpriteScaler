@@ -35,7 +35,7 @@ def main(binary, backdrop):
         assert bytes(mem.r_block(at_list + state_end, 64)) == fence, 'wrote after the list'
         at = cpu.r_reg(R.D0); lines = []
         for i in range(mf.LINES):
-            scroll, modulo, c0, c9, c10, c11 = struct.unpack('>6H', b''.join(bytes(mem.r_block(at_list + i * size + k, 2)) for k in (6, 10, 14, 18, 22, 26)))
+            scroll, modulo, c0, c9, c10, c11 = struct.unpack('>6H', b''.join(bytes(mem.r_block(at_list + i * size + k, 2)) for k in (6, 10, 14, 26, 18, 22)))
             assert at & 1 == 0 and scroll & 0xff0f in (0, 0x5a0a)      # that is a line of sky: never written
             raw = np.frombuffer(bytes(mem.r_block(at, 42)) + bytes(mem.r_block(at + 128, 42)), np.uint8).reshape(2, 42)
             b = np.unpackbits(raw, axis=1); s = 16 - (scroll >> 4 & 15)

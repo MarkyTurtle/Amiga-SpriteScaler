@@ -87,7 +87,7 @@ smoke_update:
 	move.w	d1,ov_x(a1)
 	move.w	d0,d1
 	lsr.w	#2,d1				; (SMOKE_FRAME) d1 = frame
-	move.w	#SCREEN_H-8,d2
+	move.w	#RIDER_LINE+2,d2
 	sub.w	d1,d2
 	move.w	d2,ov_y(a1)
 	lsl.w	#5,d1				; (LADDER_ENTRY)

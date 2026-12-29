@@ -20,9 +20,9 @@ WRECK_LINES	equ	64
 MID_SPEED	equ	18				; the least speed for each. On grass the bike soon slows to less
 HIGH_SPEED	equ	31
 
-HIT_Z		equ	165				; how far away the front of the bike is
+HIT_Z		equ	186				; how far away the front of the bike is
 BIKE_BEND	equ	9				; the road's bend moves things at that distance by bend / 512
-RIDER_LINE	equ	SCREEN_H-10			; the ground under the bike
+RIDER_LINE	equ	232				; the ground under the bike. The lower panel starts there: PANEL_LINE
 MIDDLE		equ	0				; back to here after a crash,
 RETURNS		equ	4				; this fast
 GRAVITY		equ	4				; heights and speeds are in 1/16 of a pixel

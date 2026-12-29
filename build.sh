@@ -44,6 +44,7 @@ for game in ${*:-$(ls games)}; do
     python3 $TOOLS/make_floor.py "$out" $BACKDROP $FLOOR
     sets=                       # what is loaded while the game runs: track:file
     if [ -f "games/$game/make_stages.py" ]; then sets=$(python3 "games/$game/make_stages.py" "$out"); fi
+    if [ -f "games/$game/make_panel.py" ]; then python3 "games/$game/make_panel.py" "$out"; fi
     if [ -n "$MUSIC" ]; then python3 $TOOLS/make_module.py "$out" $MUSIC; fi       # module, and which two channels
     if [ -n "$MUSIC" ]; then python3 engine/tests/test_music.py build/test ${MUSIC%% *}; fi
     python3 $TOOLS/make_sprites.py "$out" "games/$game/assets/player.png"

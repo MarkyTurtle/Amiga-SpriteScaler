@@ -9,7 +9,7 @@
 	include	"engine.i"
 Z_GONE		equ	128
 Z_FAR		equ	2048
-HIT_Z		equ	165
+HIT_Z		equ	186
 SCENERY		equ	1
 FLAGS		equ	1
 RIVALS		equ	8

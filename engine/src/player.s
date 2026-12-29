@@ -27,7 +27,7 @@ update_player_list:
 	move.w	player_image(pc),d0
 	bpl.s	.player
 
-	lea	hud_sprites+sp_middle,a0
+	lea	MIDDLE_PANEL,a0
 	moveq	#HUD_SPRITES-1,d2
 .panel:
 	move.l	(a0),d1
@@ -39,7 +39,7 @@ update_player_list:
 	move.w	d1,6(a2)
 	swap	d1
 	move.w	d1,2(a2)
-	lea	SPRITE_SIZE(a0),a0
+	lea	MIDDLE_SIZE(a0),a0
 	lea	16(a2),a2
 	dbra	d2,.panel
 	lea	hud_colours+2(pc),a3
@@ -120,4 +120,30 @@ update_player_list:
 	addq.l	#4,a2
 	dbra	d0,.colour
 .done:
+	rts
+
+; a sprite's two control words. in: d0.w = x, d1 = first raster line, d2 = lines, a2 = where to put them. Changes d0-d4
+sprite_control:
+	add.w	d1,d2
+	add.w	#$80,d0
+	moveq	#0,d3				; second word: end line, high bits, low bit of x
+	move.b	d2,d3
+	lsl.w	#8,d3
+	btst	#8,d1
+	beq.s	.start_low
+	addq.w	#4,d3
+.start_low:
+	btst	#8,d2
+	beq.s	.end_low
+	addq.w	#2,d3
+.end_low:
+	lsr.w	#1,d0
+	bcc.s	.even
+	addq.w	#1,d3
+.even:
+	move.w	d1,d4
+	lsl.w	#8,d4
+	move.b	d0,d4
+	move.w	d4,(a2)+
+	move.w	d3,(a2)
 	rts

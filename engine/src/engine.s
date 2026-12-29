@@ -11,6 +11,7 @@
 ; draw_second_road (a1 = screen buffer, a4 = its clear list, to be moved on), second_road_colour, and for floor.s split_shown, split_rows and split_lines
 ; (see the racer's fork.s).
 ; It shows a player by setting the variables at the top of player.s.
+; It has a panel of its own in place of hud.s if it sets OWN_HUD and PANEL_LINE: then it provides panel.s, panel_top.i and panel_copper (see the racer's).
 ; The build provides player.i (engine/tools/make_sprites.py), tables.i (images, engine/tools/make_ladder.py) and floor.i (engine/tools/make_floor.py).
 ; Modules hold code and have no sections of their own, so that tests can include them singly.
 
@@ -57,6 +58,9 @@ run_game:
 	ifd	SECOND_ROAD
 	bsr	second_road_colour
 	endc
+	ifd	OWN_HUD
+	bsr	panel_lines
+	endc
 	bsr	move_objects
 	bsr	sort_objects
 	bsr	wait_for_clear
@@ -79,6 +83,7 @@ shown_time:	dc.w	0			; fiftieths, and updates in them, since show_statistics las
 shown_updates:	dc.w	0
 images_drawn:	dc.w	0
 
+	ifnd	OWN_HUD
 ; for games that want it: updates per second, on average since they were last shown, and images drawn, in the top panel's third row. Changes d0-d4/a0-a3
 show_statistics:
 	addq.b	#1,statistics_turn
@@ -118,6 +123,7 @@ statistics:	dc.b	'FPS ',0
 statistics:	dc.b	'FPS     N   ',0
 	endc
 	even
+	endc
 
 ; what the game sets
 overlays:	ds.b	OVERLAY*OVERLAYS		; drawn after the objects, the last on top
@@ -147,7 +153,11 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	ifd	MUSIC
 	include	"music.s"
 	endc
+	ifd	OWN_HUD
+	include	"panel.s"
+	else
 	include	"hud.s"
+	endc
 	include	"player.s"
 	include	"cull.s"
 	include	"cache.s"
@@ -177,6 +187,9 @@ bands_now:	ds.l	16
 	section	copper,bss_c
 ; the sprites, and an empty one for the two that are not used
 hud_sprites:	ds.b	SPRITE_SIZE*HUD_SPRITES+4
+	ifd	OWN_HUD
+dash_sprites:	ds.b	DASH_SIZE*HUD_SPRITES
+	endc
 copper_a:	ds.b	COPPER_SIZE
 copper_b:	ds.b	COPPER_SIZE
 copper_c:	ds.b	COPPER_SIZE
@@ -200,9 +213,10 @@ copper_first_sprites:
 	rept	8
 	dc.w	SPR0PTH+REPTN*4,0,SPR0PTH+REPTN*4+2,0
 	endr
-	dc.w	COLOR00+34,$fff,COLOR00+36,$000,COLOR00+38,$fff	; the HUD's colours, as in hud_colours
-	dc.w	COLOR00+42,$fff,COLOR00+44,$000,COLOR00+46,$fff
-	dc.w	COLOR00+50,$fff,COLOR00+52,$000,COLOR00+54,$fff
+copper_first_colours:
+	rept	SPRITE_COLOURS
+	dc.w	COLOR00+34+REPTN*2,0		; hud_colours
+	endr
 	dc.w	(SWITCH_LINE<<8)|1,$fffe
 	ifd	MUSIC
 copper_music:
