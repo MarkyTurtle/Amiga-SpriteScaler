@@ -177,7 +177,9 @@ ODD_BAND	equ	$8000
 ;	also sets hill_slope, brow_line and brow_z for the objects
 floor_update:
 	tst.w	fl_road(a1)
+	ifnd	NO_CHECKER
 	beq	checker_update
+	endc
 	move.l	a6,-(sp)
 	movem.l	a0-a2,-(sp)
 

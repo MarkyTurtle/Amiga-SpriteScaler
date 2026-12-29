@@ -295,6 +295,4 @@ letter_held:	dc.b	0
 scores_read:	dc.b	0
 save_wanted:	dc.b	0
 	even
-	section	sets,bss
-score_sector:	ds.b	512
-	section	program,code
+; score_sector is above the game: main.s

@@ -6,7 +6,7 @@ Everything has the four colours of a hardware sprite: 0 transparent, 1 the face,
   panel_logo        its two lines, LOGO_1_LINES and LOGO_2_LINES high: for each line three longs of plane 1, then three of plane 2
   timer_digits      16 x TIMER_LINES: two words a line, 0 to 9, a dash and an empty one
   speed_digits      10 x SPEED_LINES, the same way
-  small_letters     5 x SMALL_LINES, space to Z
+  small_letters     4 x 6, a byte a line, space to Z
   timer_normal, timer_late, logo_colours, dash_colours, dash_moves
 and in panel_top.i the copper instructions for the lines of the panel at the top."""
 import os, sys
@@ -61,10 +61,12 @@ LETTERS = {     # 4 x 6
  'U': '#..# #..# #..# #..# #..# .##.', 'V': '#..# #..# #..# #..# .##. .##.', 'W': '#..# #..# #..# #### #### #..#', 'X': '#..# #..# .##. .##. #..# #..#', 'Y': '#..# #..# .### ...# ...# .##.', 'Z': '#### ...# ..#. .#.. #... ####'}
 
 def letter(c):
+    """as panel.s draws it: with a shadow, to the right and below"""
     out = np.zeros((SMALL_LINES, 5), int)
     if c in LETTERS:
         face = np.array([[x == '#' for x in line] for line in LETTERS[c].split()]); out[1:, 1:][face] = 2; out[:6, :4][face] = 1
     return out
+def letter_bytes(c): return ','.join('$%x0' % int(line.replace('#', '1').replace('.', '0'), 2) for line in LETTERS.get(c, '.... ' * 6).split())
 
 def word(text, high, t, wides, gap):
     """Thick leaning letters, high lines with their edge. t: how thick, wides: how wide each letter is, gap: between two."""
@@ -145,8 +147,9 @@ def main(build, preview=None):
     timer = [coloured(digit(n, 15, TIMER_LINES, 4)) if n < 11 else np.zeros((TIMER_LINES, 16), int) for n in range(12)]
     speed = [coloured(digit(n, 10, SPEED_LINES, 2), False) if n < 11 else np.zeros((SPEED_LINES, 10), int) for n in range(12)]
     out = ['; made by games/racer/make_panel.py: do not edit', 'TIMER_LINES\tequ\t%d' % TIMER_LINES, 'SPEED_LINES\tequ\t%d' % SPEED_LINES, 'SMALL_LINES\tequ\t%d' % SMALL_LINES, 'LOGO_1_LINES\tequ\t%d' % LOGO_LINES[0], 'LOGO_2_LINES\tequ\t%d' % LOGO_LINES[1]]
-    for name, pictures in (('panel_logo', logo), ('timer_digits', timer), ('speed_digits', speed), ('small_letters', [letter(chr(c)) for c in range(32, 91)])):
+    for name, pictures in (('panel_logo', logo), ('timer_digits', timer), ('speed_digits', speed)):
         out.append(name + ':'); [out.extend(words(p)) for p in pictures]
+    out += ['small_letters:'] + ['\tdc.b\t' + letter_bytes(chr(c)) for c in range(32, 91)]
     dc = lambda name, l: out.extend([name + ':', '\tdc.w\t' + ','.join(l)])
     dc('timer_normal', GOLD); dc('timer_late', LATE); dc('timer_at', ['ch_timer%d-copper_head+2' % n for n in range(TIMER_LINES)])
     rows = dict(first=128, words=(128, 145), rows=(188, 200)); dc('logo_colours', logo_lines(**rows)); dc('table_colours', table_lines()); assert len(table_lines()) == len(logo_lines(**rows)) and TABLE[0] == rows['first'] and len(TABLE) * 9 + 1 <= sum(LOGO_LINES) + 21; dc('table_lines', ['%d+$2c' % n for n in TABLE])

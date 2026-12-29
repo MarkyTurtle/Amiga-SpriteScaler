@@ -206,10 +206,25 @@ print_text:
 	beq	.same
 	move.b	d1,-1(a4)
 	sub.w	#' ',d1
-	mulu	#SMALL_LINES*4,d1
+	mulu	#SMALL_LINES-1,d1
 	move.l	a0,-(sp)
 	lea	small_letters,a0
 	add.w	d1,a0
+	lea	letter_now(pc),a1		; with its shadow: the line above, one to the right
+	moveq	#0,d2
+	moveq	#SMALL_LINES-1-1,d1
+.shadow:
+	move.b	(a0)+,d0
+	move.b	d0,(a1)
+	not.b	d0
+	and.b	d2,d0
+	move.b	d0,2(a1)
+	move.b	(a1),d2
+	lsr.b	#1,d2
+	addq.l	#4,a1
+	dbra	d1,.shadow
+	move.b	d2,2(a1)
+	lea	letter_now(pc),a0
 	move.l	a3,a1
 	move.w	d7,d0
 	move.l	#$f8000000,d1
@@ -1133,6 +1148,8 @@ time_shown:	dc.b	-1				; two digits
 panel_turn:	dc.b	0
 text_shown:	dcb.b	8*8,' '			; the letters in each field
 title_shown:	ds.b	TITLE_ROWS*12
+	even
+letter_now:	ds.w	2*SMALL_LINES			; low bytes stay 0
 digits_shown:	dcb.b	22,-1				; the three of the speed, 10 apart
 text_time:	dc.b	' TIME '
 text_free:	dc.b	' FREE '

@@ -144,7 +144,9 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	include	"copper.s"
 	include	"backdrop.s"
 	include	"floor.s"
+	ifnd	NO_CHECKER				; a game without that floor says so
 	include	"checker.s"
+	endc
 	include	"objects.s"
 	include	"draw.s"
 	include	"input.s"

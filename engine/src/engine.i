@@ -71,6 +71,10 @@ ov_y		rs.w	1
 OVERLAY		rs.b	0
 OVERLAYS	equ	3
 
+; Chip memory between the game and disk.s's buffer: only the boot block needs it. For what is made while the game runs, as it is full of rubbish at first. link.py keeps the game below it
+ABOVE_GAME	equ	$7bf00
+ABOVE_GAME_SIZE	equ	$900
+
 ; a rectangle to clear before the buffer is used again
 	rsreset
 cl_dest		rs.l	1

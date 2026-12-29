@@ -24,6 +24,7 @@ START_SPEED	equ	20				; of the camera, before there is a race
 MUSIC		equ	1
 WEATHER		equ	1				; weather.s
 SECOND_ROAD	equ	1				; fork.s
+NO_CHECKER	equ	1
 OWN_HUD		equ	1				; panel.s
 PANEL_LINE	equ	232				; from this screen line on, below the bike, it has the sprites again
 DISK_WRITES	equ	1				; scores.s
@@ -399,10 +400,6 @@ rider_palettes:	dc.l	player_palette,player_palette_roll,player_palette_brake,pla
 
 	section	sets,bss
 wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
-	section	copper,bss_c
-title_sprites:					; (panel.s: not needed at the same time)
-wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES
-		ds.b	TITLE_SIZE*HUD_SPRITES-WRECK_WORDS*WRECK_LINES*PLANES*2
 	section	program,code
 	include	"panel.i"
 	include	"track.s"
@@ -421,6 +418,17 @@ wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES
 	include	"ceremony.s"
 	include	"sound.s"
 	include	"scores.s"
+
+; what is made anew each time it is needed, above the game
+title_sprites	equ	ABOVE_GAME			; panel.s and crash.s: never at the same time
+wreck_mask	equ	ABOVE_GAME
+score_sector	equ	ABOVE_GAME+TITLE_SIZE*HUD_SPRITES
+	ifgt	TITLE_SIZE*HUD_SPRITES+512-ABOVE_GAME_SIZE
+	fail	"too much above the game"
+	endc
+	ifgt	WRECK_WORDS*WRECK_LINES*PLANES*2-TITLE_SIZE*HUD_SPRITES
+	fail	"the mask of the wreck is larger than the title"
+	endc
 
 playing:	dc.b	0
 	even
