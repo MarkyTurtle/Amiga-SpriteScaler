@@ -8,7 +8,7 @@
 ;			Sets the camera variables below, and distance. May change any register but a6
 ; It has music on two channels if it sets MUSIC, before the include: see music.s.
 ; It can draw something behind the objects, with a colour that changes from line to line, if it sets SECOND_ROAD: then it provides
-; draw_second_road (a1 = screen buffer, a4 = its clear list, to be moved on), second_road_colour, and for floor.s split_shown, split_rows and split_lines
+; draw_second_road (a1 = screen buffer, a4 = its clear list, to be moved on), second_road_colour, and for floor.s split_shown, fork_row, lanes_row, split_start and split_end
 ; (see the racer's fork.s).
 ; It shows a player by setting the variables at the top of player.s.
 ; It has a panel of its own in place of hud.s if it sets OWN_HUD and PANEL_LINE: then it provides panel.s, panel_top.i and panel_copper (see the racer's).
@@ -186,7 +186,6 @@ clear_list_b:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2+EXTRA_CLEARS)
 clear_list_c:	ds.b	CLEAR_ENTRY*(OBJECTS+OVERLAYS+2+EXTRA_CLEARS)
 draw_order:	ds.l	OBJECTS
 object_starts:	ds.w	OBJECTS
-floor_seen:	ds.l	FLOOR_ROWS*2
 bands_now:	ds.l	16
 
 	section	copper,bss_c

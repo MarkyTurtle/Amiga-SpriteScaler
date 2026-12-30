@@ -47,6 +47,7 @@ SPLIT_EASE	equ	1500				; and how long it takes to become straight again
 SPLIT_SIGN	equ	1000				; where the signs are, beyond the fork
 SPLIT_SIGN_X	equ	(SPLIT_BEND*(SPLIT_SIGN*SPLIT_SIGN/256))/65536
 ALL_ROWS	equ	SCREEN_H-HORIZON
+Z_ONE		equ	256				; distance of the row ROAD_HEIGHT below the horizon: Z_NEAR in make_floor.py
 FIRST_ROW	equ	4				; lines below the horizon
 ROAD_LEFT	equ	512-SCREEN_W/2			; fl_left, looking straight ahead
 
@@ -520,227 +521,161 @@ split_place:
 	move.w	d0,d1
 	muls	d1,d1
 	lsr.l	#8,d1
-	mulu	#SPLIT_BEND/ROAD_HEIGHT,d1
+	mulu	#SPLIT_BEND*64/ROAD_HEIGHT,d1
+	lsr.l	#6,d1
 	muls	#-2*SPLIT_BEND,d0
 	rts
 
-; for floor_update: move the rows beyond the fork, and take their lane lines away. floor_seen is complete, for a straight road. Changes d0-d7/a0-a5
-split_rows:
+; for floor_update: the road beyond the fork is one with a bend of its own, and further to the side, by the same amount more from row to row. in: d4.w = bend, d5.l = shift per row,
+; d6.l = shift in row 0. out: the same. Changes d0-d1
+split_start:
 	tst.b	fork_passed
-	bne	.colours			; then it is a bend like any other
-	move.w	fork_row(pc),d7
-	subq.w	#FIRST_ROW+1,d7
-	bmi	.colours
-	bsr	split_place
+	bne.s	.done				; then it is a bend like any other, and in d4 already
+	bsr.s	split_place
+	move.w	#-SPLIT_BEND,split_extra
 	tst.w	front_side
 	bpl.s	.first_is_left
+	neg.w	split_extra
 	neg.l	d0
 	neg.l	d1
 .first_is_left:
-	move.w	camera_x,d5
-	muls	#65536/ROAD_HEIGHT,d5
-	add.l	d1,d5				; d5 = the bitmap column at the left moves by this much a row
-	add.l	#ROAD_LEFT<<16,d0
-	move.l	d5,d6
-	asr.l	#1,d6
+	add.w	split_extra(pc),d4
+	move.l	d1,split_step
+	add.l	d1,d5
+	asr.l	#1,d1
+	add.l	d1,d0
+	move.l	d0,split_shift
 	add.l	d0,d6
-	move.l	d5,d0
-	asl.l	#2,d0
-	add.l	d0,d6				; d6 = where it is in FIRST_ROW
-	move.w	camera_z,d4
-	lea	floor_seen+FIRST_ROW*8,a0
-	lea	road_rows+FIRST_ROW*4,a1
-	lea	split_widths+4(pc),a2
-	lea	floor_columns-COLUMN_MIN*4,a3
-.row:
-	move.w	(a1)+,d1
-	add.w	d4,d1
-	move.w	(a1)+,d2
-	move.l	(a2),d0
-	addq.l	#8,a2
-	tst.w	front_side
-	bpl.s	.to_left
-	neg.l	d0
-.to_left:
-	add.l	d6,d0
-	add.l	d5,d6
-	swap	d0
-	cmp.l	#floor_seen+FAR_ROWS*8,a0
-	bge.s	.near_row
-	FAR_COLUMN	d0
-	tst.b	d1				; bit 7 is the band
-	bpl.s	.even
-	add.w	#FAR_ODD,d2
-	bra.s	.even
-.near_row:
-	tst.b	d1
-	bpl.s	.even
-	add.w	#FLOOR_ROW*2,d2
-.even:
-	add.w	d0,d0
-	add.w	d0,d0
-	move.l	(a3,d0.w),d0			; BPLCON1 : byte offset
-	add.w	d2,d0
-	move.l	d0,(a0)
-	addq.l	#8,a0
-	dbra	d7,.row
-.colours:
-	move.w	fork_row(pc),d7
-	cmp.w	#FAR_ROWS,d7
-	ble.s	.far
-	moveq	#FAR_ROWS,d7
-.far:
-	move.w	lanes_row(pc),d0
-	sub.w	d0,d7
-	ble.s	.done
-	lsl.w	#3,d0
-	lea	floor_seen+4,a0
-	add.w	d0,a0
-	move.l	#colours_no_lanes,d1
-	sub.l	road_floor+fl_colours,d1
-	bra.s	.next
-.pale:
-	add.l	d1,(a0)
-	addq.l	#8,a0
-.next:
-	dbra	d7,.pale
 .done:
 	rts
-
-; for floor_update: the lines of near rows, with lane lines before the fork, then none, then lane lines again. in: a0, a1, a3, a5 and d3 as for LANE_LINE, d7.w = lines, a2 = near
-; colours, d4.w and d5.w = colour 11 in the two bands. Changes d0-d7/a0-a1
-split_lines:
-	move.w	d7,-(sp)
-	move.w	lanes_row(pc),d6
-	sub.w	#FAR_ROWS,d6
-	bpl.s	.some
-	moveq	#0,d6
-.some:
-	move.w	d6,d7
-	bsr.s	.lines				; far away
-	move.w	fork_row(pc),d7
-	sub.w	#FAR_ROWS,d7
-	sub.w	d6,d7
-	bpl.s	.some_2
-	moveq	#0,d7
-.some_2:
-	add.w	d7,d6
-	move.w	d4,-(sp)
-	move.w	4(a2),d4			; tarmac
-	bsr.s	.lines
-	move.w	(sp)+,d4
-	move.w	(sp)+,d7
-	sub.w	d6,d7
-.lines:
-	subq.w	#1,d7
-	bmi.s	.no_lines
-.line:
-	LANE_LINE	0
-	lea	FLOOR_COPPER(a0),a0
-	dbra	d7,.line
-.no_lines:
+; and back to the road before it, from row d0.w on. The same. Changes d7 too
+split_end:
+	tst.b	fork_passed
+	bne.s	.done
+	sub.w	split_extra(pc),d4
+	move.l	split_step(pc),d1
+	sub.l	d1,d5
+	sub.l	split_shift(pc),d6
+	move.w	d1,d7				; row * step, which is a long
+	mulu	d0,d7
+	sub.l	d7,d6
+	swap	d1
+	muls	d0,d1
+	swap	d1
+	clr.w	d1
+	sub.l	d1,d6
+.done:
 	rts
+split_shift:	dc.l	0
+split_step:	dc.l	0
+split_extra:	dc.w	0
 
 ; --- drawing
 
-; the first and last word of a part of a line, and their masks. in: d0.w = first pixel, d1.w = the one after the last, more than d0, 0 to SCREEN_W, a4 = first_masks.
-; out: d2.w = first word, * 2, d4.w = words beyond that, d3.w and d1.w = masks. Changes d0
-WORDS_OF	macro
-	move.w	d0,d2
-	lsr.w	#4,d2
-	moveq	#15,d3
-	and.w	d0,d3
-	add.w	d3,d3
-	move.w	(a4,d3.w),d3
-	subq.w	#1,d1
-	move.w	d1,d4
-	lsr.w	#4,d4
-	moveq	#15,d0
-	and.w	d0,d1
-	add.w	d1,d1
-	move.w	last_masks-first_masks(a4,d1.w),d1
-	cmp.w	least_word(pc),d2
-	bge.s	.not_least\@
-	move.w	d2,least_word
-.not_least\@:
-	cmp.w	most_word(pc),d4
-	ble.s	.not_most\@
-	move.w	d4,most_word
-.not_most\@:
-	sub.w	d2,d4
-	add.w	d2,d2
+; keep \1 to between nothing and the right edge
+FROM_LEFT	macro
+	tst.w	\1
+	bpl.s	.in_\@
+	moveq	#0,\1
+.in_\@:
+	endm
+TO_RIGHT	macro
+	cmp.w	#SCREEN_W,\1
+	ble.s	.in_\@
+	move.w	#SCREEN_W,\1
+.in_\@:
+	endm
+; or \1 to what \2 is, at least or at most
+AT_LEAST	macro
+	cmp.w	\2,\1
+	bge.s	.in_\@
+	move.w	\2,\1
+.in_\@:
+	endm
+AT_MOST	macro
+	cmp.w	\2,\1
+	ble.s	.in_\@
+	move.w	\2,\1
+.in_\@:
 	endm
 
-; the short part that is kerb, in one plane. in: d0-d1/a1/a4 as above, kerb_plane. Changes d0-d4/a0
-fill_kerb:
-	WORDS_OF
-	move.l	a1,a0
-	add.w	kerb_plane(pc),a0
-	add.w	d2,a0
-	tst.w	d4
-	beq.s	.one_word
-	or.w	d3,(a0)+
-	subq.w	#1,d4
-	beq.s	.last
-	moveq	#-1,d0
-	subq.w	#1,d4
-.word:
-	move.w	d0,(a0)+
-	dbra	d4,.word
-.last:
-	or.w	d1,(a0)
-	rts
-.one_word:
-	and.w	d1,d3
-	or.w	d3,(a0)
-	rts
-
-; the wide part, in the first two planes: tarmac, or the red kerbs as well. The same. Changes a6 too
-FILL_WIDE	macro
-	cmp.w	d0,d1
-	ble	.done\@
-	st	row_used
-	WORDS_OF
-	lea	(a1,d2.w),a0
-	lea	PLANE_ROW(a0),a6
-	tst.w	d4
-	bne.s	.wide\@
-	and.w	d1,d3
-	or.w	d3,(a0)
-	or.w	d3,(a6)
-	bra.s	.done\@
-.wide\@:
-	or.w	d3,(a0)+
-	or.w	d3,(a6)+
-	moveq	#-1,d0
-	subq.w	#1,d4				; d4 = words between the first and the last
-	lsr.w	#1,d4
-	bcc.s	.even\@
-	move.w	d0,(a0)+
-	move.w	d0,(a6)+
-.even\@:
-	neg.w	d4
-	add.w	#(SCREEN_WORDS-2)/2,d4
-	add.w	d4,d4
-	add.w	d4,d4
-	jmp	.longs\@(pc,d4.w)
-.longs\@:
-	rept	(SCREEN_WORDS-2)/2
-	move.l	d0,(a0)+
-	move.l	d0,(a6)+
-	endr
-	or.w	d1,(a0)
-	or.w	d1,(a6)
-.done\@:
+; a kerb, in one plane: from pixel \1 to before \2, no more than 48. \3 = scratch, \4 = bytes from a1 to that plane. in: a4 = masks. All three are changed. It writes two or four words, some with nothing in
+; them, which can be the one after the end of the row
+KERB	macro
+	sub.w	\1,\2
+	ble.s	.none\@
+	move.w	\1,\3
+	lsr.w	#4,\3
+	add.w	\3,\3				; \3 = first word, * 2
+	and.w	#15,\1
+	add.w	\1,\2
+	add.w	\1,\1
+	add.w	\1,\1
+	cmp.w	#32,\2
+	bgt.s	.long\@
+	add.w	\2,\2
+	add.w	\2,\2
+	move.l	(a4,\1.w),\1
+	move.l	(a4,\2.w),\2
+	eor.l	\2,\1
+	or.l	\1,\4(a1,\3.w)
+	bra.s	.none\@
+.long\@:
+	move.l	(a4,\1.w),\1
+	or.l	\1,\4(a1,\3.w)
+	sub.w	#32,\2
+	add.w	\2,\2
+	add.w	\2,\2
+	move.l	(a4,\2.w),\1
+	not.l	\1
+	or.l	\1,\4+4(a1,\3.w)
+.none\@:
 	endm
 
-; all the lines of the second road. \1 = 1: it is on the right of the first, -1: on the left. \2 = 1: of a split. In each, first what is in two planes, then the kerbs
-; in: a1 = first line, a2 = road_widths or split_widths, a3 and a5 = steps, a4 = first_masks, d5 = row * 4, d6 and d7 = the middles. out: d5
+; the kerbs of a line, as much of them as can be seen, and then where the wide part goes, in d0 and d1. \1 = as below, \2 = 1: the wide part has the kerbs in it, \3 = bytes to the kerbs' plane.
+; in: d0-d3 = tarmac from, edge of the first road, tarmac to, kerb to
+LINE_PARTS	macro
+	move.w	d0,d4
+	add.w	d2,d4
+	sub.w	d3,d4				; d4 = kerb from
+	ifne	\2
+	move.w	d4,a6				; a6 and a0 = from where to where the wide part goes
+	move.w	d3,a0
+	else
+	move.w	d0,a6
+	move.w	d2,a0
+	endc
+	ifgt	\1
+	cmp.w	a6,d1
+	ble.s	.from\@
+	move.w	d1,a6
+.from\@:
+	addq.w	#2,d1				; its kerbs begin beyond that of the first road
+	AT_LEAST	d4,d1
+	AT_LEAST	d2,d1
+	TO_RIGHT	d0
+	TO_RIGHT	d3
+	else
+	cmp.w	a0,d1
+	bge.s	.to\@
+	move.w	d1,a0
+.to\@:
+	subq.w	#2,d1
+	AT_MOST	d0,d1
+	AT_MOST	d3,d1
+	FROM_LEFT	d4
+	FROM_LEFT	d2
+	endc
+	KERB	d4,d0,d1,\3
+	KERB	d2,d3,d1,\3
+	move.w	a6,d0
+	move.w	a0,d1
+	endm
+
+; all the lines of the second road. \1 = 1: it is on the right of the first, -1: on the left. \2 = 1: of a split.
+; in: a1 = first line, a2 = road_widths or split_widths, a3 and a5 = steps, a4 = masks, d5.w = lines - 1, d6 and d7 = the middles. out: d5.w = lines that were not needed - 1
 ROAD_LINES	macro
 .row\@:
-	sf	row_used
-	move.w	(a2)+,d2			; half the tarmac,
-	move.w	(a2)+,d3			; and with the kerb
 	move.l	d6,d4
 	move.l	d7,d1
 	ifne	\2
@@ -755,122 +690,127 @@ ROAD_LINES	macro
 	endc
 	swap	d4				; d4 = middle
 	swap	d1				; d1 = where the first road ends,
+	move.w	(a2)+,d2			; half the tarmac,
+	move.w	(a2)+,d3			; and with the kerb
 	ifgt	\1
 	add.w	d2,d1
 	subq.w	#2,d1				; or a little before, so that no gap is left
-	bpl.s	.edge\@
-	moveq	#0,d1
-.edge\@:
+	FROM_LEFT	d1
 	else
 	sub.w	d2,d1
 	addq.w	#2,d1
-	cmp.w	#SCREEN_W,d1
-	ble.s	.edge\@
-	move.w	#SCREEN_W,d1
-.edge\@:
+	TO_RIGHT	d1
 	endc
-	move.w	d1,free_edge
 	move.w	d4,d0
 	sub.w	d2,d0
-	move.w	d0,tarmac_left
 	add.w	d4,d2
-	move.w	d2,tarmac_right
-	move.w	d4,d0
-	sub.w	d3,d0
-	move.w	d0,kerb_left
 	add.w	d4,d3
-	move.w	d3,kerb_right
-
-	move.w	#2*PLANE_ROW,kerb_plane
-	lea	road_rows,a0
-	move.w	(a0,d5.w),d4
+	move.w	(a2)+,d4			; distance
 	add.w	camera_z,d4
 	tst.b	d4				; bit 7 is the band
-	bmi.s	.tarmac_only\@
+	bmi	.tarmac_only\@
 	cmp.w	#2,kerb_colour
-	beq.s	.blue\@
-	move.w	d3,d2				; colours 3 and 7 differ only in the third plane, so the kerbs can be in the same part
-	bra.s	.both\@
+	beq	.blue\@
+	LINE_PARTS	\1,1,2*PLANE_ROW		; colours 3 and 7 differ only in the third plane, so the kerbs can be in the same part
+	bra	.wide\@
 .blue\@:
-	move.w	#PLANE_ROW,kerb_plane
+	LINE_PARTS	\1,0,PLANE_ROW
+	bra	.wide\@
 .tarmac_only\@:
-	move.w	tarmac_left(pc),d0
-.both\@:
+	LINE_PARTS	\1,0,2*PLANE_ROW
+
+; the wide part, in the first two planes: tarmac, or the red kerbs as well
+.wide\@:
 	ifgt	\1
-	cmp.w	d1,d0
-	bge.s	.from\@
-	move.w	d1,d0
-.from\@:
-	move.w	d2,d1
-	cmp.w	#SCREEN_W,d1
-	ble.s	.to\@
-	move.w	#SCREEN_W,d1
-.to\@:
+	TO_RIGHT	d1
 	else
-	tst.w	d0
-	bpl.s	.from\@
-	moveq	#0,d0
-.from\@:
-	cmp.w	d1,d2
-	bge.s	.to\@
-	move.w	d2,d1
-.to\@:
+	FROM_LEFT	d0
 	endc
-	FILL_WIDE
-
-	move.w	kerb_left(pc),d0
-	move.w	tarmac_left(pc),d1
-	KERB_PART	\1
-	move.w	tarmac_right(pc),d0
-	move.w	kerb_right(pc),d1
-	KERB_PART	\1
-
-	tst.b	row_used			; once it is off the screen, or all in the first road, it stays so
-	ifne	\2
-	bne.s	.go_on\@
-	tst.w	most_word			; but a bend may only come onto it further down
-	bpl	.finished
-.go_on\@:
-	else
-	beq	.finished
-	endc
+	cmp.w	d0,d1
+	ble	.nothing\@
+	move.w	d0,d2
+	lsr.w	#4,d2				; d2 = first word
+	moveq	#15,d3
+	and.w	d3,d0
+	add.w	d0,d0
+	add.w	d0,d0
+	subq.w	#1,d1
+	and.w	d1,d3
+	add.w	d3,d3
+	move.w	last_masks-first_masks(a4,d3.w),d3
+	lsr.w	#4,d1				; d1 = last word
+	AT_LEAST_WORD	d2
+	AT_MOST_WORD	d1
+	sub.w	d2,d1
+	add.w	d2,d2
+	lea	(a1,d2.w),a0
+	lea	PLANE_ROW(a0),a6
+	move.w	(a4,d0.w),d0
+	subq.w	#1,d1				; d1 = words between the first and the last
+	bpl.s	.words\@
+	and.w	d3,d0
+	or.w	d0,(a0)
+	or.w	d0,(a6)
+	bra	.done\@
+.words\@:
+	or.w	d0,(a0)+
+	or.w	d0,(a6)+
+	moveq	#-1,d0
+	lsr.w	#1,d1
+	bcc.s	.even\@
+	move.w	d0,(a0)+
+	move.w	d0,(a6)+
+.even\@:
+	neg.w	d1
+	add.w	#(SCREEN_WORDS-2)/2,d1
+	add.w	d1,d1
+	add.w	d1,d1
+	jmp	.longs\@(pc,d1.w)
+.longs\@:
+	rept	(SCREEN_WORDS-2)/2
+	move.l	d0,(a0)+
+	move.l	d0,(a6)+
+	endr
+	or.w	d3,(a0)
+	or.w	d3,(a6)
+.done\@:
 	add.l	a5,d6
 	add.l	a3,d7
 	lea	SCREEN_ROW(a1),a1
-	addq.w	#4,d5
-	cmp.w	last_row(pc),d5
-	blt	.row\@
+	dbra	d5,.row\@
+	bra	.finished
+
+.nothing\@:
+	add.w	#16,d1				; there may still have been a kerb
+	cmp.w	d0,d1
+	ble.s	.not_seen\@
+	FROM_LEFT	d0
+	cmp.w	#SCREEN_W-1,d0
+	ble.s	.on_screen\@
+	move.w	#SCREEN_W-1,d0
+.on_screen\@:
+	lsr.w	#4,d0
+	AT_LEAST_WORD	d0
+	AT_MOST_WORD	d0
+	bra.s	.done\@
+.not_seen\@:					; once it is off the screen, or all in the first road, it stays so
+	ifne	\2
+	tst.w	most_word			; but a bend may only come onto it further down
+	bmi.s	.done\@
+	endc
 	bra	.finished
 	endm
-; as much of a kerb as can be seen. in: d0.w and d1.w = from where to where
-KERB_PART	macro
-	move.w	free_edge(pc),d2
-	ifgt	\1
-	addq.w	#2,d2
-	cmp.w	d2,d0
-	bge.s	.from\@
-	move.w	d2,d0
-.from\@:
-	cmp.w	#SCREEN_W,d1
-	ble.s	.to\@
-	move.w	#SCREEN_W,d1
-.to\@:
-	else
-	subq.w	#2,d2
-	tst.w	d0
-	bpl.s	.from\@
-	moveq	#0,d0
-.from\@:
-	cmp.w	d2,d1
-	ble.s	.to\@
-	move.w	d2,d1
-.to\@:
-	endc
-	cmp.w	d0,d1
-	ble.s	.none\@
-	st	row_used
-	bsr	fill_kerb
-.none\@:
+AT_LEAST_WORD	macro
+	cmp.w	least_word(pc),\1
+	bge.s	.not\@
+	move.w	\1,least_word
+.not\@:
+	endm
+AT_MOST_WORD	macro
+	cmp.w	most_word(pc),\1
+	ble.s	.not\@
+	move.w	\1,most_word
+.not\@:
 	endm
 
 ; the second road, before anything else is drawn. in: a1 = screen buffer, a4 = its clear list. The blitter must have finished. out: a4 moved on. Changes d0-d7/a0/a2-a3/a5
@@ -883,7 +823,8 @@ draw_second_road:
 	move.w	#-1,most_word
 	tst.w	split_shown
 	bne	.split
-	move.w	#ALL_ROWS*4,last_row
+	move.w	#ALL_ROWS-FIRST_ROW-1,d5
+	move.w	d5,last_row
 	move.w	camera_x,d1
 	move.w	d1,d7
 	neg.w	d7
@@ -917,7 +858,6 @@ draw_second_road:
 	add.l	d0,d7
 	add.l	#(HORIZON+FIRST_ROW)*SCREEN_ROW+GUARD_WORDS*2,a1
 	lea	road_widths(pc),a2
-	moveq	#FIRST_ROW*4,d5			; d5 = row, * 4
 	tst.w	front_side
 	bmi	.on_the_left
 	ROAD_LINES	1,0
@@ -928,7 +868,8 @@ draw_second_road:
 	move.w	fork_row(pc),d0			; (all rows once it is behind)
 	cmp.w	#FIRST_ROW,d0
 	ble	.nothing
-	lsl.w	#2,d0
+	subq.w	#FIRST_ROW+1,d0
+	move.w	d0,d5				; d5 = lines - 1
 	move.w	d0,last_row
 	move.w	camera_x,d7
 	neg.w	d7
@@ -968,19 +909,25 @@ draw_second_road:
 	add.l	d0,d7
 	add.l	#(HORIZON+FIRST_ROW)*SCREEN_ROW+GUARD_WORDS*2,a1
 	lea	split_widths(pc),a2
-	moveq	#FIRST_ROW*4,d5
 	tst.w	front_side
 	bmi	.split_left
 	ROAD_LINES	1,1
 .split_left:
 	ROAD_LINES	-1,1
 .nothing:
-	moveq	#FIRST_ROW*4,d5
 .finished:
 	movem.l	(sp)+,a1/a4/a6
 	move.w	most_word(pc),d0		; what to clear before this buffer is used again
 	bmi.s	.none
 	move.w	least_word(pc),d1
+	subq.w	#1,d1				; the kerbs can be in the next words
+	bpl.s	.least
+	moveq	#0,d1
+.least:
+	cmp.w	#SCREEN_WORDS-1,d0
+	bge.s	.most
+	addq.w	#1,d0
+.most:
 	sub.w	d1,d0
 	addq.w	#1,d0				; d0 = words
 	lea	(HORIZON+FIRST_ROW)*SCREEN_ROW+GUARD_WORDS*2(a1),a0
@@ -991,47 +938,41 @@ draw_second_road:
 	sub.w	d0,d1
 	sub.w	d0,d1
 	move.w	d1,(a4)+
-	lsr.w	#2,d5				; lines
-	subq.w	#FIRST_ROW,d5
+	sub.w	last_row(pc),d5
+	neg.w	d5				; d5 = lines
 	mulu	#PLANES*64,d5
 	add.w	d0,d5
 	move.w	d5,(a4)+
 .none:
 	rts
 
-first_masks:
-	rept	16
-	dc.w	$ffff>>REPTN
-	endr
-last_masks:
+last_masks:					; from the first pixel of a word to this one
 	rept	16
 	dc.w	($ffff<<(15-REPTN))&$ffff
 	endr
-; for each line, half the width of the tarmac, and with its kerb
+first_masks:					; and from this one to the end, of two words. The first word is right for one
+	rept	32
+	dc.l	$ffffffff>>REPTN
+	endr
+	dc.l	0
+; for each line, half the width of the tarmac, and with its kerb, and the distance, as in the floor's rows
 road_widths:
 	rept	SCREEN_H-HORIZON-FIRST_ROW
-	dc.w	(125*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT),(ROAD_EDGE*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT)
+	dc.w	(125*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT),(ROAD_EDGE*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT),(Z_ONE*ROAD_HEIGHT*4+2*(REPTN+FIRST_ROW)+1)/(2*(2*(REPTN+FIRST_ROW)+1))
 	endr
-; the same for a split, and SPLIT_BEND * z, which is how far a road with that bend has turned aside, in pixels, 16.16
+; the same for a split, and before that SPLIT_BEND * z, which is how far a road with that bend has turned aside, in pixels, 16.16
 split_widths:
 	rept	SCREEN_H-HORIZON-FIRST_ROW
-	dc.w	(125*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT),(ROAD_EDGE*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT)
 	ifgt	ROAD_HEIGHT*512/(2*(REPTN+FIRST_ROW)+1)-4096
 	dc.l	SPLIT_BEND*4096
 	else
 	dc.l	SPLIT_BEND*ROAD_HEIGHT*512/(2*(REPTN+FIRST_ROW)+1)
 	endc
+	dc.w	(125*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT),(ROAD_EDGE*(2*(REPTN+FIRST_ROW)+1)+ROAD_HEIGHT)/(2*ROAD_HEIGHT),(Z_ONE*ROAD_HEIGHT*4+2*(REPTN+FIRST_ROW)+1)/(2*(2*(REPTN+FIRST_ROW)+1))
 	endr
 least_word:	dc.w	0
-last_row:	dc.w	0				; * 4
+last_row:	dc.w	0				; lines after the first
 most_word:	dc.w	0
-tarmac_left:	dc.w	0				; the second road on this line
-tarmac_right:	dc.w	0
-kerb_left:	dc.w	0
-kerb_right:	dc.w	0
-free_edge:	dc.w	0				; where the first road ends, but for 2 pixels
-kerb_plane:	dc.w	0				; bytes from the first plane to the one that makes the kerbs
-row_used:	dc.w	0
 
 ; give colour 3 the first road's tarmac on every line of a copper list, or stop doing so. Called after update_floor. in: a6 = CUSTOM. Changes d0-d2/a0-a1
 second_road_colour:
@@ -1050,9 +991,9 @@ second_road_colour:
 	moveq	#(FLOOR_LINES-(HORIZON-FLOOR_FIRST+FIRST_ROW))/8-1,d1
 .eight:
 	rept	8
-	move.w	fc_colour10+2(a0),fc_second+2(a0)
-	lea	FLOOR_COPPER(a0),a0
+	move.w	REPTN*FLOOR_COPPER+fc_colour10+2(a0),REPTN*FLOOR_COPPER+fc_second+2(a0)
 	endr
+	lea	8*FLOOR_COPPER(a0),a0
 	dbra	d1,.eight
 	rept	(FLOOR_LINES-(HORIZON-FLOOR_FIRST+FIRST_ROW))&7
 	move.w	fc_colour10+2(a0),fc_second+2(a0)

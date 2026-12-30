@@ -19,7 +19,6 @@
 	include	"checker.s"
 	include	"tables.i"
 	include	"floor.i"
-floor_seen:	ds.l	FLOOR_ROWS*2
 bands_now:	ds.l	16
 	cnop	0,4
 	include	"tables_gfx.i"

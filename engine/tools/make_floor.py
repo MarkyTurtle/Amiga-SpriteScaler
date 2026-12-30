@@ -7,7 +7,6 @@
 In floor.i:
   floor_columns       for each bitmap column that can be at the left of the screen: BPLCON1 and byte offset
   floor_counts        for each hill, how many lines show each row: see engine/src/floor.s
-  floor_flat          the row that each line shows on the flat
   floor_brows         for each hill, the first line with floor, a number that gives the distance of the brow, the first row that shows, and the first line with a near one
   backdrop_colours    for each of its lines, colours 9, 10 and 11
   sky_colours         for each line from FLOOR_FIRST that can be sky
@@ -161,11 +160,10 @@ def main(build, backdrop, *names):
         brows.append('\tdc.w\t%d,%d,%d,%d' % (first, round(4096 / np.sqrt(hill)) if hill > 0 else 0, shown[0], first + first_near)); assert shown[0] < FAR_ROWS
         counts = [shown.count(r) for r in range(ROWS)]; near = [tuple(counts[r:r + 4]) for r in range(FAR_ROWS, ROWS, 4)]; groups += [g for g in dict.fromkeys(near) if g not in groups]
         out.append('\tdc.b\t%s\t; hill %d' % (','.join(map(str, counts[:FAR_ROWS] + [groups.index(g) for g in near])), hill))
-        if hill == 0: flat = shown; out_flat = ['', 'FLAT_FIRST\tequ\t%d' % (first - (MAX_HORIZON - HORIZON)), 'floor_flat:\t\t; the row for each line, * 8, on the flat'] + ['\tdc.w\t' + ','.join(str(r * 8) for r in flat)]
     assert len(groups) <= 256, 'too many kinds of four rows'
     out += ['\teven', 'FLOOR_COUNTS\tequ\t%d\t\t; bytes for each hill' % (FAR_ROWS + (ROWS - FAR_ROWS) // 4), 'FLAT_HILL\tequ\t%d' % HILLS.index(0), 'floor_groups:\t\t; the first is one line for each'] + ['\tdc.b\t%d,%d,%d,%d' % g for g in groups]
     nearest = lambda h: min(range(len(HILLS)), key=lambda k: abs(HILLS[k] - h)); picks = [nearest(h) for h in range(HILL_MIN, HILL_MAX + 1, HILL_STEP)]
-    out += ['floor_hills:\t\t; how steep each is'] + ['\tdc.w\t%d' % h for h in HILLS] + ['hill_numbers:\t\t; which one for every HILL_STEP'] + ['\tdc.b\t' + ','.join(map(str, picks[i:i + 16])) for i in range(0, len(picks), 16)] + ['\teven'] + out_flat
+    out += ['floor_hills:\t\t; how steep each is'] + ['\tdc.w\t%d' % h for h in HILLS] + ['hill_numbers:\t\t; which one for every HILL_STEP'] + ['\tdc.b\t' + ','.join(map(str, picks[i:i + 16])) for i in range(0, len(picks), 16)] + ['\teven']
     out += ['', 'floor_brows:'] + brows
     out += ['', 'sky_colours:'] + ['\tdc.w\t$%03x' % sky(FLOOR_FIRST + i) for i in range(LINES)]
     out += ['', 'backdrop_colours:'] + ['\tdc.w\t' + ','.join('$%03x' % word(c) for c in line) for line in shades]

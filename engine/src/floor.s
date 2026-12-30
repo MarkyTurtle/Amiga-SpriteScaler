@@ -14,8 +14,8 @@
 ; lines that are not the colour of its white kerbs, or cannot be seen: both are colour 11, one in even bands and one in odd.
 ; Near rows go four at a time: mostly all four are in the same band, and on one line each.
 ;
-; Where the road divides (split_shown, in the racer's fork.s) the rows are not where they would be, and there are lane lines on some only. That is done in two steps: first
-; the rows are worked out into floor_seen, where fork.s can move them, and then the lines get them. The road is always flat there.
+; Where the road divides (split_shown, in the racer's fork.s) the rows beyond the fork have a bend and a shift of their own, and there are lane lines on some only. So the rows are done
+; in three parts: as far as there are lane lines beyond the fork, the rest beyond it, and those before it. The road is always flat there.
 ;
 ; engine/tests/test_floor.py runs floor_update and follows the copper list line by line.
 
@@ -127,114 +127,6 @@ FAR_ROW	macro
 .far_unseen\@:
 	endm
 
-; --- for a road that divides
-
-; keep the bitmap column of a far row in \1 to where the road goes out of sight
-FAR_COLUMN	macro
-	cmp.w	#FAR_RIGHT,\1
-	ble.s	.not_right\@
-	move.w	#FAR_RIGHT,\1
-.not_right\@:
-	cmp.w	#FAR_LEFT,\1
-	bge.s	.not_left\@
-	move.w	#FAR_LEFT,\1
-.not_left\@:
-	endm
-
-; one far row of road. a0 = floor_seen, a1 = rows, a3 = columns, a4 = camera z, a5 and a6 = grass, d3 = bend,
-; d5 = shift per row, d6 = shift. ROAD_START leaves the distance in d0 and the address in d4
-ROAD_START	macro
-	move.l	(a1)+,d4			; distance : address
-	move.l	d4,d0
-	swap	d0
-	move.w	a4,d1
-	add.w	d0,d1
-	tst.b	d1				; bit 7 is the band
-	bmi.s	.odd\@
-	move.w	a5,4(a0)
-	bra.s	.even\@
-.odd\@:
-	add.w	d2,d4
-	move.w	a6,4(a0)
-.even\@:
-	endm
-; the bend is in d0. d2 is put back to the size of a row
-ROAD_END	macro
-	move.l	d6,d1
-	add.l	d5,d6
-	swap	d1
-	sub.w	d0,d1				; bitmap column at the left of the screen
-	FAR_COLUMN	d1
-	add.w	d1,d1
-	add.w	d1,d1
-	move.l	(a3,d1.w),d1			; BPLCON1 : byte offset
-	add.w	d4,d1
-	move.l	d1,(a0)
-	addq.l	#8,a0
-	endm
-ROAD_ROW	macro
-	ROAD_START
-	muls	d3,d0
-	swap	d0				; bend at this distance
-	ROAD_END
-	endm
-
-; one near row, with d0, d2 and d4 as in .four. \1 = colours 0 and 10
-NEAR_ROW	macro
-	move.l	d0,d1
-	add.l	d4,d0
-	swap	d1
-	add.w	d1,d1
-	add.w	d1,d1
-	move.l	(a3,d1.w),d1			; BPLCON1 : byte offset
-	add.w	d2,d1
-	move.l	d1,(a0)+
-	move.l	\1,(a0)+
-	endm
-; the same, when it may be in either band
-EITHER_ROW	macro
-	move.w	(a1)+,d1
-	add.w	a4,d1
-	move.w	(a1)+,d2
-	tst.b	d1
-	bmi.s	.odd\@
-	NEAR_ROW	a5
-	bra.s	.even\@
-.odd\@:
-	add.w	#FLOOR_ROW*2,d2
-	NEAR_ROW	a6
-.even\@:
-	endm
-
-; one line of floor, \1 lines from a0: the modulo and scroll. d0 = row * 8, a0 = copper, a3 = floor_seen, a5 = -FETCH_BYTES, d3 = the
-; address of the row before
-LINE_PLACE	macro
-	move.l	(a3,d0.w),d1
-	move.w	d1,d2
-	sub.w	d3,d2
-	add.w	a5,d2
-	move.w	d2,FIRST_MODULO+(\1)*FLOOR_COPPER(a0)
-	move.w	d1,d3
-	swap	d1
-	move.w	d1,fc_scroll+2+(\1)*FLOOR_COPPER(a0)
-	endm
-; one line of near road, with lane lines: colour 11 is d4 in even bands, d5 in odd ones
-LANE_LINE	macro
-	move.w	(a1)+,d0
-	LINE_PLACE	\1
-	move.l	4(a3,d0.w),d1
-	move.w	d1,fc_colour10+2+(\1)*FLOOR_COPPER(a0)		; ODD_BAND is bit 15. The hardware does not look at it
-	bmi.s	.odd\@
-	move.w	d4,fc_colour11+2+(\1)*FLOOR_COPPER(a0)
-	bra.s	.even\@
-.odd\@:
-	move.w	d5,fc_colour11+2+(\1)*FLOOR_COPPER(a0)
-.even\@:
-	swap	d1
-	move.w	d1,fc_colour0+2+(\1)*FLOOR_COPPER(a0)
-	endm
-ODD_BAND	equ	$8000
-
 ; set up every line of a copper list.
 ; in:	a0 = first FLOOR_COPPER, a1 = floor, a2 = view
 ; out:	d0.l = address in the bitmap where the first line starts. Changes d0-d7/a0-a5
@@ -341,11 +233,6 @@ floor_update:
 	lea	FLOOR_COPPER(a4),a4
 	dbra	d1,.put_back
 .colours_right:
-	ifd	SECOND_ROAD
-	tst.w	split_shown
-	bne	.divided
-	endc
-
 	movem.l	4(sp),a1-a2
 	move.l	#65536,d0
 	divu	vw_height(a2),d0
@@ -364,6 +251,14 @@ floor_update:
 	move.w	d4,bend_now
 	move.l	fl_colours(a1),a5
 	move.l	fl_rows(a1),a1
+	ifd	SECOND_ROAD
+	move.l	a5,palette_road
+	tst.w	split_shown
+	beq.s	.undivided
+	bsr	split_start			; the bend and the shift beyond the fork
+	move.w	d4,bend_now
+.undivided:
+	endc
 	move.l	counts_at(pc),a2
 	move.w	first_row(pc),d7		; beyond the brow, or too far away
 	add.w	d7,a2
@@ -386,6 +281,10 @@ floor_update:
 
 	sub.l	#FAR_LEFT<<16,d6
 	add.w	#FAR_LEFT*4,a3
+	ifd	SECOND_ROAD
+	tst.w	split_shown
+	bne	.divided
+	endc
 	sub.w	#FAR_ROWS-FAR_SAFE,d7		; d7 = rows that need a look, less 1
 	bmi.s	.all_safe
 .far_row:
@@ -403,6 +302,7 @@ floor_update:
 .safe_row:
 	FAR_ROW	0
 	dbra	d7,.safe_row
+.far_done:
 	add.l	#FAR_LEFT<<16,d6
 	sub.w	#FAR_LEFT*4,a3
 
@@ -430,6 +330,10 @@ floor_update:
 	muls	d4,d0
 	move.l	d0,-(sp)			; (sp) = bend at the first of the four, 16.16
 	move.w	#FLOOR_ROW*4-FETCH_BYTES,d2
+	ifd	SECOND_ROAD
+	tst.w	split_shown
+	bne	.near_parts
+	endc
 .four:
 	move.w	4*4(a1),d1
 	muls	bend_now(pc),d1			; at the first of the next four
@@ -539,8 +443,11 @@ floor_update:
 	rts
 
 .rows_done:
+	ifd	SECOND_ROAD
+	tst.w	parts_left
+	bne	.next_part
+	endc
 	addq.l	#6,sp
-.lines_done:
 	movem.l	(sp)+,a0-a2
 	move.l	fl_gfx(a1),d0			; the first line is always empty
 	add.l	#EMPTY_ROW-2,d0
@@ -548,133 +455,93 @@ floor_update:
 	rts
 
 	ifd	SECOND_ROAD
-; the same in two steps, for a flat road that divides
+; the far rows of a road that divides, in up to three parts
 .divided:
-	move.w	d3,-(sp)
-	move.l	a0,-(sp)
-	movem.l	4+6(sp),a1-a2
-	move.l	#65536,d0
-	divu	vw_height(a2),d0
-	move.w	vw_x(a2),d5
-	and.w	fl_wrap(a1),d5
-	muls	d0,d5				; d5 = sideways shift per row, 16.16
-	moveq	#0,d6
-	move.w	fl_left(a1),d6
-	swap	d6
-	move.l	d5,d0
-	asr.l	#1,d0
-	add.l	d0,d6				; d6 = bitmap column at the left, 16.16, for the middle of row 0
-	move.w	vw_z(a2),a4
-	lea	floor_seen,a0
-	lea	floor_columns-COLUMN_MIN*4,a3
-
-	move.w	vw_bend(a2),d3
-	move.l	fl_colours(a1),a2
-	move.l	fl_rows(a1),a1
-	move.w	#FAR_ODD,d2
-	sub.l	a5,a5				; in place of the grass: from a2 to the colours for this band
-	move.w	#8,a6
-	moveq	#FAR_ROWS-1,d7
-.road_far:
-	ROAD_ROW
-	moveq	#0,d0
-	move.w	-4(a0),d0
-	add.l	a2,d0
-	move.l	d0,-4(a0)
-	lea	FAR_COLOURS(a2),a2
-	dbra	d7,.road_far
-
-; near rows, four at a time. Both the shift and the bend are straight lines within four rows, to a fraction of a pixel, so
-; there is one multiplication for the four; and mostly all four are in the same band
-	move.w	(a2),d0				; grass and tarmac in even bands,
-	swap	d0
-	move.w	4(a2),d0
-	move.l	d0,a5
-	move.w	8(a2),d0			; and in odd ones
-	swap	d0
-	move.w	12(a2),d0
-	or.w	#ODD_BAND,d0
-	move.l	d0,a6
-	move.w	(a1),d0
-	muls	d3,d0
-	move.l	d0,a2				; a2 = bend at the first of the four, 16.16
-	moveq	#(FLOOR_ROWS-FAR_ROWS)/4-1,d7
-.four_seen:
-	move.w	4*4(a1),d1
-	muls	d3,d1				; at the first of the next four
-	move.l	a2,d4
-	sub.l	d1,d4
-	asr.l	#2,d4
-	add.l	d5,d4				; d4 = shift per row
-	move.l	d6,d0
-	sub.l	a2,d0				; d0 = bitmap column at the left
-	move.l	d1,a2
-	move.l	d5,d1
-	asl.l	#2,d1
-	add.l	d1,d6
-	move.w	(a1),d1
-	add.w	a4,d1
-	move.w	4*3(a1),d2
-	add.w	a4,d2
-	eor.b	d1,d2				; bit 7 is the band
-	bmi	.two_bands_seen
-	move.w	2(a1),d2			; d2 = address
-	tst.b	d1
-	bmi	.odd_band_seen
-	rept	4
-	NEAR_ROW	a5
-	add.w	#FLOOR_ROW*4,d2
-	endr
-	bra	.next_four_seen
-.odd_band_seen:
-	add.w	#FLOOR_ROW*2,d2
-	rept	4
-	NEAR_ROW	a6
-	add.w	#FLOOR_ROW*4,d2
-	endr
-	bra	.next_four_seen
-.two_bands_seen:
-	rept	4
-	EITHER_ROW
-	endr
-	lea	-4*4(a1),a1
-.next_four_seen:
-	lea	4*4(a1),a1
-	dbra	d7,.four_seen
-	bsr	split_rows
+	move.w	first_row(pc),row_now
+	move.w	lanes_row,d7
+	bsr	far_part			; with lane lines, on the roads beyond the fork
+	add.l	#colours_no_lanes,a5
+	sub.l	palette_road(pc),a5
+	move.w	fork_row,d7
+	bsr	far_part			; without
+	add.l	palette_road(pc),a5
+	sub.l	#colours_no_lanes,a5
+	cmp.w	#FAR_ROWS,fork_row
+	bge.s	.all_beyond
+	move.w	row_now(pc),d0
+	bsr	split_end
+.all_beyond:
 	moveq	#FAR_ROWS,d7
-	lsl.w	#3,d7
-	move.w	d7,a6				; a6 = where the near rows start in floor_seen
-	move.l	(sp)+,a0
-	move.w	(sp)+,d3
-	lea	floor_flat,a1
-	move.w	#-FETCH_BYTES,a5
-	move.w	#FLOOR_LINES-1-(FLAT_FIRST),d5	; d5 = lines of floor - 1
-	lea	floor_seen,a3
-.far:
-	move.w	(a1)+,d0
-	cmp.w	a6,d0
-	bge.s	.far_done
-	LINE_PLACE	0
-	move.l	4(a3,d0.w),a2
-	move.w	(a2)+,fc_colour0+2(a0)
-	move.w	(a2)+,fc_colour9+2(a0)
-	move.w	(a2)+,fc_colour10+2(a0)
-	move.w	(a2)+,fc_colour11+2(a0)
-	lea	FLOOR_COPPER(a0),a0
-	dbra	d5,.far
-.far_done:
-	subq.l	#2,a1
-	addq.w	#1,d5				; d5 = lines still to do. The map always leaves some
+	bsr	far_part			; and the one before it
+	bra	.far_done
 
-	move.w	d5,d7
-	move.l	4(sp),a2
-	move.l	fl_colours(a2),a2
-	lea	FAR_ROWS*FAR_COLOURS(a2),a2
-	move.w	6(a2),d4
-	move.w	14(a2),d5
-	bsr	split_lines
-	bra	.lines_done
+; and the near ones: four rows at a time, so the lane lines end up to two lines from where they should. (sp) and 4(sp) as in .four
+.near_parts:
+	move.w	#FAR_ROWS-2,d1
+	move.w	lanes_row,d0
+	sub.w	d1,d0
+	bpl.s	.some_lanes
+	moveq	#0,d0
+.some_lanes:
+	lsr.w	#2,d0				; d0 = groups to there,
+	move.w	fork_row,d7
+	sub.w	d1,d7
+	bpl.s	.some_beyond
+	moveq	#0,d7
+.some_beyond:
+	lsr.w	#2,d7				; and to the fork
+	moveq	#(FLOOR_ROWS-FAR_ROWS)/4,d1
+	cmp.w	d1,d0
+	ble.s	.lanes_end
+	move.w	d1,d0
+.lanes_end:
+	cmp.w	d1,d7
+	ble.s	.fork_seen
+	move.w	d1,d7
+.fork_seen:
+	sub.w	d7,d1
+	move.w	d1,part_groups+0
+	sub.w	d0,d7
+	move.w	d7,part_groups+2
+	move.w	d0,part_groups+4
+	move.w	#3,parts_left
+	st	lanes_differ
+.next_part:
+	move.w	parts_left(pc),d0
+	beq	.rows_done
+	subq.w	#1,d0
+	move.w	d0,parts_left
+	beq.s	.before_fork
+	subq.w	#1,d0
+	bne.s	.lanes_right
+	move.w	lane_even(pc),lane_even_kept
+	move.w	lane_odd(pc),lane_odd_kept
+	move.w	a5,lane_even			; tarmac
+	move.w	a6,lane_odd
+	bra.s	.lanes_right
+.before_fork:
+	move.w	lane_even_kept(pc),lane_even
+	move.w	lane_odd_kept(pc),lane_odd
+	cmp.w	#FAR_ROWS,fork_row
+	blt.s	.lanes_right			; (that was in the far rows)
+	moveq	#(FLOOR_ROWS-FAR_ROWS)/4,d0
+	sub.w	part_groups+0(pc),d0
+	add.w	d0,d0
+	add.w	d0,d0
+	add.w	#FAR_ROWS,d0
+	bsr	split_end
+	move.w	d4,bend_now
+	muls	(a1),d4
+	move.l	d4,(sp)
+.lanes_right:
+	move.w	parts_left(pc),d0
+	add.w	d0,d0
+	move.w	part_groups(pc,d0.w),d0
+	subq.w	#1,d0
+	bmi	.next_part
+	move.w	d0,4(sp)
+	bra	.four
+part_groups:	dc.w	0,0,0				; how many are in each part, the last first
 	endc
 
 counts_at:	dc.l	0				; the hill's: for each row, how many lines show it
@@ -686,6 +553,34 @@ grass_odd:	dc.w	0
 lane_even:	dc.w	0
 lane_odd:	dc.w	0
 lanes_differ:	dc.w	0
+	ifd	SECOND_ROAD
+parts_left:	dc.w	0
+lane_even_kept:	dc.w	0
+lane_odd_kept:	dc.w	0
+row_now:	dc.w	0
+palette_road:	dc.l	0
+
+; the far rows from row_now to before d7, if there are any. The rest as for FAR_ROW
+far_part:
+	cmp.w	#FAR_ROWS,d7
+	ble.s	.not_near
+	moveq	#FAR_ROWS,d7
+.not_near:
+	sub.w	row_now(pc),d7
+	ble.s	.none
+	add.w	d7,row_now
+	subq.w	#1,d7
+.far_row:
+	FAR_ROW	1
+	dbra	d7,.far_row
+.none:
+	rts
+.far_aside:
+	spl	d1
+	ext.w	d1
+	and.w	#FAR_RIGHT-FAR_LEFT,d1
+	bra.s	.far_column
+	endc
 
 hill_slope:	dc.w	0			; objects at distance z move down by hill_slope * z / 65536 lines
 brow_line:	dc.w	0			; and those further away than brow_z
