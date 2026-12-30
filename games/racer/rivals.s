@@ -41,6 +41,8 @@ BUMP_TIME	equ	16
 TOO_CLOSE	equ	80				; to each other: along the road,
 TOO_NEAR	equ	24				; and across it
 GIVE_WAY	equ	20				; sideways, in 1/16 per fiftieth
+TURNED_FAR	equ	512				; up to this distance a rival is seen from the side,
+TURNED_FROM	equ	5				; if it is a fifth of that or more to the left or right
 
 	rsreset
 rv_z		rs.l	1	; distance ahead, in 1/256. Must be first
@@ -55,6 +57,10 @@ rv_bumped	rs.w	1	; for so long
 rv_ahead	rs.w	1	; not 0 if it was in front of the player last time
 rv_pace		rs.w	1	; how good a rider: speed on a straight in the first stage, in 1/256
 RIVAL		rs.b	0
+
+turned_rivals:	dc.l	0				; the LADDER_ENTRYs of those seen from the right, then of those from the left. 0: not on this machine, or not yet (stages.s)
+turned_now:	dcb.b	RIVALS,0
+	even
 
 ; to the start. Changes d0-d1/a0-a1
 rivals_reset:
@@ -377,8 +383,39 @@ rivals_update:
 	ble	.not_most
 	moveq	#4,d1
 .not_most:
+	cmp.w	#2,d1				; upright, near, and to one side of the player: then it is seen from there
+	bne	.from_behind
+	move.l	turned_rivals(pc),d1
+	beq	.no_others
+	lea	turned_now(pc),a0
+	add.w	d7,a0
+	cmp.w	#TURNED_FAR,d3
+	bge	.not_turned
+	move.w	ob_x(a3),d0
+	sub.w	camera_x,d0
+	bmi	.on_the_left
+	add.l	#RIVAL_FRAME,d1
+	neg.w	d0
+.on_the_left:
+	muls	#-TURNED_FROM,d0
+	tst.b	(a0)				; (once it is, it stays so for a little longer)
+	beq	.not_yet
+	move.w	d0,-(sp)
+	asr.w	#2,d0
+	add.w	(sp)+,d0
+.not_yet:
+	cmp.w	d3,d0
+	blt	.not_turned
+	st	(a0)
+	bra	.has_ladder
+.not_turned:
+	sf	(a0)
+.no_others:
+	moveq	#2,d1
+.from_behind:
 	mulu	#RIVAL_FRAME,d1
 	add.l	#rival_ladder,d1
+.has_ladder:
 	move.l	d1,ob_ladder(a3)
 	bra	.set_object
 .not_seen:

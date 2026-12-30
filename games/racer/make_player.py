@@ -133,9 +133,9 @@ SCENERY = ['000', '111', '444', '777', 'aaa', '153', '4a3', 'd53']       # the p
 FINE = int(os.environ.get('FINE', 4))
 def draw(job):
     kind, k = job
-    if kind == 'rival':                         # the same machine and leathers in other colours
+    if kind in ('rival', 'turned'):              # the same machine and leathers in other colours
         global SUIT, FAIRING; ours = SUIT, FAIRING; SUIT, FAIRING = 'e8603a', '4fae38'
-        try: return render(bike(k), 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
+        try: return render(bike(k), 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE) if kind == 'rival' else render([p.turned(turn(y=k)) for p in bike(0)], 128, H, 64, H - 3.2, scale=0.82, pitch=9, fine=FINE, close=130)
         finally: SUIT, FAIRING = ours
     if kind == 'lean': return render(bike(k / STEPS), 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
     figure = CRASH[k]() if kind == 'crash' else WRECK[k]()
@@ -151,6 +151,18 @@ def closed(img, dark=1):
         outside = more
     return np.where((img == 0) & ~outside[1:-1, 1:-1], dark, img)
 
+def in_scenery(rivals):
+    pal = np.array([colour(c) for c in SCENERY]); cells = []
+    for rgb, solid in rivals:
+        r, g, b = np.moveaxis(rgb, -1, 0); green = (g > r * 1.25) & (g > b * 1.25); red = (r > g * 1.35) & (r > 0.4); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1)
+        d[..., 0] = 9; d[..., 5:7] += np.where(green, -0.15, 0.5)[..., None]; d[..., 7] += np.where(red, -0.2, 0.4)
+        cells.append(closed(np.where(solid, d.argmin(-1), 0)))
+    return cells
+RIVAL_TURNS = (24, -24)                         # seen from its right, when it is to the left of the player, and from its left
+def turned():
+    """A rival beside the player, from a little to one side: for machines with more memory."""
+    cells = in_scenery([draw(('turned', k))[:2] for k in RIVAL_TURNS]); assert not any(c[0].any() or c[:, [0, -1]].any() for c in cells); sheet(os.path.join(HERE, 'assets/rival_turned.png'), cells, SCENERY + ['000'] * 8)
+
 def puffs():
     """A cloud, thinning out as it grows, for tyre smoke and dust; and a shadow, all in 32 x 24."""
     rng = np.random.default_rng(3); y, x = np.mgrid[0:24, 0:32] + 0.5; out = []; hole = rng.random((24, 32))
@@ -163,6 +175,8 @@ def puffs():
     out.append(np.where(((x - 16) / 14) ** 2 + ((y - 20.5) / 3) ** 2 < 1, 1, 0)); return out
 
 if __name__ == '__main__':
+    turned()
+    if sys.argv[1:] == ['turned']: sys.exit()
     jobs = [('lean', k) for k in range(-STEPS, STEPS + 1)] + [('crash', k) for k in CRASH] + [('wreck', k) for k in range(16)] + [('rival', k) for k in RIVAL_LEANS]
     with Pool() as pool: drawn = pool.map(draw, jobs, 1)
     pictures, anchors, wreck, rivals, wrong = [], [], [], [], 0
@@ -192,10 +206,5 @@ if __name__ == '__main__':
         red = rgb.max(-1) - rgb.min(-1) > 0.22; d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1); d[..., 4] += np.where(red, -0.12, 0.3)
         img = np.zeros((64, 64), int); picture = np.where(solid, np.array(use)[d.argmin(-1)], 0); x = np.flatnonzero(solid.any(0)); left = min(max(0, (x[0] + x[-1] + 1) // 2 - 32), 64)
         img[64 - len(picture):] = picture[:, left:left + 64]; cells.append(img)
-    pal = np.array([colour(c) for c in SCENERY]); cells_r = []
-    for rgb, solid in rivals:
-        r, g, b = np.moveaxis(rgb, -1, 0); green = (g > r * 1.25) & (g > b * 1.25); red = (r > g * 1.35) & (r > 0.4); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1)
-        d[..., 0] = 9; d[..., 5:7] += np.where(green, -0.15, 0.5)[..., None]; d[..., 7] += np.where(red, -0.2, 0.4)
-        cells_r.append(closed(np.where(solid, d.argmin(-1), 0)))
-    sheet(os.path.join(HERE, 'assets/rival.png'), cells_r, SCENERY + ['000'] * 8)
+    sheet(os.path.join(HERE, 'assets/rival.png'), in_scenery(rivals), SCENERY + ['000'] * 8)
     sheet(os.path.join(HERE, 'assets/wreck.png'), cells, SCENERY + ['000'] * 8); sheet(os.path.join(HERE, 'assets/puff.png'), puffs(), SCENERY + ['000'] * 8)

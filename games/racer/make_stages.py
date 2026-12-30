@@ -270,10 +270,20 @@ def main(build):
                 if tier or len(data) <= MORE_SIZE - 400: break
             assert len(data) <= (MORE_SIZE, HUGE_SIZE)[tier] - 400, '%s: %d bytes' % (more, len(data)); line_of, packed = store('stage%d_%s.bin' % (n, ('more', 'huge')[tier]), data, (MORE_SIZE, HUGE_SIZE)[tier]); extra.append((tier, line_of))
             print('  with more memory: %d bytes, %d packed, at %d%%: %s' % (len(data), packed, round(k * 100), ', '.join(pictures.parts)), file=sys.stderr)
+    # the rivals from one side and from the other, near the player: each size for two steps
+    pictures = Pictures(); sheet_, _ = ml.load(os.path.join(HERE, 'assets/rival_turned.png')); near = 5
+    for cell, x, y in ml.frames(sheet_, 128):
+        made = {}
+        for step in range(ml.STEPS + near):
+            k = min(step // 2 * 2, 12)
+            if k not in made: img = ml.scale(cell, *(max(1, round(v * 2 ** (-k / ml.STEPS_PER_OCTAVE))) for v in cell.shape[::-1])); made[k] = pictures.add(img, round(x * img.shape[1] / cell.shape[1]), round(y * img.shape[0] / cell.shape[0]))
+            pictures.put((*made[k][:-2], near * ml.ENTRY_SIZE, 0))
+    at_gfx = 32 + len(pictures.entries) * ml.ENTRY_SIZE; data = struct.pack('>4s2H6L', b'TURN', 0, len(pictures.entries), 32, 0, 0, 0, 0, 0) + pictures.pack(at_gfx, 0) + pictures.gfx; TURNED_SIZE = len(data) + 1023 & ~7
+    assert TURNED_SIZE <= HUGE_SIZE, len(data); turned_line, packed = store('turned.bin', data, TURNED_SIZE); print('rivals from the side: %d bytes, %d packed' % (len(data), packed), file=sys.stderr)
     import make_map
     data, equs, _ = make_map.make(sys.modules[__name__], mf, TREE, NAMES, FINAL, HIDDEN); map_line, packed = store('map.bin', data, SET_SIZE); print('map: %d bytes, %d packed' % (len(data), packed), file=sys.stderr)
     after = {p: (FINAL, FINAL) if r + 1 == len(TREE) else (TREE[r + 1][k], TREE[r + 1][k + 1]) for r, row in enumerate(TREE) for k, p in enumerate(row)}; after.update({p: (len(STAGES),) * 2 for p in (FINAL, *HIDDEN)})
-    tree = equs + '\nMAP_PLACE\tmacro\n' + map_line + '\n\tendm\nWAYS_ON\tmacro\t\t\t; from each place: to the left, to the right\n' + '\n'.join('\tdc.b\t%d,%d' % after[p] for p in range(len(STAGES))) + '\n\tendm\nHIDDEN_LEFT\tmacro\n\tdc.b\t%d,%d\n\tendm\nPLACE_NAMES\tmacro\n' % tuple(TREE[-1][:2]) + '\n'.join("\tdc.b\t'%s'" % n.ljust(6) for n in NAMES) + '\n\tendm\nROUTE_ROWS\tequ\t%d\nFINAL_PLACE\tequ\t%d\nHIDDEN_PLACE\tequ\t%d' % (len(TREE), FINAL, HIDDEN[0])
+    tree = 'TURNED_SIZE\tequ\t%d\nTURNED_FIRST\tequ\t%d\t\t; its first LADDER_ENTRY for Z_NEAR\nTURNED_PLACE\tmacro\n' % (TURNED_SIZE, 32 + near * ml.ENTRY_SIZE) + turned_line + '\n\tendm\n' + equs + '\nMAP_PLACE\tmacro\n' + map_line + '\n\tendm\nWAYS_ON\tmacro\t\t\t; from each place: to the left, to the right\n' + '\n'.join('\tdc.b\t%d,%d' % after[p] for p in range(len(STAGES))) + '\n\tendm\nHIDDEN_LEFT\tmacro\n\tdc.b\t%d,%d\n\tendm\nPLACE_NAMES\tmacro\n' % tuple(TREE[-1][:2]) + '\n'.join("\tdc.b\t'%s'" % n.ljust(6) for n in NAMES) + '\n\tendm\nROUTE_ROWS\tequ\t%d\nFINAL_PLACE\tequ\t%d\nHIDDEN_PLACE\tequ\t%d' % (len(TREE), FINAL, HIDDEN[0])
     text = '''; made by games/racer/make_stages.py: do not edit
 STAGES		equ	%d			; in a race: at most: one from each row of the tree, the run to the finish, and a hidden one
 PLACES		equ	%d			; and so many there are to go to

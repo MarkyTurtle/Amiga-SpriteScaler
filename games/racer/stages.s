@@ -40,7 +40,7 @@ MSG_LATE	equ	1
 MSG_FINISH	equ	2
 BACKDROP_BYTES	equ	64				; a line of a plane in a set. On the screen it is there twice
 
-; is there memory for more scenery, and is the machine fast enough for large things? Called at the start. Changes d0-d1/a0-a1
+; is there memory for more scenery, and is the machine fast enough for large things? Called at the start. Changes d0-d2/a0-a1
 find_spare_memory:
 	bsr	name_machine
 	move.l	spare_chip,d0
@@ -70,6 +70,25 @@ find_spare_memory:
 	moveq	#2,d1
 .known:
 	move.w	d1,tiers_wanted
+	move.l	huge_area,a0			; the rivals from the side: where the large things would be, or after everything else
+	cmp.w	#2,d1
+	bne	.beside
+	add.l	#HUGE_SIZE,a0
+	move.l	#MORE_SIZE+HUGE_SIZE+TURNED_SIZE,d2
+	tst.b	aga
+	beq	.room
+	add.l	#WIDE_SIZE,a0
+	add.l	#WIDE_SIZE,d2
+	bra	.room
+.beside:
+	move.l	#MORE_SIZE+TURNED_SIZE,d2
+	tst.w	d1
+	beq	.no_room
+.room:
+	cmp.l	d2,d0
+	blt	.no_room
+	move.l	a0,turned_area
+.no_room:
 	tst.b	aga				; wide sprites?
 	beq	.old_chips
 	sub.l	#MORE_SIZE+HUGE_SIZE+WIDE_SIZE,d0
@@ -372,7 +391,7 @@ load_sets:
 	bne	.scores
 	move.w	tiers_loaded,d0
 	cmp.w	tiers_wanted,d0
-	bge	.scores
+	bge	.turned
 	lea	more_places(pc),a1
 	move.l	more_area,a2
 	tst.w	d0
@@ -383,10 +402,21 @@ load_sets:
 	move.w	d2,d1
 	lsl.w	#4,d1
 	tst.w	sp_tracks(a1,d1.w)
-	beq	.scores				; not for this one
+	beq	.turned				; not for this one
 	addq.w	#1,d0
 	move.w	d0,tier_loading
 	move.w	d2,set_loading
+	bra	.load
+.turned:					; then the rivals from the side, once
+	tst.l	turned_area
+	beq	.scores
+	tst.l	turned_rivals
+	bne	.scores
+	lea	turned_place(pc),a1
+	move.l	turned_area,a2
+	move.w	#TIER_TURNED,tier_loading
+	move.w	d2,set_loading
+	moveq	#0,d2
 	bra	.load
 .scores:					; nothing to load: what about the high scores?
 	bsr	scores_disk
@@ -447,6 +477,15 @@ load_sets:
 	add.l	a0,d0
 	move.l	d0,over_ladder
 .no_gateway:
+	cmp.w	#TIER_TURNED,tier_loading
+	bne	.scenery
+	move.w	#-1,set_loading
+	move.w	tiers_loaded,tier_loading
+	move.l	loading_to,a0
+	add.l	#TURNED_FIRST,a0
+	move.l	a0,turned_rivals
+	rts
+.scenery:
 	move.w	set_loading,set_loaded
 	move.w	#-1,set_loading
 	move.w	tier_loading,tiers_loaded
@@ -469,6 +508,10 @@ more_places:
 	MORE_PLACES
 huge_places:
 	HUGE_PLACES
+turned_place:
+	TURNED_PLACE
+TIER_TURNED	equ	3
+turned_area:	dc.l	0				; TURNED_SIZE bytes, or 0 if there is no room for it
 set_place:	dc.l	set_places
 set_left:	dc.l	0				; bytes still to unpack
 loading_to:	dc.l	set_area
