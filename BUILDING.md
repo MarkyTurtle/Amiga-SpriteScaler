@@ -53,7 +53,7 @@ is shown when is in the game's `main.s`.
 ## Changing the racer's stages
 
 `games/racer/make_stages.py` has the colours, horizon and scenery of each stage, and `track.s` its road and its time. The pictures are
-drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 84K before packing, or 71K where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. What is only seen at the start and finish is drawn by `make_ceremony.py`.
+drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 84K before packing, or 71K where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. Rome, Petra, India, the funfair and the advertisements are in `make_places.py`. What is in `SIDES` is turned to the road, and stands on that side of it only. What is only seen at the start and finish is drawn by `make_ceremony.py`.
 
 | To change | See |
 |---|---|
@@ -63,6 +63,8 @@ drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus
 | What gateways and landmarks look like | `blocks.py`. `python3 games/racer/blocks.py out.png` shows them all |
 | Things for machines with more memory | `MORE` in `make_stages.py`, and `make_landmarks.py` |
 | Colours during the storm, in the fog or in a tunnel | `look` in `make_stages.py` |
+| The hidden stages, and how they end | `HIDDEN` in `make_stages.py`, and `hidden.s` |
+| Rivals seen from the side | `RIVAL_TURNS` in `make_player.py`, drawn by `python3 games/racer/make_player.py turned`, and `TURNED_FROM` in `rivals.s` |
 | Which place comes after which, and their names | `TREE` and `NAMES` in `make_stages.py`. A name has up to six letters. `python3 games/racer/make_map.py out.png` shows the route map |
 | The kind of each fork | `fork_kinds` in `fork.s` |
 | Where the bridges are, and what their towers and cables look like | `bridges` in `bridge.s`, and `BRIDGE_6_AT` and so on in `track.s` |
@@ -83,11 +85,11 @@ Copy one of the folders in `games/`. `game.cfg` names the disk, the images, the 
 ## Changing the music
 
 `MUSIC` in a game's `game.cfg` names a ProTracker module (four channels, `M.K.`) and the two of its channels to play. The game uses the other two for
-its own sounds. The racer's is `games/racer/assets/music.mod`. For now that is empty, one pattern without
-notes or samples: open it in any tracker, write something on channels 1 and 2, save it there and build.
+its own sounds. The racer's is `games/racer/assets/music.mod`, which `make_music.py` wrote: its
+notes and sounds are in there. Or open the module in any tracker, change channels 1 and 2, save it there and build. (Then do not run `make_music.py` again.)
 
 - Speed as you like, with `Fxx` up to `1F`. Tempo must be 125, the usual one: a tick is one fiftieth of a second.
 - Effects 0 to 6, 9, A, B, C, D, F, E1, E2, E9, EA, EB and EC. The build names what it leaves out.
-- It has to fit in chip memory with the pictures: the racer has room for about 20K of patterns and samples together on an A500 with 512K. The build says how much is left.
+- It has to fit in chip memory with the pictures: the racer has room for about 15K of patterns and samples together on an A500 with 512K, and the present tune takes 11K. The build says how much is left.
 
 The racer's other sounds are made by `games/racer/make_sounds.py`.

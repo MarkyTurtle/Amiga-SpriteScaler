@@ -4,24 +4,35 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Racer: music**. 20K of memory are free for it on a plain A500, and 48K on one with other memory too
+1. [ ] **Racer: more options**: sound and music on or off, how quick the mouse is, no lightning flashes, a choice of buttons, and all of them kept on the disk with the high scores
 2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only the racer is late for 600 to 750 updates in a race of 12,500: 94%
    are on time. 85 of them are at the start line. The others: 15 to 25 at each fork (that was 30 to 50), London and the jungle (200 each), the valley and Japan (130 to 190), the city, twilight and the snow (110 to 140), a bridge (50). From one run to the next it varies by 50 or so
-3. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places and the finish, by playing them
+3. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
+
+## Last, when the rest is done
+
+- [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
+      smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
+- [ ] A less cartoonish look with 7 colours: one place first, to compare
 
 ## Ideas for the racer, not decided yet
+
+- [x] Rome, Petra and India, in place of the valley, twilight and the volcanoes. Those last two are hidden stages now, behind side roads before the finish, each with an end of its own (`hidden.s`)
+- [x] A bright finish: a funfair by the sea. Fields of corn in autumn
+- [x] Signs, houses, cars, stalls and animals turned to the road, in perspective (`SIDES`), and advertisements for things that nobody can buy
+- [x] Rivals near the player seen from the side, with 512K of other memory. A plain A500 has no room for them
+- [ ] The same for rivals that lean
+- [ ] Music on a third channel, that gives way to the other sounds
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and if the machine is fast too a large landmark, and gateways
 - [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
 - [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second in most stages, 38 to 46 in Japan's avenue
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 124K of the disk is free, and they load three to five times sooner
-- [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
-      smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
+- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 97K of the disk is free, and they load three to five times sooner
 - [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
 - [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
-- [ ] A sixth row: six more places, about 240K packed as they are now, and 124K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
+- [ ] A sixth row: six more places, about 240K packed as they are now, and 97K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
@@ -36,11 +47,11 @@ Kept up to date as the project goes on.
       - city: rain at night, with the lights reflected in the road
       - beach: a sea wind with palm leaves in it, or a tropical downpour
       - meadows: a summer shower, then a rainbow; autumn leaves
-- [x] Fog, and a thunderstorm with rain, lightning and thunder, in the twilight stage
+- [x] Fog, and a thunderstorm with rain, lightning and thunder, in the hidden stage in the night
 - [ ] A setting that turns the lightning's flashes off
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
-- [x] Bridges over water, with a railing in place of grass: in the valley, Japan, Norway and London, and by the beach
+- [x] Bridges over water, with a railing in place of grass: in Rome, Japan, Norway and London, and by the beach
 - [ ] Other kinds of bridge: a causeway just above the water, an iron railway bridge, a wooden one in the jungle
 - [ ] Bridges at 50 frames a second on an A500: 30 to 40 now, for three seconds
 - [x] Tunnels: through a mountain in the snow, and under the city. Riding into the wall beside the mouth is a crash
@@ -78,7 +89,7 @@ Kept up to date as the project goes on.
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
 - [x] A ProTracker module player, on two channels
-- [ ] Music for the racer: `games/racer/assets/music.mod` is empty. There are 20K for it on a 512K A500
+- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 3.7K are left on a 512K A500
 - [x] The racer: engines, tyres, crashes, bumps, grass, checkpoints
 - [ ] Music and sounds for the shooter
 - [ ] Different music for each stage or for the title: needs memory

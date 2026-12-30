@@ -282,7 +282,7 @@ one image, which halves the memory. That makes room for two lots of scenery in e
 loading anything, and for second pictures of what moves: windmill sails, casino lamps, cheering people. The first set also has the start banner and
 lights, and the last the finish banner, podium, cup and fireworks (`games/racer/ceremony.s`), and frames for the player's sprites.
 
-The racer has sixteen places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to six of them. They are packed to between 12K and 23K. The next is loaded over the last around the
+The racer has eighteen places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to six of them, or seven. They are packed to between 14K and 28K, and lie on the disk one straight after another: a load brings in whole tracks, and what else is on the last of them must fit in what there is to spare for unpacking (`on_disk` in `make_stages.py`). The next is loaded over the last around the
 checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
 without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
 draw. A set is loaded into the end of the memory that it is unpacked to, a kilobyte at a time. The bike never waits: until everything has arrived there is just nothing beside the road.

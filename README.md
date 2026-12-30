@@ -59,51 +59,58 @@ disk (or the ADF, in an emulator) must not be write-protected: otherwise it says
 
 ![Stages](docs/stages.png)
 
-The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is five stages and the run to the finish, so it goes to five of the fifteen places. There are sixteen ways through. The names in the game are shorter than some of these: MEADOW, NIGHT for twilight, ALPS.
+The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is five stages and the run to the finish, so it goes to five of the fifteen places. There are sixteen ways through. The names in the game are shorter than some of these: MEADOW, ALPS.
+
+And there is more than the names say. Shortly before the finish a side road leaves the main one, without a word about where it goes: to the left for those who came by the left of the tree, to the right for the others. Each leads to a sixth stage with a finish of its own. They are the two
+question marks on the route map.
 
 | | What is there |
 |---|---|
 | Meadows | Easy bends, low hills, one S to learn on |
 | Desert | Long fast sweepers. A sandstorm partway: thick haze, a side wind in gusts, and drifts on the road that slow the bike |
 | Snow | Steep hills with bends hidden behind them, snow showers, and a tunnel through a mountain |
-| Twilight | Winding, up and down. A fog bank, then a thunderstorm: rain, a wet road, lightning and thunder |
+| India | Wide and quick, past elephants, stalls and pavilions, with one tight corner after another in the middle |
 | City | Flat, with sharp corners one after another, and an underpass |
-| Valley | Over the mountains in the rain, on a wet road, with a lane closed by roadworks, and over the strait on a stone bridge |
+| Rome | Under one triumphal arch after another, always turning, with a lane closed by roadworks, and over the river |
+| Petra | Winding through a canyon, between walls of red rock and temples cut into them |
 | Japan | One bend flows into the next, under falling blossom, and over a bay |
 | The Alps | Up to the pass round one hairpin after another, through the mountain, and down again |
-| Autumn | Country roads over gentle hills, between barns, churches and maples |
+| Autumn | Country roads over gentle hills, between fields of corn, barns, churches and maples |
 | Egypt | Straight and fast past pyramids and temples, then between the dunes |
 | London | Round one corner after another in the rain, and over the river |
 | Jungle | Hardly ever straight, and hardly ever level. Rain |
 | Norway | Along a fjord under the northern lights, and over it on a bridge |
-| Lava | Sharp bends over sharp crests, between volcanoes, in falling ash |
 | Beach | Dunes to jump over, the sharpest bends of all, and a red bridge over the bay |
-| The finish | Crowds, a podium, a cup, fireworks and a fanfare |
+| The finish | A funfair by the sea. Crowds, a podium, a cup, fireworks and a fanfare |
+| The night | Hidden, on the left. Winding, up and down. A fog bank, then a thunderstorm: rain, a wet road, lightning and thunder. Do not stop there |
+| Lava | Hidden, on the right. Sharp bends over sharp crests, between volcanoes, in falling ash. Somebody is waiting at the end |
 
 ![Events](docs/events.png)
 
 ### On the way
 
-* **Forks.** The road divides near the end of the first four stages, and each way leads to another place in the tree (`TREE` in `games/racer/make_stages.py`). The names at the top, LEFT and RIGHT, say where. There is a second kind of fork, not used at present,
-  where the road goes straight on and another leaves it to one side: `fork_kinds` in `fork.s`.
+* **Forks.** The road divides near the end of the first four stages, and each way leads to another place in the tree (`TREE` in `games/racer/make_stages.py`). The names at the top, LEFT and RIGHT, say where. There is a second kind,
+  where the road goes straight on and another leaves it to one side: the one before the finish. `fork_kinds` in `fork.s` says which each stage has.
 
   ![Fork](docs/fork.png)
 
 * **Rivals**, from four in the first stage to eight in the last. They take the inside line, lean, slow down for bends, give way to each other and pass a slow player. A touch is a wobble, a hard hit a crash.
+  With 512K of other memory, those near the player are seen from the side they are on.
+* **Signs, houses, cars and animals** beside the road are turned towards it and drawn in perspective, so each stands on one side only. Some of the signs are for things that nobody can buy.
 * **Handling.** Bends push the bike outwards, by their sharpness and the square of the speed, and more so in the wet. The tyre smokes, the grass is slow and bumpy. Every stage has a bend that nobody gets round at full speed.
 * **Crashes** in three degrees, by speed: a knock, a slide, and over the top with the bike tumbling after.
 * **Gateways** across the road, one kind for each place. Only on a fast machine: they are many images at once, and looked jumpy on an A500. The opening is wide enough, but riding into a leg is a crash.
 
   ![Gateways](docs/gateways.png)
 
-* **Bridges** over water, with towers, cables and railings, in the valley, Japan, Norway and London, and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
+* **Bridges** over water, with towers, cables and railings, in Rome, Japan, Norway and London, and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
 
   ![Bridges](docs/bridges.png)
 
 * **Signs** before sharp bends, more of them where the bike has to brake, and a banner at each checkpoint.
 * **The clock.** If it runs out just before the line, the race goes on if the bike still rolls over it.
 * The race is the same every time: everything beside and on the road depends on the distance alone.
-* Sound: engines, tyres, crashes, thunder, the start and a fanfare, on two channels. The other two are for a ProTracker module, which is still empty.
+* Sound: engines, tyres, crashes, thunder, the start and a fanfare, on two channels. The other two play a ProTracker module, `games/racer/assets/music.mod`: bass and drums on one, a piano on the other.
 
 ### Which Amiga
 
@@ -178,7 +185,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `tunnel.s`, `bridge.s`, `works.s`, `over.s` | Tunnels, bridges, roadworks, gateways |
 | `ceremony.s`, `sound.s` | Start, banners, signs and finish; sounds |
 | `make_stages.py` | What each place looks like, the tree they are in, and the packing of it all |
-| `make_scenery.py`, `make_landmarks.py`, `blocks.py` | The pictures beside the road; what gateways and landmarks are built from |
+| `make_scenery.py`, `make_places.py`, `make_landmarks.py`, `blocks.py` | The pictures beside the road; what gateways and landmarks are built from |
 | `make_player.py`, `make_ceremony.py`, `make_sounds.py` | The bikes and riders, the start and finish, the sounds |
 | `make_loading.py` | The picture that is there while the game loads |
 | `test_*`, `play_race.py` | Tests: see BUILDING.md |
