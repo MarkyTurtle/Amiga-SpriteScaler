@@ -4,7 +4,7 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Racer: more options**: sound and music on or off, how quick the mouse is, no lightning flashes, a choice of buttons, and all of them kept on the disk with the high scores
+1. [ ] **Racer: more options**: sound on or off, how quick the mouse is, no lightning flashes, a choice of buttons, and all of them kept on the disk with the high scores
 2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only the racer is late for 600 to 750 updates in a race of 12,500: 94%
    are on time. 85 of them are at the start line. The others: 15 to 25 at each fork (that was 30 to 50), London and the jungle (200 each), the valley and Japan (130 to 190), the city, twilight and the snow (110 to 140), a bridge (50). From one run to the next it varies by 50 or so
 3. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
@@ -13,15 +13,17 @@ Kept up to date as the project goes on.
 
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
       smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
-- [ ] A less cartoonish look with 7 colours: one place first, to compare
+- [x] A less cartoonish look with 7 colours: light and shade, mixed colours and no outlines (`tones.py`)
 
 ## Ideas for the racer, not decided yet
 
 - [x] Rome, Petra and India, in place of the valley, twilight and the volcanoes. Those last two are hidden stages now, behind side roads before the finish, each with an end of its own (`hidden.s`)
 - [x] A bright finish: a funfair by the sea. Fields of corn in autumn
-- [x] Signs, houses, cars, stalls and animals turned to the road, in perspective (`SIDES`), and advertisements for things that nobody can buy
+- [x] Everything beside the road in perspective, and signs, houses, cars, stalls and animals turned to the road (`SIDES`), and advertisements for things that nobody can buy
 - [x] Rivals near the player seen from the side, with 512K of other memory. A plain A500 has no room for them
 - [ ] The same for rivals that lean
+- [ ] Perspective for landmarks and gateways too. They are made of blocks that are used many times, so they are seen straight on. And the same shading for the rivals, the podium and the crowds
+- [x] Music during the race only, and an option without it
 - [ ] Music on a third channel, that gives way to the other sounds
 
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
@@ -29,10 +31,10 @@ Kept up to date as the project goes on.
 - [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
 - [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second in most stages, 38 to 46 in Japan's avenue
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 97K of the disk is free, and they load three to five times sooner
+- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 115K of the disk is free, and they load three to five times sooner
 - [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
 - [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
-- [ ] A sixth row: six more places, about 240K packed as they are now, and 97K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
+- [ ] A sixth row: six more places, about 240K packed as they are now, and 115K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
@@ -89,7 +91,7 @@ Kept up to date as the project goes on.
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
 - [x] A ProTracker module player, on two channels
-- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 3.7K are left on a 512K A500
+- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 3.4K are left on a 512K A500
 - [x] The racer: engines, tyres, crashes, bumps, grass, checkpoints
 - [ ] Music and sounds for the shooter
 - [ ] Different music for each stage or for the title: needs memory

@@ -366,6 +366,7 @@ load_sets:
 	lea	set_places(pc),a1
 	lea	set_area,a2
 .load:
+	sf	masks_begun
 	move.w	d2,d0
 	lsl.w	#4,d0
 	add.w	d0,a1
@@ -457,8 +458,17 @@ load_sets:
 .rest:
 	tst.l	set_left
 	bne	.done
+	tst.b	masks_begun
+	bne	.masks
+	st	masks_begun
 	move.l	loading_to,a0			; all there. The images' addresses are from the start of the set
 	move.l	a0,d1
+	move.w	set_entries(a0),masks_left
+	move.l	set_ladders(a0),d0
+	add.l	d1,d0
+	move.l	d0,masks_at
+	clr.w	mask_lines
+	clr.l	mask_before
 	move.w	set_entries(a0),d0
 	subq.w	#1,d0
 	add.l	set_ladders(a0),a0
@@ -470,6 +480,11 @@ load_sets:
 .no_mask:
 	lea	LADDER_ENTRY(a0),a0
 	dbra	d0,.address
+	bra	.done
+.masks:						; then their masks have to be made
+	bsr	make_masks
+	tst.w	masks_left
+	bne	.done
 	move.l	loading_to,a0
 	move.l	set_over(a0),d0			; the gateway
 	beq	.no_gateway
@@ -494,6 +509,86 @@ load_sets:
 	bra	pattern_again
 .done:
 	rts
+
+; the images come without masks: those are what any of the three planes has, three times over. Some of them each time. Changes d0-d7/a0-a5
+make_masks:
+	move.l	unpack_now,d7
+	lsr.l	#1,d7				; d7 = how many words this time, or a few more
+	move.l	masks_at(pc),a4
+.entry:
+	tst.w	masks_left
+	beq	.all_done
+	tst.l	le_mask(a4)
+	beq	.next				; it has none,
+	move.l	le_image(a4),d0
+	cmp.l	mask_before(pc),d0
+	beq	.next				; or it is the one before it again
+	move.w	le_words(a4),d6			; d6 = its words,
+	move.w	le_height(a4),d5
+	move.w	mask_lines(pc),d0
+	sub.w	d0,d5				; d5 = the lines still to do,
+	move.w	d7,d1
+	ext.l	d1
+	divu	d6,d1
+	addq.w	#1,d1
+	cmp.w	d1,d5
+	ble	.to_the_end
+	move.w	d1,d5				; and those for now
+.to_the_end:
+	mulu	le_rowbytes(a4),d0
+	move.l	le_image(a4),a0
+	add.l	d0,a0
+	move.l	le_mask(a4),a3
+	add.l	d0,a3
+	add.w	d5,mask_lines
+	move.w	d5,d1
+	mulu	d6,d1
+	sub.l	d1,d7
+	move.w	d6,d4
+	add.w	d4,d4				; d4 = bytes for a plane of a line,
+	move.w	d4,d3
+	add.w	d3,d3				; d3 = and for two
+	lea	(a0,d4.w),a1
+	lea	(a1,d4.w),a2
+	lea	(a3,d4.w),a5
+	subq.w	#1,d5
+	subq.w	#1,d6
+.line:
+	move.w	d6,d2
+.word:
+	move.w	(a0)+,d0
+	or.w	(a1)+,d0
+	or.w	(a2)+,d0
+	move.w	d0,(a3)+
+	move.w	d0,(a5)+
+	move.w	d0,-2(a5,d4.w)
+	dbra	d2,.word
+	add.w	d3,a0
+	add.w	d3,a1
+	add.w	d3,a2
+	add.w	d3,a3
+	add.w	d3,a5
+	dbra	d5,.line
+	move.w	mask_lines(pc),d0
+	cmp.w	le_height(a4),d0
+	blt	.enough
+.next:
+	move.l	le_image(a4),mask_before
+	clr.w	mask_lines
+	lea	LADDER_ENTRY(a4),a4
+	subq.w	#1,masks_left
+	tst.l	d7
+	bgt	.entry
+.enough:
+	move.l	a4,masks_at
+.all_done:
+	rts
+masks_at:	dc.l	0				; the LADDER_ENTRY to go on with,
+mask_before:	dc.l	0				; the image of the one before it,
+masks_left:	dc.w	0				; how many are left, with it,
+mask_lines:	dc.w	0				; and how many of its lines are done
+masks_begun:	dc.b	0
+	even
 
 ; where each is on the disk
 	rsreset

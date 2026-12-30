@@ -118,7 +118,7 @@ def skyscraper():
     return f + [Part(box((0, y, 0), (w, 1.6, d), 0.4), 'b0b0d8', tag=c) for y, w, d, c in ((120, 42, 24, 4), (157, 31, 19, 4), (179.5, 20, 14, 7))]
 # --- beach
 def boat():
-    hull = lambda p: np.maximum((np.abs(p[:, 2]) - 11 * np.sqrt(np.clip(1 - (p[:, 0] / 33) ** 2, 0, 1)) * np.clip(p[:, 1] / 13 + 0.35, 0, 1)) * 0.6, np.maximum(p[:, 1] - 15 - 0.004 * p[:, 0] ** 2, -p[:, 1]))
+    hull = lambda p: np.maximum((np.abs(p[:, 2]) - 11 * np.sqrt(np.clip(1 - (p[:, 0] / 33) ** 2, 0, 1)) * np.clip(p[:, 1] / 13 + 0.35, 0, 1)) * 0.6, np.maximum(np.maximum(p[:, 1] - 15 - 0.004 * p[:, 0] ** 2, -p[:, 1]), np.abs(p[:, 0]) - 33))
     sail = lambda x0, x1, low, high: lambda p: np.maximum(np.maximum((p[:, 0] - x0) * np.sign(x1 - x0) * (high - low) / np.hypot(high - low, x1 - x0) + (p[:, 1] - high) * abs(x1 - x0) / np.hypot(high - low, x1 - x0), -(p[:, 0] - x0) * np.sign(x1 - x0)), np.maximum(low - p[:, 1], np.abs(p[:, 2] - 1.5 * np.sin(p[:, 1] * 0.05)) - 0.8))
     lean = turn(z=-7, about=(0, 0, 0)); f = [Part(hull, 'ffffff', turns=(lean,), tag=lambda p: np.where(p[:, 1] > 11 + 0.004 * p[:, 0] ** 2, 4, np.where(p[:, 1] > 8, 7, 5))), Part(rod((-2, 10, 0), (-2, 84, 0), 1.2), '805038', turns=(lean,)), Part(sail(0, 27, 20, 80), 'ffffff', turns=(lean,), tag=lambda p: np.where(np.floor(p[:, 1] / 9) % 2 == 0, 7, 4)), Part(sail(-4, -25, 20, 70), 'ffffff', turns=(lean,), tag=4)]
     return f + [Part(rough(ball((4, -2, -4), (30, 5, 12)), 0.8, 4), 'e8c890')]

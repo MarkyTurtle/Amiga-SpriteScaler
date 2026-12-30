@@ -10,9 +10,11 @@ from multiprocessing import Pool
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../engine/tools'))
 from render import *
+import tones
 
+FIRST = ['000', '112', '444', '887', 'dcb', '153', '4a3', 'd53']         # the meadows'. The pictures that are in memory in every stage are saved with these
 PALETTES = {
-    'meadow':  ['000', '111', '444', '777', 'aaa', '153', '4a3', 'd53'],
+    'meadow':  ['000', '112', '444', '887', 'dcb', '153', '4a3', 'd53'],
     'desert':  ['000', '211', '643', 'a75', 'dcb', '254', '5a5', 'd52'],
     'snow':    ['000', '113', '457', '8ac', 'eff', '143', '375', 'd43'],
     'twilight': ['000', '102', '324', '657', 'cad', '253', 'fc4', 'f72'],
@@ -32,12 +34,15 @@ PALETTES = {
     'petra':   ['000', '200', '733', 'b65', 'fca', '354', 'fd7', 'd42'],
     'india':   ['000', '112', '645', 'a88', 'fee', '275', 'fb3', 'e35'],
 }
-# What is turned to the road, and drawn in perspective: which side of it each is for (make_stages.py keeps them there), by how many degrees, and from how close.
-# Signs the most; buildings and cars so that one sees two of their walls
+# Everything beside the road is drawn in perspective, from as near as the bike comes to it. And what has a front is turned to the road: which side of it each is for (make_stages.py keeps them there), by how
+# many degrees, and from how close. Signs the most; buildings and cars so that one sees two of their walls. What looks much the same from all around, trees and rocks, can be on both sides
+ROUND, RISE = 130, 36
+CUT = {'church', 'arch', 'icecastle', 'manor', 'skyscraper', 'lighthouse', 'gatehouse', 'pagoda', 'viaduct', 'treasury', 'colosseum', 'mausoleum'}        # blocks.py takes these to pieces, by the pixel: so they are seen straight on
 SIGN, HOUSE, CAR = (34, 120), (28, 190), (24, 170)
 SIDES = {**{n: (s, *SIGN) for n, s in (('neon', 1), ('bendsign', -1), ('moosesign', -1), ('araf', -1))},
          **{n: (s, *HOUSE) for n, s in (('cottage', 1), ('cabin', 1), ('casino', 1), ('block', 1), ('slots', -1), ('hut', 1), ('teahouse', 1), ('chalet', -1), ('tent', 1), ('rorbu', 1), ('terrace', -1), ('barn', 1), ('haunted', 1), ('mailbox', -1), ('phonebox', 1), ('icecream', -1), ('ruin', -1), ('windmill', 1), ('sandstone', 1), ('igloo', 1), ('tombs', -1), ('dice', -1), ('castle', 1), ('sphinx', -1), ('obelisk', 1), ('stonehead', -1), ('totem', 1), ('toucan', 1), ('luckycat', -1), ('paperlamps', 1), ('stonelantern', -1), ('obsidian', 1), ('headgear', -1))},
-         **{n: (s, *CAR) for n, s in (('bus', 1), ('cab', 1), ('taxi', 1), ('wagon', 1), ('woodfence', -1), ('wall', -1), ('gate', 1), ('fishrack', 1), ('cow', 1), ('sheep', -1), ('camel', -1), ('dragon', 1), ('jaguar', 1), ('longship', -1), ('ibex', -1), ('alphorn', 1), ('gates', -1), ('pharaoh', 1), ('lookout', -1))}}
+         **{n: (s, *CAR) for n, s in (('bus', 1), ('cab', 1), ('taxi', 1), ('wagon', 1), ('woodfence', -1), ('wall', -1), ('gate', 1), ('fishrack', 1), ('cow', 1), ('sheep', -1), ('camel', -1), ('dragon', 1), ('jaguar', 1), ('longship', -1), ('ibex', -1), ('alphorn', 1), ('gates', -1), ('pharaoh', 1), ('lookout', -1), ('skull', 1), ('ufo', 1), ('dune', -1), ('snowman', -1), ('penguins', 1), ('crystals', 1), ('lift', -1), ('lamp', -1), ('parasol', 1), ('boards', -1), ('boat', 1), ('koi', -1), ('daruma', 1), ('nobori', -1), ('cross', 1),
+                                          ('flagman', -1), ('pyramid', 1), ('troll', -1), ('runestone', 1), ('guard', -1), ('pumpkin', 1), ('haystack', -1), ('scarecrow', 1), ('ghost', -1))}}
 FINE = int(os.environ.get('FINE', 4))
 
 def noise(p, size, seed=0):
@@ -448,7 +453,7 @@ def plant():
     f = []
     for a, h, l in ((-80, 20, 30), (-52, 38, 26), (-24, 52, 18), (4, 58, 10), (28, 50, 20), (56, 36, 27), (82, 18, 30)):
         d = np.sin(np.radians(a)); b = np.array([0, -2, 0.0]); m = np.array([d * l * 0.6, h * 0.8, -4]); e = np.array([d * l * 1.25, h * 0.86, -8])
-        f.append(Part(blend(3, rod(b, m, 1.6, 4.6), rod(m, e, 4.6, 0.8)), '58b040', 0.1, tag=lambda p, d=d: np.where(np.sin(p[:, 0] * 0.8 + p[:, 1] * 0.9 + d) > 0.35, 6, 5)))
+        f.append(Part(blend(3, rod(b, m, 1.6, 4.6), rod(m, e, 4.6, 0.8)), '58b040', 0.1, tag=lambda p, d=d: np.where(np.sin(p[:, 0] * 1.1 - p[:, 1] * 0.7 + d * 3) + noise(p, 6, 2) > 0.2, 6, 5)))
     return f + [Part(ball((0, 30, -6), (4, 7, 4)), 'f06030', tag=7), Part(ball((9, 22, -9), (3, 5, 3)), 'f06030', tag=7)]
 def kapok():
     """A tall tree with buttresses, hung with creepers."""
@@ -568,22 +573,28 @@ def words(text, w=128):
         for dx in (-1, 0, 1, 2): around |= np.roll(np.roll(img > 0, dy, 0), dx, 1)
     img[around & (img == 0)] = 1; return img
 
+def shaded(rgb, solid, tag, light, pal):
+    """What is painted in one of the colours gets its light and shade like the rest. A wall in the sun has just that colour; without that, words on a sign would be in two shades."""
+    k = np.clip(light / SUN, 0.34, 1.35); k = np.where(k > 1, np.maximum(1, k - 0.15), np.minimum(1, k + 0.14)); painted = pal[tag] * np.minimum(k, 1)[..., None]; painted += (1 - painted) * np.clip(k - 1, 0, 1)[..., None]
+    cool = np.clip(1 - light, 0, 1)[..., None] * np.array([-0.02, -0.005, 0.03]); return np.where((tag > 0)[..., None], painted, np.clip(rgb + cool * (rgb.max(-1) > 0.12)[..., None], 0, 1)), np.where(solid, np.where(tag > 0, tones.PAINT + tag, tones.FREE), 0)
+SUN = 0.80
+
 def draw(name):
     stage, make, w, h, scale = SCENERY[name]
-    figure = make(); side, by, close = SIDES.get(name) or SIDES.get(name[:-1]) or (0, 0, None)
-    if side: figure = [p.turned(turn(y=side * by)) for p in figure]; w += 24; h += 14
-    rgb, solid, tag = render(figure, w, h, w // 2, h - 3, scale=scale, pitch=6, fine=FINE, close=close)
-    pal = np.array([colour(c) for c in PALETTES[stage]]); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1); d[..., 0] = 9
-    if stage in ('city', 'volcano', 'twilight'): d[..., 5:] += 0.5                       # bright: only for what is tagged
-    r, g, b = np.moveaxis(rgb, -1, 0); d[..., 5:7] += np.where((g > r * 1.12) & (g > b * 1.12), 0, 0.5)[..., None]; d[..., 7] += np.where(r > g * 1.6, 0, 0.5)
-    img = np.where(solid, np.where(tag > 0, tag, d.argmin(-1)), 0)
-    s = np.pad(img > 0, 1); inside = s[2:, 1:-1] & s[:-2, 1:-1] & s[1:-1, 2:] & s[1:-1, :-2]        # an outline
-    img[(img > 0) & ~inside & ~((tag == 6) | (tag == 7))] = 1
-    used = np.flatnonzero(img.any(0)), np.flatnonzero(img.any(1))
-    if used[0][0] == 0 or used[0][-1] == w - 1 or used[1][0] == 0: print(name, 'touches the edge', used[0][[0, -1]], used[1][0])
-    img = img[:used[1][-1] + 1]
+    figure = make(); side, by, close = SIDES.get(name) or SIDES.get(name[:-1]) or (0, 0, ROUND); whole = name not in CUT
+    if not whole: side, close = 0, None
+    if side: figure = [p.turned(turn(y=side * by)) for p in figure]
+    if whole: w += 24; h += 26
+    while True:                                 # a larger canvas, until it is all there
+        rgb, solid, tag, light = render(figure, w, h, w // 2, h - (3 + 12 * whole), scale=scale, pitch=6, fine=FINE, close=close, lights=True, rise=RISE * whole)
+        if not whole or not (solid[0].any() or solid[:, [0, -1]].any()): break          # (what is in front may be cut off at the bottom: it is in the ground)
+        w += 24; h += 14
+        if w > 330: raise ValueError(name + ' has no end: %s' % [solid[0].any(), solid[:, 0].any(), solid[:, -1].any()])
+    pal = np.array([colour(c) for c in PALETTES[stage]]); rgb, kind = shaded(rgb, solid, tag, light, pal); img = tones.indexed(rgb, kind, pal, mixed=False)
+    used = np.flatnonzero(img.any(0)), np.flatnonzero(img.any(1)); top = used[1][0] * whole; img, rgb, kind = img[top:], rgb[top:], kind[top:]; used[1][:] -= top
+    img = img[:used[1][-1] + 1]; tones.save(os.path.join(HERE, 'assets/stages/tones/%s.png' % name), rgb[:len(img)], kind[:len(img)])
     sheet(os.path.join(HERE, 'assets/stages/%s.png' % name), [img], PALETTES[stage] + ['000'] * 8); return name, img.shape
 
 if __name__ == '__main__':
-    sheet(os.path.join(HERE, 'assets/words.png'), [words(t) for t in ('CHECKPOINT', 'TIME OVER', 'FINISH!')], PALETTES['meadow'] + ['000'] * 8)
+    sheet(os.path.join(HERE, 'assets/words.png'), [words(t) for t in ('CHECKPOINT', 'TIME OVER', 'FINISH!')], FIRST + ['000'] * 8)
     with Pool() as pool: print(pool.map(draw, sys.argv[1:] or list(SCENERY), 1))

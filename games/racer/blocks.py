@@ -141,7 +141,7 @@ def india():
     for i in range(8): lintel[7 - i, np.abs(X % 16 - 7.5) < (5.5, 6, 6, 5.5, 4, 2.5, 1, 0.6)[i]] = 4
     lintel[14:21, X % 16 < 2] = 6; lintel[16:19, np.abs(X % 16 - 9) < 3] = 4; hang = (6 * np.abs(np.sin(X * np.pi / 16))).astype(int)
     for u in range(64): lintel[27:36 - hang[u], u] = 4; lintel[35 - hang[u], u] = 1
-    top = cut('chhatri', 36 - 21, 6, 36 + 21, 62); top[:, 0] = 0; m = 92; g = 143
+    top = cut('pavilion', 36 - 21, 6, 36 + 21, 62); top[:, 0] = 0; m = 92; g = 143
     dome = cut('mausoleum', m - 24, g - 131, m + 24, g - 60); tower = cut('mausoleum', m + 72 - 6, g - 108, m + 72 + 5, g - 3); wall = filled(cut('mausoleum', m - 40, g - 59, m + 40, g - 7), 4)
     kit = dict(leg=leg, dome=dome[7:-6], tower=tower[:98], mid=wall[:, 22:58], bay=wall[:, 58:])
     return kit, gateway(kit, lintel, top), [('tower', -72, 0), ('tower', 61, 0), ('dome', -24, 51), ('bay', -40, 0), ('bay', 18, 0), ('mid', -18, 0)]

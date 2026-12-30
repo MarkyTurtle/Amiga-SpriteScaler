@@ -291,6 +291,16 @@ The colours and the horizon come first. The changeover is in four steps that wer
 to those of the sky behind it, the picture is changed while it cannot be seen, and the new one appears. All images use seven colours
 in the same roles (`make_scenery.py`), so the rivals and the wreck suit every stage's palette.
 
+### Masks
+
+The sets have the images' masks only as empty room, as a mask is nothing but what any of the three planes has. `make_masks` in `stages.s` fills them in after unpacking, some each time, in about ten updates for a set on an A500. That takes a sixth
+off what is on the disk, 115K, and each set is loaded that much sooner.
+
+### More shades than colours
+
+Seven colours are few, and flat areas with a black line around them look like a cartoon. So the pictures are rendered with light, shade and the shadow of things on themselves, kept that way, and only given the seven colours when each size is made
+(`engine/tools/tones.py`). Between two colours that are not far apart there is a third, a checkerboard of both. There are no outlines, only edges that are darker away from the sun. Small sizes have no checkerboards: far away they would flicker.
+
 ### The route map
 
 The places are a tree (`TREE` in `make_stages.py`), and `make_map.py` makes a picture of it from the horizon, colours and scenery of each: 320 x 256 in 5 planes, with 22 colours of its own for each row of the tree. After a

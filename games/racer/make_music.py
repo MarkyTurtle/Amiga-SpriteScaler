@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""make_music.py [out.wav]: the racer's tune, as a ProTracker module: assets/music.mod. Original, notes and sounds. Run by hand when it changes; out.wav is for listening.
+"""make_music.py out.mod [out.wav]: the first version of the racer's tune, as a ProTracker module. Original, notes and sounds. out.wav is for listening.
+
+The game plays assets/music.mod, which is Mark's arrangement of it, made in a tracker with these sounds. This does not touch that.
 
 Bass and drums share the first channel, a piano has the second: chords in short stabs, and the melody between them. The other two channels are empty, as they are the game's.
 Any tracker can open the module, and any module can take its place: see BUILDING.md. This one is made to be small: 9K of samples."""
@@ -96,5 +98,5 @@ def listen(patterns, path, rate=44100):
     with wave.open(path, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate); w.writeframes((np.clip(out, -1, 1) * 32000).astype('<i2').tobytes())
 
 if __name__ == '__main__':
-    patterns = cells(); data = module(patterns); open(os.path.join(HERE, 'assets/music.mod'), 'wb').write(data); print('music.mod: %d bytes, %d of them samples: %s. %d seconds' % (len(data), sum(len(s[1]) for s in SAMPLES), ', '.join('%s %d' % (s[0], len(s[1])) for s in SAMPLES), len(ORDER) * 64 * SPEED / 50))
-    if sys.argv[1:]: listen(patterns, sys.argv[1])
+    patterns = cells(); data = module(patterns); open(sys.argv[1], 'wb').write(data); print('module: %d bytes, %d of them samples: %s. %d seconds' % (len(data), sum(len(s[1]) for s in SAMPLES), ', '.join('%s %d' % (s[0], len(s[1])) for s in SAMPLES), len(ORDER) * 64 * SPEED / 50))
+    if sys.argv[2:]: listen(patterns, sys.argv[2])

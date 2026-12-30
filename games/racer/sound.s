@@ -88,9 +88,12 @@ waves:
 
 ; music from the beginning. d0.w = its volume. Changes d0/a0
 play_music:
+	tst.b	no_music			; one of the options
+	bne.s	.none
 	move.w	d0,-(sp)
 	bsr	music_start
 	move.w	(sp)+,music_volume
+.none:
 	rts
 
 ; no music, so that channels 0 and 1 can have other sounds. Changes d0/a0-a1
@@ -135,17 +138,13 @@ fx_play:
 sound_update:
 	tst.b	sound_on
 	bne.s	.on
-	bsr	sound_reset			; the title, for the first time
-	moveq	#MUSIC_FULL,d0
-	bsr	play_music
-	rts
+	bra	sound_reset			; the title, for the first time
 .on:
 	tst.w	phase
 	bne.s	.no_title
-	tst.b	music_on			; back at the title
-	bne.s	.no_title
-	moveq	#MUSIC_FULL,d0
-	bsr	play_music
+	tst.b	music_on			; back at the title: the music is for the race
+	beq.s	.no_title
+	bsr	end_music
 .no_title:
 	cmp.w	#PHASE_FINISHED,phase		; after the finish it fades, and makes room for the fanfare
 	blt.s	.music_done

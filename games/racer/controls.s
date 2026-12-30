@@ -9,11 +9,12 @@
 
 MOUSE_SHIFT	equ	4				; what the mouse does for the lean: 64 of its steps are all of it
 MOUSE_PUSH	equ	40				; steps that are one push of the joystick, on the title
-MENU_ROWS	equ	3
+MENU_ROWS	equ	4
 MENU_TIME	equ	20*50				; how long the options stay if nothing happens
 ROW_CONTROL	equ	0
 ROW_TIME	equ	1
-ROW_BACK	equ	2
+ROW_MUSIC	equ	2
+ROW_BACK	equ	3
 
 ; in: a6 = CUSTOM. out: as read_joystick: d0.w = -1 left, 1 right; d1.w = -1 up or throttle, 1 down or brake; d2.b = not 0 if fire is pressed. Changes d3
 read_controls:
@@ -139,12 +140,17 @@ menu_update:
 .change:
 	move.b	d3,menu_ready
 	cmp.w	#ROW_TIME,menu_row
-	bgt.s	.done
 	beq.s	.time
+	cmp.w	#ROW_MUSIC,menu_row
+	bgt.s	.done
+	beq.s	.music
 	not.b	use_mouse
 	rts
 .time:
 	not.b	cheat
+	rts
+.music:
+	not.b	no_music
 .done:
 	rts
 .main:
@@ -193,11 +199,16 @@ show_menu:
 	bra.s	.which
 .not_control:
 	cmp.w	#1+ROW_TIME,d0
-	bne.s	.only_one
+	bne.s	.not_time
 	tst.b	cheat
+	bra.s	.which
+.not_time:
+	cmp.w	#1+ROW_MUSIC,d0
+	bne.s	.only_one
+	tst.b	no_music
 .which:
 	beq.s	.only_one
-	addq.w	#3,d1				; the other thing it can say
+	addq.w	#MENU_ROWS,d1				; the other thing it can say
 .only_one:
 	mulu	#12,d1
 	lea	menu_text(pc),a0
@@ -217,9 +228,11 @@ menu_text:
 	dc.b	'  OPTIONS   '			; (the first and last are spaces: see above)
 	dc.b	'  JOYSTICK  '
 	dc.b	' TIME LIMIT '
+	dc.b	'  MUSIC ON  '
 	dc.b	'    BACK    '
 	dc.b	'   MOUSE    '
 	dc.b	'  NO LIMIT  '
+	dc.b	' MUSIC OFF  '
 
 steer_to:	dc.w	0				; the lean that the mouse asks for
 push_x:		dc.w	0				; how far the mouse has gone since the last push
@@ -232,4 +245,5 @@ menu_ready:	dc.b	0				; has the joystick been let go?
 mouse_fire:	dc.b	0
 mouse_brake:	dc.b	0
 use_mouse:	dc.b	0
+no_music:	dc.b	0
 	even

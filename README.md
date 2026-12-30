@@ -30,6 +30,7 @@ The title has START GAME and OPTIONS: up and down choose, fire takes it. While t
 |---|---|
 | JOYSTICK or MOUSE | What the bike is ridden with. At first the joystick |
 | TIME LIMIT or NO LIMIT | Without a limit the panel says FREE in place of SCORE, there are two dashes for the time, and the score does not count |
+| MUSIC ON or MUSIC OFF | During the race. There is none on the title |
 | BACK | To the title |
 
 Up and down choose, and fire, left or right change. The mouse does the same, with its left button. They last until the machine is turned off.
@@ -96,7 +97,7 @@ question marks on the route map.
 
 * **Rivals**, from four in the first stage to eight in the last. They take the inside line, lean, slow down for bends, give way to each other and pass a slow player. A touch is a wobble, a hard hit a crash.
   With 512K of other memory, those near the player are seen from the side they are on.
-* **Signs, houses, cars and animals** beside the road are turned towards it and drawn in perspective, so each stands on one side only. Some of the signs are for things that nobody can buy.
+* **Everything beside the road** is drawn in perspective, from the rider's height. Signs, houses, cars and animals are turned towards the road, so each stands on one side only; trees and rocks can be on both. Some of the signs are for things that nobody can buy.
 * **Handling.** Bends push the bike outwards, by their sharpness and the square of the speed, and more so in the wet. The tyre smokes, the grass is slow and bumpy. Every stage has a bend that nobody gets round at full speed.
 * **Crashes** in three degrees, by speed: a knock, a slide, and over the top with the bike tumbling after.
 * **Gateways** across the road, one kind for each place. Only on a fast machine: they are many images at once, and looked jumpy on an A500. The opening is wide enough, but riding into a leg is a crash.
@@ -110,7 +111,7 @@ question marks on the route map.
 * **Signs** before sharp bends, more of them where the bike has to brake, and a banner at each checkpoint.
 * **The clock.** If it runs out just before the line, the race goes on if the bike still rolls over it.
 * The race is the same every time: everything beside and on the road depends on the distance alone.
-* Sound: engines, tyres, crashes, thunder, the start and a fanfare, on two channels. The other two play a ProTracker module, `games/racer/assets/music.mod`: bass and drums on one, a piano on the other.
+* Sound: engines, tyres, crashes, thunder, the start and a fanfare, on two channels. The other two play a ProTracker module during the race, `games/racer/assets/music.mod`: bass and drums on one, a piano on the other.
 
 ### Which Amiga
 

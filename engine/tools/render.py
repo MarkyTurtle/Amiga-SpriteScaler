@@ -82,13 +82,14 @@ class Part:
     def turned(self, *turns): return Part(self.shape, self.paint, self.shine, self.tight, self.glow, tuple(turns) + self.turns, self.tag)
 
 # --- the picture
-def render(figure, w, h, centre, ground, scale=1.0, pitch=10, light=(-0.50, 0.78, -0.62), fill=(0.7, 0.25, -0.5), fine=4, close=None):
-    """RGB (h, w, 3), which pixels are solid, and their tags. (centre, ground): the pixel where the point 0,0,0 goes. close: in perspective, from so far away; the less, the wider the angle."""
+def render(figure, w, h, centre, ground, scale=1.0, pitch=10, light=(-0.50, 0.78, -0.62), fill=(0.7, 0.25, -0.5), fine=4, close=None, lights=False, rise=0):
+    """RGB (h, w, 3), which pixels are solid, and their tags. (centre, ground): the pixel where the point 0,0,0 goes. close: in perspective, from so far away; the less, the wider the angle; rise: and from so much higher, without looking down.
+    lights: also how much light there is on each pixel, whatever is painted there; about 1 for a wall in the sun."""
     W, H = w * fine, h * fine
     px, py = np.meshgrid((np.arange(W) + 0.5) / fine - centre, ground - (np.arange(H) + 0.5) / fine)
     a = np.radians(pitch); ahead = np.array([0, -np.sin(a), np.cos(a)]); up = np.array([0, np.cos(a), np.sin(a)])
     start = (px[..., None] * np.array([1.0, 0, 0]) + py[..., None] * up).reshape(-1, 3) / scale - 90 * ahead
-    if close: eye_at = -close * ahead; way = start + 90 * ahead - eye_at; way /= length(way)[:, None]; start = eye_at + way * max(0, close - 110)
+    if close: eye_at = -close * ahead + np.array([0, rise, 0]); way = start + 90 * ahead - eye_at; way /= length(way)[:, None]; start = eye_at + way * max(0, close - 110)
     else: way = np.tile(ahead, (len(start), 1))
     near = lambda p: np.min([f.distance(p) for f in figure], 0)
     t = np.zeros(len(start)); live = np.arange(len(start))
@@ -107,13 +108,13 @@ def render(figure, w, h, centre, ground, scale=1.0, pitch=10, light=(-0.50, 0.78
     lit = np.clip(n @ l, 0, 1) * (0.25 + 0.75 * shade); sky = 0.5 + 0.5 * n[:, 1]
     amount = (0.15 + 0.20 * sky) * (0.35 + 0.65 * corner) + 0.88 * lit + 0.13 * np.clip(n @ l2, 0, 1) * corner
     amount *= 0.62 + 0.38 * np.clip(n @ eye, 0, 1) ** 0.6                    # edges turn dark, in place of an outline
-    half, half2 = unit(l + eye), unit(l2 + eye); rgb = np.zeros((len(p), 3)); tags = np.zeros(len(p), int)
+    half, half2 = unit(l + eye), unit(l2 + eye); bright = amount.copy(); rgb = np.zeros((len(p), 3)); tags = np.zeros(len(p), int)
     for k, part in enumerate(figure):
         m = which == k
         if not m.any(): continue
         base = part.paint(part.local(p[m])); tags[m] = part.tag(part.local(p[m])) if callable(part.tag) else part.tag
         gleam = part.shine * (np.clip(n[m] @ half, 0, 1) ** part.tight * (0.2 + 0.8 * shade[m]) + 0.35 * np.clip(n[m] @ half2, 0, 1) ** part.tight)
-        rgb[m] = base * (amount[m, None] * (1 - part.glow) + part.glow) + gleam[:, None]
+        bright[m] = bright[m] * (1 - part.glow) + part.glow + gleam * 0.6; rgb[m] = base * (amount[m, None] * (1 - part.glow) + part.glow) + gleam[:, None]
     full = np.zeros((W * H, 3)); full[hit] = np.clip(rgb, 0, 1) ; mask = np.zeros(W * H); mask[hit] = 1
     cells = lambda v: v.reshape(h, fine, w, fine, -1).sum((1, 3))
     cover = cells(mask)[..., 0]; picture = cells(full) / np.maximum(cover, 1)[..., None]
@@ -121,7 +122,8 @@ def render(figure, w, h, centre, ground, scale=1.0, pitch=10, light=(-0.50, 0.78
     s = np.pad(solid, 1); below = ~(s[2:, 1:-1] & s[1:-1, 2:]); picture[solid & below] *= 0.62      # and darker still away from the light
     big = np.zeros(W * H, int); big[hit] = tags; big = big.reshape(h, fine, w, fine).transpose(0, 2, 1, 3).reshape(h, w, -1)
     count = np.stack([(big == c).sum(-1) for c in range(16)], -1); tag = np.where(solid, count.argmax(-1), 0)
-    return picture, solid, tag
+    if not lights: return picture, solid, tag
+    lit_ = np.zeros(W * H); lit_[hit] = bright; light = cells(lit_)[..., 0] / np.maximum(cover, 1); light[solid & below] *= 0.62; return picture, solid, tag, light
 
 def quantise(frames, colours=15, fixed=()):
     """[(rgb, solid, tag)] to [palette numbers], and the palette. fixed: colours at the end of the palette, only for tagged pixels.

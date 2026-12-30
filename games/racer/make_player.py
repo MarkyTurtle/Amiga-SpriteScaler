@@ -128,6 +128,7 @@ CRASH = {
 MACHINE = (0, 26, 20)
 WRECK = [lambda k=k: [q.turned(turn(y=45 * k + 20, about=MACHINE), turn(z=82, about=MACHINE)) for q in bike(0, rider=False)] for k in range(8)] + \
         [lambda k=k: [q.turned(turn(y=38, z=18, about=MACHINE), turn(x=45 * k, about=MACHINE)) for q in bike(0, rider=False)] for k in range(8)]
+FIRST = ['000', '112', '444', '887', 'dcb', '153', '4a3', 'd53']         # as in make_scenery.py: what they are saved with
 SCENERY = ['000', '111', '444', '777', 'aaa', '153', '4a3', 'd53']       # the palette of assets/tree.png and the others
 
 FINE = int(os.environ.get('FINE', 4))
@@ -161,7 +162,7 @@ def in_scenery(rivals):
 RIVAL_TURNS = (24, -24)                         # seen from its right, when it is to the left of the player, and from its left
 def turned():
     """A rival beside the player, from a little to one side: for machines with more memory."""
-    cells = in_scenery([draw(('turned', k))[:2] for k in RIVAL_TURNS]); assert not any(c[0].any() or c[:, [0, -1]].any() for c in cells); sheet(os.path.join(HERE, 'assets/rival_turned.png'), cells, SCENERY + ['000'] * 8)
+    cells = in_scenery([draw(('turned', k))[:2] for k in RIVAL_TURNS]); assert not any(c[0].any() or c[:, [0, -1]].any() for c in cells); sheet(os.path.join(HERE, 'assets/rival_turned.png'), cells, FIRST + ['000'] * 8)
 
 def puffs():
     """A cloud, thinning out as it grows, for tyre smoke and dust; and a shadow, all in 32 x 24."""
@@ -206,5 +207,5 @@ if __name__ == '__main__':
         red = rgb.max(-1) - rgb.min(-1) > 0.22; d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1); d[..., 4] += np.where(red, -0.12, 0.3)
         img = np.zeros((64, 64), int); picture = np.where(solid, np.array(use)[d.argmin(-1)], 0); x = np.flatnonzero(solid.any(0)); left = min(max(0, (x[0] + x[-1] + 1) // 2 - 32), 64)
         img[64 - len(picture):] = picture[:, left:left + 64]; cells.append(img)
-    sheet(os.path.join(HERE, 'assets/rival.png'), in_scenery(rivals), SCENERY + ['000'] * 8)
-    sheet(os.path.join(HERE, 'assets/wreck.png'), cells, SCENERY + ['000'] * 8); sheet(os.path.join(HERE, 'assets/puff.png'), puffs(), SCENERY + ['000'] * 8)
+    sheet(os.path.join(HERE, 'assets/rival.png'), in_scenery(rivals), FIRST + ['000'] * 8)
+    sheet(os.path.join(HERE, 'assets/wreck.png'), cells, FIRST + ['000'] * 8); sheet(os.path.join(HERE, 'assets/puff.png'), puffs(), FIRST + ['000'] * 8)

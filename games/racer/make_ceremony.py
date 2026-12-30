@@ -13,12 +13,12 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../engine/tools')); sys.path.insert(0, HERE)
 from render import *
 import make_player as mp
-from make_scenery import PALETTES, FONT
+from make_scenery import FIRST, PALETTES, FONT
 OUT = os.path.join(HERE, 'assets/stages/%s.png')
 W, H, SMALL = 48, mp.H, 0.62                    # the winner stands further away than the bike
 
 def save(name, cells, stage='finale'): sheet(OUT % name, cells, PALETTES[stage] + ['000'] * 8)
-def save_shared(name, cell): sheet(os.path.join(HERE, 'assets/%s.png' % name), [cell], PALETTES['meadow'] + ['000'] * 8)          # in memory all the time, for every stage's colours
+def save_shared(name, cell): sheet(os.path.join(HERE, 'assets/%s.png' % name), [cell], FIRST + ['000'] * 8)          # in memory all the time, for every stage's colours
 def letters(img, text, size, x, y, c):
     for ch in text:
         bits = np.array(list(FONT[ch]), int).reshape(7, 5).repeat(size, 0).repeat(size, 1); part = img[y:y + 7 * size, x:x + 5 * size]; part[bits > 0] = c; x += 6 * size
@@ -125,7 +125,7 @@ def draw(job):
 
 if __name__ == '__main__':
     save('gantry_start', [board('START', 7, 4)], 'meadow'); save_shared('gantry_check', board('CHECKPOINT', 7, 4, 128)); save_shared('gantry_tile', tile()); save_shared('gantry_post', post()); save_shared('chevron_right', chevron()); save_shared('chevron_left', chevron()[:, ::-1]); save('lights', [lights(k) for k in range(5)], 'meadow')
-    save('gantry_finish', [board('FINISH', 7, 6)]); save('crowd', [crowd(False)]); save('crowd2', [crowd(True)]); save('podium', [podium()])
+    save('gantry_finish', [board('FINISH', 7, 6)]); save('crowd', [leaning(crowd(False), 0.76, 0.92)]); save('crowd2', [leaning(crowd(True), 0.76, 0.92)]); save('crowdr', [leaning(crowd(False), 0.76, 0.92)[:, ::-1]]); save('crowdr2', [leaning(crowd(True), 0.76, 0.92)[:, ::-1]]); save('podium', [podium()])
     # (tags 13 to 15 are the parts of the bike that change colour)
     save('burst', [burst(k, (6, 7)) for k in range(5)])
     jobs = [('winner', k) for k in range(4)] + [('parked', 0)]

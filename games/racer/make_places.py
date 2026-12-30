@@ -6,7 +6,7 @@ from multiprocessing import Pool
 import numpy as np
 import make_scenery as sc
 from make_scenery import *
-from make_landmarks import courses, drum, gable, least, most, slits
+from make_landmarks import courses, drum, gable, least, most, slits, teeth
 from make_panel import LETTERS
 
 def arched(p, x, half, spring, z=0): d = np.abs(p[:, 0] - x); return (d < half) & (p[:, 1] < spring + np.sqrt(np.maximum(0, half * half - d * d)))
@@ -16,6 +16,17 @@ def text(string, size, x0, y0, wide=1.0):
     def f(p): i, j = np.floor((p[:, 0] - x0) / size / wide).astype(int), n - 1 - np.floor((p[:, 1] - y0) / size).astype(int); ok = (i >= 0) & (i < bits.shape[1]) & (j >= 0) & (j < n); return ok & bits[np.clip(j, 0, n - 1), np.clip(i, 0, bits.shape[1] - 1)]
     return f, (bits.shape[1] - 1) * size * wide
 def middle(string, size, y0, wide=1.0): return text(string, size, -(len(string) * 5 - 1) * size * wide / 2, y0, wide)[0]
+
+# --- the meadows
+def rock(): return [Part(rough(blend(5, ball((-13, 8, 0), (22, 20, 16)), ball((12, 5, -4), (20, 16, 14)), box((3, 16, 3), (13, 15, 11), 5)), 2.4, 6.5, 6), lambda p: np.where((noise(p, 8, 3) + p[:, 1] * 0.03 > 0.95)[:, None], colour('6a9048'), np.where((noise(p, 5, 1) > 0.35)[:, None], colour('b4aa98'), colour('8c867c'))), 0.04)]
+def oak():
+    f = [Part(blend(4, rod((0, -5, 0), (0, 34, 0), 6, 4), rod((0, -5, 0), (8, -4, -4), 4, 2), rod((0, 28, 0), (-14, 50, 0), 3.4, 2), rod((0, 28, 0), (15, 52, 0), 3.4, 2)), '80705c', 0.04, tag=lambda p: np.where(noise(p * [1, 0.3, 1], 2.2) > 0.55, 2, 0))]
+    return f + [Part(rough(blend(4, *[ball((x, y, z), (r, r * 0.86, r)) for x, y, z, r in ((-20, 52, 0, 15), (19, 54, 1, 15), (0, 70, 2, 18), (-9, 62, -8, 13), (12, 64, -9, 12), (0, 48, -8, 13))]), 2.6, 4.2, 9), '4a9a3c', 0.04, tag=lambda p: np.where(noise(p, 3.4, 4) + 0.02 * (p[:, 1] - 56) > 0.0, 6, 5))]
+def keep():
+    """What is left of a castle: a round tower."""
+    wall = drum(0, 0, -4, 74, 17, 15.5); top = teeth(drum(0, 0, 72, 90, 18.5), 84, 9, 0, 0, 0)
+    def stones(p): x = np.arctan2(p[:, 0], -p[:, 2]) * 17; q = np.stack([x, p[:, 1], p[:, 2]], -1); return np.where(slits(np.stack([x, p[:, 1]], -1), ((-3, 50), (12, 32))) > 0, 1, np.where((np.abs(x + 3) < 5.4) & (p[:, 1] < 15 - (x + 3) ** 2 * 0.12), 1, courses(q, 7.0, 12.0)))
+    return [Part(wall, lambda p: np.where((noise(p, 7, 2) > 0.35)[:, None], colour('9a9484'), colour('b8b0a0')), 0.03, tag=stones), Part(top, 'c0b8a8', 0.03, tag=lambda p: np.where(np.abs(p[:, 1] - 73.4) < 1.2, 2, 0)), Part(rough(ball((-14, 4, -10), (8, 12, 6)), 1.4, 3), '4a9040', tag=lambda p: np.where(noise(p, 3) > 0.1, 6, 5))]
 
 # --- Rome
 def stonepine():
@@ -218,13 +229,14 @@ def ad_denise():
         c[y < -7.6] = 1; c[middle('DENISE', 1.9, -17.4, 0.98)(p)] = 4; return c
     return hoarding(a)
 sc.SIDES.update({**{n: (s, *sc.SIGN) for n, s in (('pizzeria', 1), ('ad_agnus', 1), ('ad_blitto', -1), ('ad_paula', -1), ('ad_denise', 1))},
-                 **{n: (s, *sc.HOUSE) for n, s in (('casa', 1), ('tomb', 1), ('spices', -1), ('chhatri', 1), ('candyfloss', 1), ('forum', -1))}, **{n: (s, *sc.CAR) for n, s in (('tuktuk', -1), ('scooter', -1), ('elephant', 1), ('peacock', -1), ('legion', 1), ('statue', -1))}})
+                 **{n: (s, *sc.HOUSE) for n, s in (('casa', 1), ('tomb', 1), ('spices', -1), ('chhatri', 1), ('candyfloss', 1), ('forum', -1), ('cliff', -1), ('cliffr', 1), ('corn', -1), ('cornr', 1), ('bigwheel', 1), ('cobra', -1), ('jars', 1))}, 'crowd': (-1, 0, None), 'crowdr': (1, 0, None), **{n: (s, *sc.CAR) for n, s in (('tuktuk', -1), ('scooter', -1), ('elephant', 1), ('peacock', -1), ('legion', 1), ('statue', -1))}})
 sc.SCENERY.update({
+    'rock': ('meadow', rock, 84, 48, 0.98), 'tree': ('meadow', oak, 80, 92, 0.98), 'tower': ('meadow', keep, 48, 100, 0.98),
     'stonepine': ('rome', stonepine, 84, 92, 0.98), 'cypress': ('rome', cypress, 36, 100, 0.98), 'forum': ('rome', forum, 96, 92, 0.98), 'statue': ('rome', statue, 64, 96, 0.98), 'fountain': ('rome', fountain, 72, 70, 0.98), 'casa': ('rome', casa, 80, 88, 0.98), 'scooter': ('rome', scooter, 60, 42, 0.98), 'pizzeria': ('rome', pizzeria, 72, 92, 0.98), 'legion': ('rome', legion, 48, 92, 0.98), 'colosseum': ('rome', colosseum, 180, 138, 0.98),
-    'cliff': ('petra', cliff, 120, 122, 0.98), 'tomb': ('petra', tomb, 112, 118, 0.98), 'oleander': ('petra', oleander, 72, 44, 0.98), 'jars': ('petra', jars, 64, 46, 0.98), 'cobra': ('petra', lizard, 44, 76, 0.98), 'treasury': ('petra', treasury, 190, 184, 0.98),
+    'cliff': ('petra', cliff, 120, 122, 0.98), 'cliffr': ('petra', cliff, 120, 122, 0.98), 'tomb': ('petra', tomb, 112, 118, 0.98), 'oleander': ('petra', oleander, 72, 44, 0.98), 'jars': ('petra', jars, 64, 46, 0.98), 'cobra': ('petra', lizard, 44, 76, 0.98), 'treasury': ('petra', treasury, 190, 184, 0.98),
     'elephant': ('india', elephant, 72, 98, 0.98), 'tuktuk': ('india', tuktuk, 52, 58, 0.98), 'banyan': ('india', banyan, 96, 90, 0.98), 'chhatri': ('india', chhatri, 72, 96, 0.98), 'spices': ('india', spices, 80, 66, 0.98), 'peacock': ('india', peacock, 88, 64, 0.98), 'mausoleum': ('india', mausoleum, 184, 146, 0.98),
-    'corn': ('autumn', corn, 112, 62, 0.98),
-    'helter': ('finale', helter, 56, 120, 0.98), 'carousel': ('finale', lambda: carousel(0), 88, 96, 0.98), 'carousel2': ('finale', lambda: carousel(1), 88, 96, 0.98), 'bigwheel': ('finale', bigwheel, 104, 114, 0.98), 'candyfloss': ('finale', candyfloss, 72, 92, 0.98), 'balloons': ('finale', balloons, 64, 92, 0.98),
+    'corn': ('autumn', corn, 112, 62, 0.98), 'cornr': ('autumn', corn, 112, 62, 0.98),
+    'helter': ('finale', helter, 56, 120, 0.98), 'carousel': ('finale', lambda: carousel(0), 88, 96, 0.98), 'bigwheel': ('finale', bigwheel, 104, 114, 0.98), 'candyfloss': ('finale', candyfloss, 72, 92, 0.98), 'balloons': ('finale', balloons, 64, 92, 0.98),
     'ad_agnus': ('meadow', ad_agnus, 72, 82, 0.98), 'ad_blitto': ('meadow', ad_blitto, 72, 82, 0.98), 'ad_paula': ('meadow', ad_paula, 72, 82, 0.98), 'ad_denise': ('meadow', ad_denise, 72, 82, 0.98)})
 PLACES = [n for n in sc.SCENERY if sc.SCENERY[n][1].__module__ == __name__]
 if __name__ == '__main__':
