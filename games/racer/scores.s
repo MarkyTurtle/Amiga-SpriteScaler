@@ -1,6 +1,6 @@
-; scores.s - the five best scores: the table, entering a name, and keeping them on the disk
+; scores.s - the five best scores: the table, entering a name, and keeping them on the disk, with the options (controls.s)
 ;
-; The disk has them in the first sector of SCORE_TRACK. They are read once, and written after each new entry, whenever the disk has nothing else to do; loading a stage waits for that.
+; The disk has them in the first sector of SCORE_TRACK. They are read once, and written after each new entry, or when the options have been changed, whenever the disk has nothing else to do; loading a stage waits for that.
 ; The track on the other side of the same cylinder, ID_TRACK, says that this is the game's disk, and is never written. It is looked at first, so that no other disk is ever spoiled.
 ; After writing, the sector is read back and compared. If the disk is protected or is another one, the scores last until the machine is turned off.
 ;
@@ -21,7 +21,8 @@ VERDICT_TIME	equ	150				; how long it says whether the scores were saved
 se_name		rs.b	4				; three letters, and 0
 se_score	rs.l	1
 SCORE_ENTRY	rs.b	0
-TABLE_LONGS	equ	(4+SCORE_ROWS*SCORE_ENTRY)/4		; with score_mark
+OPTIONS		equ	8				; bytes
+TABLE_LONGS	equ	(4+SCORE_ROWS*SCORE_ENTRY+OPTIONS)/4	; with score_mark
 
 ; a race is over: does its score go into the table? in: d2.l = score. Changes d0-d1/a0-a1
 scores_add:
@@ -135,7 +136,26 @@ scores_enter:
 	move.l	(a0,d3.w),last_name
 	move.w	#-1,entry_row
 	st	save_wanted
+	st	save_new
 	move.w	#SAVE_TRIES,saves_left
+	rts
+
+; the options are closed: are they still what the disk has? Changes d1/a0
+options_keep:
+	lea	options(pc),a0
+	move.l	(a0)+,d1
+	cmp.l	options_kept(pc),d1
+	bne	.changed
+	move.l	(a0),d1
+	cmp.l	options_kept+4(pc),d1
+	beq	.same
+.changed:
+	move.l	options(pc),options_kept
+	move.l	options+4(pc),options_kept+4
+	or.b	#1,save_wanted			; (a new name has made it negative)
+	st	save_new
+	move.w	#SAVE_TRIES,saves_left
+.same:
 	rts
 
 ; --- the disk. Called by stages.s when it has nothing to load, or while this is at work. in: a6 = CUSTOM. Changes d0-d1/a0-a1
@@ -185,7 +205,7 @@ STEP_CHECK	equ	8
 	st	scores_read
 	clr.w	scores_step
 	tst.b	save_wanted			; (somebody was very quick)
-	bne	.done
+	bmi	.done
 	tst.w	entry_row
 	bpl	.done
 	bsr	score_sum
@@ -196,10 +216,18 @@ STEP_CHECK	equ	8
 	cmp.l	score_mark(pc),d0
 	bne	.done
 	lea	scores(pc),a1
-	moveq	#TABLE_LONGS-1-1,d0
+	moveq	#SCORE_ROWS*SCORE_ENTRY/4-1,d0
 .take:
 	move.l	(a0)+,(a1)+
 	dbra	d0,.take
+	move.l	(a0)+,d0
+	move.l	(a0),d1
+	move.l	d0,options_kept
+	move.l	d1,options_kept+4
+	tst.b	options_touched			; he knows better by now
+	bne	.done
+	move.l	d0,(a1)+			; (options)
+	move.l	d1,(a1)
 .done:
 	rts
 .id:
@@ -210,6 +238,7 @@ STEP_CHECK	equ	8
 	cmp.l	(a0)+,(a1)+
 	bne	.not_saved
 	dbra	d0,.same_id
+	sf	save_new			; what changes from here on needs another time
 	lea	score_sector,a0
 	lea	score_mark(pc),a1
 	moveq	#TABLE_LONGS-1,d0
@@ -247,10 +276,11 @@ STEP_CHECK	equ	8
 	subq.w	#1,saves_left
 	bgt	.done
 .not_saved:
+	sf	save_new
 	move.b	#-1,verdict
 .over:
 	clr.w	scores_step
-	sf	save_wanted
+	move.b	save_new(pc),save_wanted
 	move.w	#VERDICT_TIME,verdict_time
 	rts
 
@@ -267,7 +297,7 @@ score_sum:
 
 disk_id:	dc.b	'INTO THE RED, SCORES IN TRACK 29'	; make_stages.py has the same
 DISK_ID		equ	*-disk_id
-score_mark:	dc.b	'RED1'
+score_mark:	dc.b	'RED2'
 ; until the disk has been read. In the same order as on it
 scores:	dc.b	'ACE',0
 	dc.l	140000
@@ -280,6 +310,19 @@ scores:	dc.b	'ACE',0
 	dc.b	'MUD',0
 	dc.l	25000
 scores_end:
+options:					; straight after the scores. The first six are in the order of the rows of the menu
+use_mouse:	dc.b	0
+buttons:	dc.b	0				; 0: fire is the throttle, 1: the brake, 2: the throttle is always open
+cheat:		dc.b	0				; no time limit
+no_music:	dc.b	0
+no_sound:	dc.b	0
+no_flashes:	dc.b	0				; of lightning
+mouse_speed:	dc.b	1				; 0 to 2
+	dc.b	0
+	ifne	*-options-OPTIONS
+	fail	"the options are not as long as OPTIONS says"
+	endc
+options_kept:	dc.b	0,0,0,0,0,0,1,0			; what the disk has, or will have soon
 last_name:	dc.b	'AAA',0
 sum_written:	dc.l	0
 entry_row:	dc.w	-1				; whose name is being entered
@@ -294,5 +337,6 @@ entry_ready:	dc.b	0
 letter_held:	dc.b	0
 scores_read:	dc.b	0
 save_wanted:	dc.b	0
+save_new:	dc.b	0				; has there been something new since the last time it was written?
 	even
 ; score_sector is above the game: main.s

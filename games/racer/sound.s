@@ -110,6 +110,8 @@ end_music:
 
 ; one note, like brass. d0.w = channel, 0 to 2, d1.w = period, d2.w = volume, d3.w = how fast it dies away. a6 = CUSTOM. Changes d0/d2/a0-a1
 sound_play:
+	tst.b	no_sound
+	bne.s	.quiet
 	lea	voices(pc),a0
 	lsl.w	#2,d0
 	add.w	d0,a0
@@ -121,6 +123,7 @@ sound_play:
 	lsl.w	#8,d2
 	move.w	d2,vo_volume(a0)
 	move.w	d3,vo_fades(a0)
+.quiet:
 	rts
 
 ; something that happens once, unless there is something more important now. a0 = fx_. Changes d0
@@ -155,6 +158,19 @@ sound_update:
 	clr.w	music_volume
 	bsr	end_music
 .music_done:
+	tst.b	no_sound			; one of the options
+	beq.s	.sounds
+	clr.w	fx_rank
+	clr.l	music_at
+	clr.w	AUD0+$28(a6)
+	clr.w	AUD0+$38(a6)
+	tst.b	music_on
+	bne.s	.quiet
+	clr.w	AUD0+8(a6)
+	clr.w	AUD0+$18(a6)
+.quiet:
+	rts
+.sounds:
 	tst.b	music_on
 	bne.s	.no_notes
 	bsr	notes

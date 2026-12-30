@@ -83,7 +83,7 @@ class Chips(Drive):
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + os.path.getsize(os.path.join(os.path.dirname(sys.argv[3]), 'player.spr'))     # (the last of what is loaded at the start)
 route = os.environ.get('ROUTE', 'LRLR-'); second = range(4)          # left or right at each fork, in every second race. Then H for the side road from the last stage, or - for the finish. Between them, the routes in build.sh go everywhere
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; turned = set(); masked = set(); excused = False; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; mouths = set(); looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; need = {'plain': 2, 'fast': 1, 'expanded': 1}[machine]; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; turned = set(); masked = set(); excused = False; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; mouths = set(); looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; need = {'plain': [1, 1, 2, 2], 'fast': [0, 1], 'expanded': [1, 3, 4]}[machine]; wanted = {'plain': bytes([0, 2, 0, 0, 0, 0, 1, 0]), 'fast': bytes([1, 0, 0, 0, 0, 0, 2, 0]), 'expanded': bytes([0, 1, 0, 1, 1, 0, 1, 0])}[machine]; kept = 0; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
 equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE|set_look)$', open(sys.argv[3]).read(), re.M))
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
@@ -120,18 +120,25 @@ try:
             chips.joy = bits(left, up) << 8 | bits(right, down); chips.button_2 = chips.left = chips.right = False
             if phase == 5 and mem.r8(label['use_mouse']): chips.left, chips.fire = chips.fire, False          # (the button he rides with: the other one would be a new press for the title, which skips the map)
             if phase == 2: ridden.add(mem.r8(label['use_mouse']) > 0)
-            if phase == 2 and machine == 'expanded': chips.joy = bits(left, 0) << 8 | bits(right, 0); chips.fire, chips.button_2 = bool(up), bool(down)          # the buttons
+            if phase == 2 and machine == 'expanded': chips.joy = bits(left, 0) << 8 | bits(right, 0); chips.fire, chips.button_2 = bool(down), bool(up)          # the buttons, the other way round
+            if phase == 2 and machine == 'plain': chips.joy = bits(left, 0) << 8 | bits(right, 0); chips.fire = bool(down)          # one button: the brake
             if phase == 2 and mem.r8(label['use_mouse']):
-                want = max(-1000, min(1000, get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side))); chips.joy = 0; chips.left, chips.right = bool(up), bool(down); chips.mouse = chips.mouse + max(-60, min(60, round((want - get('steer_to')) / 16))) & 255
+                want = max(-1000, min(1000, get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side))); chips.joy = 0; chips.left, chips.right = bool(up), bool(down); chips.mouse = chips.mouse + max(-60, min(60, round((want - get('steer_to')) / 26))) & 255
             if phase == 0: chips.joy = 0
             idle = idle + 1 if phase == 0 and get('entry_row') < 0 and not mem.r8(label['map_wanted']) and not over and not unsaved() and frames > 400 else 0
             if idle: chips.fire = False
             if idle > 20:          # OPTIONS, and there the clock off and on again, or the mouse; then BACK, and START GAME
                 row, press = get('menu_row'), idle % 20 in range(10, 18)
+                if row < 0 and not need and kept < 2: press = False          # first wait until the options are on the disk; then as if the machine had been turned off and on again
                 if row >= 0: menu.add((row, mem.r8(label['cheat']) > 0))
                 if idle % 20 == 9:
-                    if row >= 0: act = 'fire' if row == ({'plain': 1, 'fast': 0, 'expanded': 2}[machine] if need else 3) else 'down'; need -= act == 'fire' and need > 0
-                    else: act = 'down' if mem.r8(label['title_page']) or get('main_row') != (need > 0) else 'fire'
+                    if row >= 0: act = 'fire' if row == (need[0] if need else 6) else 'down'; need = need[act == 'fire':]
+                    else: act = 'down' if mem.r8(label['title_page']) or get('main_row') != (len(need) > 0) else 'fire'
+                if row < 0 and not need and not mem.r8(label['save_wanted']) and get('scores_step') == 0:
+                    if kept == 0:
+                        assert mem.r8(label['verdict']) == 1 and bytes(chips.adf[29 * 5632 + 44:29 * 5632 + 52]) == wanted == bytes(mem.r_block(label['use_mouse'], 8)), 'the options have not been saved: %s' % bytes(mem.r_block(label['use_mouse'], 8)).hex()
+                        mem.w_block(label['use_mouse'], bytes(8)); mem.w8(label['scores_read'], 0); mem.w8(label['options_touched'], 0); kept = 1
+                    elif kept == 1 and mem.r8(label['scores_read']): assert bytes(mem.r_block(label['use_mouse'], 8)) == wanted == bytes(mem.r_block(label['options_kept'], 8)), 'the options have not come back'; kept = 2; need = []
                 if press and act == 'fire': chips.fire, chips.left = machine != 'fast', machine == 'fast'
                 if press and act == 'down': chips.joy = bits(0, 1)
             if phase == 0 and not over and get('entry_row') >= 0:                    # a name: M, A, R, each letter by the shortest way
@@ -170,7 +177,10 @@ try:
                 if get('bridge_on') and mem.r32s(label['bridge_z']) < 0: bridges.add(get('place')); assert get('hill') == 0 and abs(get('camera_x')) <= 200, 'off the bridge'
                 on, storm, look = get('tunnel_on'), mem.r8(label['storm_on']), get('look_shown'); looks.add((get('place'), 'tunnel' if on == 2 else 'storm' if storm else None, look)); strange = strange + 1 if look != get('look_wanted') else 0
                 if on == 1 and mem.r32(label['far_colours']) == area + mem.r32(area + equ['set_look']) and mem.r32s(label['tunnel_z']) < 1000: mouths.add(get('place'))          # the road in there can be seen
-                flashes += mem.r8(label['flash_on']) > 0; assert not mem.r8(label['flash_on']) or get('place') == 16, 'lightning somewhere else'
+                flashes += mem.r8(label['flash_on']) > 0
+                if flashes == 31: mem.w8(label['no_flashes'], 1); flashes = 100
+                assert flashes < 110, 'lightning although he does not want it'
+                assert not mem.r8(label['flash_on']) or get('place') == 16, 'lightning somewhere else'
                 assert strange < 150 and not (look and get('place') != get('set_loaded')), 'the wrong colours'
                 assert on != 2 or abs(get('camera_x')) <= 200, 'through the wall'; snowed = snowed + 1 if on == 2 and get('weather') else 0; assert snowed < 10, 'snow in the tunnel'          # (it stops in the same update, but a little later)
                 gate = next((k for k in range(13, 22) if mem.r16s(label['hit_half'] + 2 * k) < -1), None)          # a gateway across the road
@@ -204,7 +214,7 @@ if races > 1:
     assert maps.get(2) == ways, 'no map after the race, or not the way it went: %s' % maps
     assert {on for ph, on, off in songs if ph == 0} <= {False} and {on for ph, on, off in songs if ph == 2} <= ({False} if machine == 'expanded' else {True}) and (machine != 'expanded' or any(off for _, _, off in songs)), 'music where there should be none, or the other way round: %s' % songs
     assert ridden == {machine == 'fast'}, 'not with what he chose: %s' % ridden
-    assert machine != 'plain' or {(1, True), (1, False)} <= menu, 'the options do not work: %s' % menu
+    assert machine != 'plain' or {(2, True), (2, False)} <= menu, 'the options do not work: %s' % menu
     assert typed and not unsaved(), 'no name was entered, or it was not saved: %s %s' % (typed, saved)
     most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     assert {2, 4, 9} & set(ways) <= mouths <= {2, 4, 9}, 'the road cannot be seen through the mouth of a tunnel: %s' % mouths
@@ -216,5 +226,6 @@ if races > 1:
     if 1 in ways: assert {(1, 'storm', 1), (1, None, 0)} <= looks, 'no sandstorm: %s' % looks
     if 16 in ways: assert {(16, None, 1), (16, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
-    notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
+    if machine == 'expanded': assert all(c != 3 and c != 2 for ph, c, p in chips.heard if ph), 'sounds although he wants none: %s' % sorted(chips.heard)
+    notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert machine == 'expanded' or len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
 print('race on a%s machine: %s; %d seconds, stages %s, places %s, best score %d, %d blits' % ({'plain': ' plain', 'expanded': 'n expanded', 'fast': ' fast'}[machine], ', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), ' '.join(map(str, ways)), most_points, chips.blits))

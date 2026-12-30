@@ -804,8 +804,10 @@ show_words:
 	lea	text_start(pc),a0
 	moveq	#0,d0
 	bsr	.choice
-	lea	text_options(pc),a0
 	moveq	#1,d0
+	bsr	saving_text			; the options have been changed
+	bne	title_print
+	lea	text_options(pc),a0
 .choice:					; the one that is chosen has a dash at each side
 	moveq	#' ',d1
 	cmp.w	main_row,d0
@@ -982,16 +984,9 @@ show_scores:
 	move.w	entry_row,d0
 	beq	.record
 	bpl	.print_below
-	lea	text_saving(pc),a0
-	tst.b	save_wanted
+	bsr	saving_text
 	bne	.print_below
-	tst.w	verdict_time
-	beq	.press
-	lea	text_saved(pc),a0
-	tst.b	verdict
-	bpl	.print_below
-	lea	text_not_saved(pc),a0
-	bra	.print_below
+	bra	.press
 .record:
 	lea	text_record(pc),a0
 	bra	.print_below
@@ -1003,6 +998,22 @@ show_scores:
 .print_below:
 	moveq	#TITLE_ROWS-1,d0
 	bra	title_print
+
+; how is it going with the disk? out: Z not set: a0 = what to say about it
+saving_text:
+	lea	text_saving(pc),a0
+	tst.b	save_wanted
+	bne.s	.say
+	tst.w	verdict_time
+	beq.s	.say
+	lea	text_saved(pc),a0
+	tst.b	verdict
+	bpl.s	.saved
+	lea	text_not_saved(pc),a0
+.saved:
+	moveq	#1,d1
+.say:
+	rts
 
 ; a race is over. Changes d0-d2/a0-a1
 keep_score:
@@ -1177,6 +1188,7 @@ panel_lines:
 	bpl	.lit
 	move.w	menu_row,d0
 	bmi	.no_light
+	subq.w	#1,d0				; (the options begin where the table has its heading)
 .lit:
 	add.w	d0,d0
 	lea	table_lines+2,a2

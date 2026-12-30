@@ -4,10 +4,9 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Racer: more options**: sound on or off, how quick the mouse is, no lightning flashes, a choice of buttons, and all of them kept on the disk with the high scores
-2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only the racer is late for 600 to 750 updates in a race of 12,500: 94%
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only the racer is late for 600 to 750 updates in a race of 12,500: 94%
    are on time. 85 of them are at the start line. The others: 15 to 25 at each fork (that was 30 to 50), London and the jungle (200 each), the valley and Japan (130 to 190), the city, twilight and the snow (110 to 140), a bridge (50). From one run to the next it varies by 50 or so
-3. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
+2. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
 
 ## Last, when the rest is done
 
@@ -52,7 +51,7 @@ Kept up to date as the project goes on.
       - beach: a sea wind with palm leaves in it, or a tropical downpour
       - meadows: a summer shower, then a rainbow; autumn leaves
 - [x] Fog, and a thunderstorm with rain, lightning and thunder, in the hidden stage in the night
-- [ ] A setting that turns the lightning's flashes off
+- [x] A setting that turns the lightning's flashes off
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
 - [x] Bridges over water, with a railing in place of grass: in Rome, Japan, Norway and London, and by the beach
@@ -93,7 +92,7 @@ Kept up to date as the project goes on.
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
 - [x] A ProTracker module player, on two channels
-- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 3.1K are left on a 512K A500
+- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 2.8K are left on a 512K A500
 - [x] The racer: engines, tyres, crashes, bumps, grass, checkpoints
 - [ ] Music and sounds for the shooter
 - [ ] Different music for each stage or for the title: needs memory
@@ -103,7 +102,7 @@ Kept up to date as the project goes on.
 
 - [x] A mode without a time limit: one of the options
 - [x] Fire is the throttle and a second button the brake; the mouse; START GAME and OPTIONS on the title (`controls.s`)
-- [ ] More options: sound, how quick the mouse is, a choice of buttons. And keep them on the disk with the high scores
+- [x] More options: sound, how quick the mouse is, a choice of buttons, no flashes. They are kept on the disk with the high scores
 - [ ] The real logo again: `LOGO_NOW` in `make_panel.py`
 - [x] The road beyond a tunnel can be seen through its far end, and the road in it through its mouth
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel, and 640 since the tunnels are drawn faster)

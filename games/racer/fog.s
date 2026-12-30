@@ -102,6 +102,8 @@ flash_update:
 	lea	colours_new,a0
 	bra	use_colours
 .on:
+	tst.b	no_flashes			; one of the options: only the thunder
+	bne	.off
 	tst.b	flash_on
 	bne	.done
 	st	flash_on

@@ -2,19 +2,19 @@
 ;
 ;		steer		throttle		brake
 ; joystick	left, right	fire, or up		the second button, or down
+;   FIRE BRAKE			the second button, or up	fire, or down
+;   AUTO GAS			always			fire, the second button, or down: for a joystick with one button
 ; mouse		sideways	left button		right button
 ;
-; The mouse holds a position, not a direction: as far as it has been moved from the middle, so far the rider leans. On the title both work, whichever is chosen: a push of the mouse is as good as one of the
+; The mouse holds a position, not a direction: as far as it has been moved from the middle, so far the rider leans, and there are three speeds for it. On the title both work, whichever is chosen: a push of the mouse is as good as one of the
 ; joystick. The bike is ridden with the joystick unless the options say otherwise.
 
-MOUSE_SHIFT	equ	4				; what the mouse does for the lean: 64 of its steps are all of it
 MOUSE_PUSH	equ	40				; steps that are one push of the joystick, on the title
-MENU_ROWS	equ	4
+MENU_ROWS	equ	7				; as many as the table has: TITLE_ROWS
 MENU_TIME	equ	20*50				; how long the options stay if nothing happens
-ROW_CONTROL	equ	0
-ROW_TIME	equ	1
-ROW_MUSIC	equ	2
-ROW_BACK	equ	3
+ROW_BUTTONS	equ	1				; the rows are in the order of the options in scores.s, but this one is MOUSE_ROW instead for who rides with the mouse
+ROW_BACK	equ	6
+MOUSE_ROW	equ	6				; (in the tables below)
 
 ; in: a6 = CUSTOM. out: as read_joystick: d0.w = -1 left, 1 right; d1.w = -1 up or throttle, 1 down or brake; d2.b = not 0 if fire is pressed. Changes d3
 read_controls:
@@ -25,7 +25,10 @@ read_controls:
 	beq.s	.title
 	tst.b	use_mouse
 	beq.s	.joystick
-	asl.w	#MOUSE_SHIFT,d0
+	moveq	#0,d1
+	move.b	mouse_speed,d1
+	add.w	d1,d1
+	muls	.speeds(pc,d1.w),d0
 	add.w	steer_to(pc),d0
 	cmp.w	#LEANS*256,d0
 	ble.s	.not_too_right
@@ -44,16 +47,31 @@ read_controls:
 	bsr	read_button_2
 	tst.w	d1
 	bgt.s	.done
+	cmp.b	#1,buttons
+	bcs.s	.buttons
+	bhi.s	.automatic
+	tst.b	d3				; the other way round. (d2 stays what it is: fire)
+	beq.s	.no_second
+	moveq	#-1,d1
+.no_second:
+	tst.b	d2
+	bra.s	.brake
+.automatic:
+	moveq	#-1,d1
+	or.b	d2,d3
+	bra.s	.brake
 .buttons:					; d2 = throttle, d3 = brake, which counts more
 	tst.b	d2
 	beq.s	.no_throttle
 	moveq	#-1,d1
 .no_throttle:
 	tst.b	d3
+.brake:
 	beq.s	.done
 	moveq	#1,d1
 .done:
 	rts
+.speeds:	dc.w	10,16,26			; what a step of the mouse does for the lean, in 1/256: with 16 of them, 64 steps are all of it
 .title:
 	movem.w	d0-d1,-(sp)
 	bsr	read_joystick
@@ -137,20 +155,32 @@ menu_update:
 	moveq	#0,d2
 	cmp.w	#ROW_BACK,menu_row
 	beq.s	menu_close
-.change:
+.change:						; to the next, or with left to the one before
 	move.b	d3,menu_ready
-	cmp.w	#ROW_TIME,menu_row
-	beq.s	.time
-	cmp.w	#ROW_MUSIC,menu_row
-	bgt.s	.done
-	beq.s	.music
-	not.b	use_mouse
-	rts
-.time:
-	not.b	cheat
-	rts
-.music:
-	not.b	no_music
+	move.w	menu_row(pc),d1
+	cmp.w	#ROW_BACK,d1
+	beq.s	.done
+	st	options_touched
+	bsr	option_row
+	lea	options,a0
+	add.w	d1,a0
+	move.b	option_values(pc,d1.w),d2
+	move.b	(a0),d3
+	tst.w	d0
+	bmi.s	.before
+	addq.b	#1,d3
+	cmp.b	d2,d3
+	bcs.s	.chosen
+	moveq	#0,d3
+	bra.s	.chosen
+.before:
+	subq.b	#1,d3
+	bpl.s	.chosen
+	move.b	d2,d3
+	subq.b	#1,d3
+.chosen:
+	move.b	d3,(a0)
+	moveq	#0,d2
 .done:
 	rts
 .main:
@@ -161,78 +191,74 @@ menu_update:
 	moveq	#0,d2
 	clr.w	menu_row
 	rts
-; back from the options
+option_values:	dc.b	2,3,2,2,2,2,3			; how many of each there are
+	even
+
+; back from the options, which go to the disk if they are not what is there. Changes d1/a0
 menu_close:
 	move.w	#-1,menu_row
 	clr.w	main_row
 	st	title_wanted
+	bra	options_keep
+
+; the row of the buttons is for the mouse's speed if that is what the bike is ridden with. in: d1.w = row. out: d1.w = place in options, option_values and menu_first
+option_row:
+	cmp.w	#ROW_BUTTONS,d1
+	bne.s	.same
+	tst.b	use_mouse
+	beq.s	.same
+	moveq	#MOUSE_ROW,d1
+.same:
 	rts
 
-; what the options say, in the table's rows: all of them, and one of the other rows each time. Changes d0-d5/a0-a3
+; what the options say, in all of the table's rows. Changes d0-d5/a0-a3
 show_menu:
-	moveq	#MENU_ROWS,d0
+	moveq	#MENU_ROWS-1,d0
 .option:
 	move.w	d0,-(sp)
-	bsr.s	.row
-	move.w	(sp)+,d0
-	subq.w	#1,d0
-	bne.s	.option
-	move.w	table_turn(pc),d0
-	addq.w	#1,d0
-	cmp.w	#TITLE_ROWS-1,d0
-	blt.s	.turn
-	moveq	#-1,d0
-.turn:
-	move.w	d0,table_turn
-	addq.w	#1,d0
-.row:
-	lea	text_press(pc),a0
-	cmp.w	#TITLE_ROWS-1,d0
-	beq.s	.print
-	lea	text_none(pc),a0
-	cmp.w	#1+MENU_ROWS,d0
-	bge.s	.print
+	moveq	#0,d2				; (BACK)
 	move.w	d0,d1
-	cmp.w	#1+ROW_CONTROL,d0
-	bne.s	.not_control
-	tst.b	use_mouse
-	bra.s	.which
-.not_control:
-	cmp.w	#1+ROW_TIME,d0
-	bne.s	.not_time
-	tst.b	cheat
-	bra.s	.which
-.not_time:
-	cmp.w	#1+ROW_MUSIC,d0
-	bne.s	.only_one
-	tst.b	no_music
-.which:
-	beq.s	.only_one
-	addq.w	#MENU_ROWS,d1				; the other thing it can say
-.only_one:
-	mulu	#12,d1
+	cmp.w	#ROW_BACK,d0
+	beq.s	.known
+	bsr.s	option_row
+	lea	options,a0
+	move.b	(a0,d1.w),d2
+	add.b	menu_first(pc,d1.w),d2
+.known:
+	mulu	#12,d2
 	lea	menu_text(pc),a0
-	add.w	d1,a0
+	add.w	d2,a0
 	moveq	#' ',d1				; the one that is chosen has a dash at each side
-	move.w	menu_row(pc),d2
-	addq.w	#1,d2
-	cmp.w	d0,d2
+	cmp.w	menu_row(pc),d0
 	bne.s	.other
 	moveq	#'-',d1
 .other:
 	move.b	d1,(a0)
 	move.b	d1,11(a0)
-.print:
-	bra	title_print
+	bsr	title_print
+	move.w	(sp)+,d0
+	dbra	d0,.option
+	rts
+menu_first:	dc.b	1,3,6,8,10,12,14		; the first of its texts
+	even
 menu_text:
-	dc.b	'  OPTIONS   '			; (the first and last are spaces: see above)
+	dc.b	'    BACK    '			; (the first and last are spaces: see above)
 	dc.b	'  JOYSTICK  '
-	dc.b	' TIME LIMIT '
-	dc.b	'  MUSIC ON  '
-	dc.b	'    BACK    '
 	dc.b	'   MOUSE    '
+	dc.b	'  FIRE GAS  '
+	dc.b	' FIRE BRAKE '
+	dc.b	'  AUTO GAS  '
+	dc.b	' TIME LIMIT '
 	dc.b	'  NO LIMIT  '
+	dc.b	'  MUSIC ON  '
 	dc.b	' MUSIC OFF  '
+	dc.b	'  SOUND ON  '
+	dc.b	' SOUND OFF  '
+	dc.b	' FLASHES ON '
+	dc.b	' NO FLASHES '
+	dc.b	' MOUSE SLOW '
+	dc.b	' MOUSE MID  '
+	dc.b	' MOUSE FAST '
 
 steer_to:	dc.w	0				; the lean that the mouse asks for
 push_x:		dc.w	0				; how far the mouse has gone since the last push
@@ -244,6 +270,6 @@ title_wanted:	dc.b	0				; not 0: the logo's page has to come back now
 menu_ready:	dc.b	0				; has the joystick been let go?
 mouse_fire:	dc.b	0
 mouse_brake:	dc.b	0
-use_mouse:	dc.b	0
-no_music:	dc.b	0
+options_touched:	dc.b	0				; has any been changed since the machine was turned on?
+	even
 	even

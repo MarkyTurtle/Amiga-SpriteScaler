@@ -372,7 +372,6 @@ slowing:	dc.w	0
 speed_part:	dc.b	0				; of speed, in 1/256
 fire:		dc.b	0				; has fire been pressed since the last update?
 fire_held:	dc.b	0
-cheat:		dc.b	0				; no time limit: one of the options
 throttle:	dc.b	0				; is it open?
 skids:		dc.b	0				; the back tyre: see smoke.s
 	even

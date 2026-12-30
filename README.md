@@ -29,11 +29,15 @@ The title has START GAME and OPTIONS: up and down choose, fire takes it. While t
 | | |
 |---|---|
 | JOYSTICK or MOUSE | What the bike is ridden with. At first the joystick |
+| FIRE GAS, FIRE BRAKE or AUTO GAS | With the joystick: fire is the throttle and the second button the brake; the other way round; or the throttle is always open and any button brakes, for a joystick with one |
+| MOUSE SLOW, MID or FAST | With the mouse, in the same row: how far it has to be moved |
 | TIME LIMIT or NO LIMIT | Without a limit the panel says FREE in place of SCORE, there are two dashes for the time, and the score does not count |
 | MUSIC ON or MUSIC OFF | During the race. There is none on the title |
+| SOUND ON or SOUND OFF | Everything but the music |
+| FLASHES ON or NO FLASHES | The lightning in the hidden stage in the night. Without flashes there is only the thunder |
 | BACK | To the title |
 
-Up and down choose, and fire, left or right change. The mouse does the same, with its left button. They last until the machine is turned off.
+Up and down choose, and fire, left or right change. The mouse does the same, with its left button. They are kept on the disk with the high scores, if it is not write-protected: after BACK the title says SAVED or NOT SAVED!
 
 ![Options](docs/options.png)
 
