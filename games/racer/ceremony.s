@@ -258,6 +258,10 @@ place_signs:
 	bge	.done
 	tst.w	d7
 	beq	.done
+	move.l	d1,d0				; just beyond a tunnel?
+	add.l	travelled,d0
+	cmp.l	signs_from,d0
+	blt	.next_sign
 	subq.w	#1,d7
 	move.w	d2,ob_x(a0)
 	move.w	d1,ob_z(a0)

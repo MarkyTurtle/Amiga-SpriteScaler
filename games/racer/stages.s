@@ -113,6 +113,7 @@ stages_reset:
 	bsr	fork_reset
 	move.w	#QUIET,quiet
 	clr.l	travelled
+	clr.l	signs_from
 	clr.l	race_time
 	clr.w	message_time
 	clr.w	end_time

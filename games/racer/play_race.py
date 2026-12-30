@@ -72,7 +72,7 @@ class Chips(Drive):
         g = self.regs; words, lines = v & 63 or 64, v >> 6 or 1024; to = g[0x54] << 16 | g[0x56]; mod = (g[0x66] + 32768 & 65535) - 32768; end = to + (lines - 1) * (words * 2 + mod) + words * 2; self.finish()
         name = 'a blit of %d x %d to $%x-$%x: ' % (words, lines, to, end)
         assert not self.running, name + 'another was running'
-        k = max((i for i, s in enumerate(screens) if s - SPARE <= to and end <= s + screen + SPARE), key=lambda i: self.shown != coppers[i], default=None)          # (a line at the end of one could be the first of the next)
+        k = max((i for i, s in enumerate(screens) if s - SPARE <= to and end <= s + screen + SPARE), key=lambda i: (self.shown != coppers[i], screens[i] <= to < screens[i] + screen), default=None)          # (a line at the end of one could be the first of the next)
         assert k is not None and mod >= 0, name + 'outside the screens'
         assert self.shown != coppers[k], name + 'on the screen that is being shown'
         first = (to - screens[k] + SPARE) // 2; places = first + np.arange(lines)[:, None] * (words + mod // 2) + np.arange(words); self.dirty[k][places] = bool(g[0x40] & 0x0e00) if g[0x40] & 0xfff != 0x30a else self.dirty[k][places]          # what is drawn has to be cleared again

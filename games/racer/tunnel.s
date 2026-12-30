@@ -47,6 +47,8 @@ tunnels:
 	dc.w	%100
 	dc.w	-1
 
+signs_from:	dc.l	0				; no signs before a bend are nearer to the start of the race than this
+
 ; how far is it? Called when travelled is up to date. in: d4.w = distance this time. Changes d0-d3/a0
 tunnel_update:
 	clr.w	tunnel_on
@@ -80,9 +82,11 @@ tunnel_update:
 	cmp.l	#Z_FAR,d0
 	bge	.scenery
 .no_more:
-	cmp.l	#Z_FAR-100,d1
-	blt	.scenery
-	st	no_scenery
+	st	no_scenery			; until the bike is out: then it comes from the horizon again, as everywhere
+	move.l	d1,d2				; nor are there signs so near the end that they would be there all at once
+	add.l	#Z_FAR,d2
+	add.l	travelled,d2
+	move.l	d2,signs_from
 .scenery:
 	cmp.l	#TUNNEL_SWITCH,d0
 	ble	.inside

@@ -36,8 +36,8 @@ PALETTES = {
 # Signs the most; buildings and cars so that one sees two of their walls
 SIGN, HOUSE, CAR = (34, 120), (28, 190), (24, 170)
 SIDES = {**{n: (s, *SIGN) for n, s in (('neon', 1), ('bendsign', -1), ('moosesign', -1), ('araf', -1))},
-         **{n: (s, *HOUSE) for n, s in (('cottage', 1), ('cabin', 1), ('casino', 1), ('block', -1), ('slots', -1), ('hut', 1), ('teahouse', 1), ('chalet', -1), ('tent', 1), ('rorbu', 1), ('terrace', -1), ('barn', 1), ('haunted', -1), ('mailbox', -1), ('phonebox', 1), ('icecream', -1), ('ruin', -1))},
-         **{n: (s, *CAR) for n, s in (('bus', 1), ('cab', 1), ('taxi', 1), ('wagon', 1), ('woodfence', -1), ('wall', -1), ('gate', 1), ('fishrack', 1))}}
+         **{n: (s, *HOUSE) for n, s in (('cottage', 1), ('cabin', 1), ('casino', 1), ('block', 1), ('slots', -1), ('hut', 1), ('teahouse', 1), ('chalet', -1), ('tent', 1), ('rorbu', 1), ('terrace', -1), ('barn', 1), ('haunted', 1), ('mailbox', -1), ('phonebox', 1), ('icecream', -1), ('ruin', -1), ('windmill', 1), ('sandstone', 1), ('igloo', 1), ('tombs', -1), ('dice', -1), ('castle', 1), ('sphinx', -1), ('obelisk', 1), ('stonehead', -1), ('totem', 1), ('toucan', 1), ('luckycat', -1), ('paperlamps', 1), ('stonelantern', -1), ('obsidian', 1), ('headgear', -1))},
+         **{n: (s, *CAR) for n, s in (('bus', 1), ('cab', 1), ('taxi', 1), ('wagon', 1), ('woodfence', -1), ('wall', -1), ('gate', 1), ('fishrack', 1), ('cow', 1), ('sheep', -1), ('camel', -1), ('dragon', 1), ('jaguar', 1), ('longship', -1), ('ibex', -1), ('alphorn', 1), ('gates', -1), ('pharaoh', 1), ('lookout', -1))}}
 FINE = int(os.environ.get('FINE', 4))
 
 def noise(p, size, seed=0):

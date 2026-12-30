@@ -218,7 +218,7 @@ def ad_denise():
         c[y < -7.6] = 1; c[middle('DENISE', 1.9, -17.4, 0.98)(p)] = 4; return c
     return hoarding(a)
 sc.SIDES.update({**{n: (s, *sc.SIGN) for n, s in (('pizzeria', 1), ('ad_agnus', 1), ('ad_blitto', -1), ('ad_paula', -1), ('ad_denise', 1))},
-                 **{n: (s, *sc.HOUSE) for n, s in (('casa', 1), ('tomb', 1), ('spices', -1), ('chhatri', 1), ('candyfloss', 1), ('forum', -1))}, **{n: (s, *sc.CAR) for n, s in (('tuktuk', -1), ('scooter', -1))}})
+                 **{n: (s, *sc.HOUSE) for n, s in (('casa', 1), ('tomb', 1), ('spices', -1), ('chhatri', 1), ('candyfloss', 1), ('forum', -1))}, **{n: (s, *sc.CAR) for n, s in (('tuktuk', -1), ('scooter', -1), ('elephant', 1), ('peacock', -1), ('legion', 1), ('statue', -1))}})
 sc.SCENERY.update({
     'stonepine': ('rome', stonepine, 84, 92, 0.98), 'cypress': ('rome', cypress, 36, 100, 0.98), 'forum': ('rome', forum, 96, 92, 0.98), 'statue': ('rome', statue, 64, 96, 0.98), 'fountain': ('rome', fountain, 72, 70, 0.98), 'casa': ('rome', casa, 80, 88, 0.98), 'scooter': ('rome', scooter, 60, 42, 0.98), 'pizzeria': ('rome', pizzeria, 72, 92, 0.98), 'legion': ('rome', legion, 48, 92, 0.98), 'colosseum': ('rome', colosseum, 180, 138, 0.98),
     'cliff': ('petra', cliff, 120, 122, 0.98), 'tomb': ('petra', tomb, 112, 118, 0.98), 'oleander': ('petra', oleander, 72, 44, 0.98), 'jars': ('petra', jars, 64, 46, 0.98), 'cobra': ('petra', lizard, 44, 76, 0.98), 'treasury': ('petra', treasury, 190, 184, 0.98),
