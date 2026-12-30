@@ -62,6 +62,10 @@ weather_update:
 	move.w	d0,weather
 	beq	.same
 	bsr	make_drops
+	move.w	weather(pc),d0
+	movem.l	d4-d7/a2-a5,-(sp)
+	bsr	wide_drops
+	movem.l	(sp)+,d4-d7/a2-a5
 .same:
 	move.w	#DRAG*256,drag_now
 	cmp.w	#WEATHER_RAIN,weather
@@ -73,6 +77,7 @@ weather_update:
 	lea	fall_speeds(pc),a0
 	move.w	(a0,d0.w),d0
 	mulu	ticks,d0
+	bsr	wide_fall
 	add.w	fallen(pc),d0
 	cmp.w	#ROW_SPACE*WEATHER_COLUMNS*4,d0	; round and round: a whole number of times through the table
 	blt	.in_table
@@ -85,6 +90,7 @@ weather_update:
 	lsr.w	#7,d0
 	addq.w	#7,d0
 	mulu	ticks,d0
+	bsr	wide_blow
 	add.w	blown(pc),d0
 	cmp.w	#BLOWN_WIDE,d0
 	blt	.not_round
@@ -325,12 +331,12 @@ BLOWN_WIDE	equ	356				; as weather_columns
 blown:		dc.w	0				; how far to the left
 drag_now:	dc.w	DRAG*256
 bikes_shown:	dc.l	-1,-1,-1			; whose picture is in each buffer's chains
-; each line: planes 1 and 2 for the first sprite of a pair, 3 and 4 for the second. Rain is colours 10 and 11, snow 12 and 11
+; each line: planes 1 and 2 for the first sprite of a pair, 3 and 4 for the second. Rain is colours 10 and 11, snow 7 and 11
 DROPLET	macro						; \1 = faint, \2 = bright
 	dc.w	\2,(\1)|(\2),0,(\1)|(\2)
 	endm
 FLAKE	macro
-	dc.w	\1,\1,\2,(\1)|(\2)
+	dc.w	(\1)|(\2),(\1)|(\2),\2,\1
 	endm
 rain_picture:
 	DROPLET	%0000001000000000,0

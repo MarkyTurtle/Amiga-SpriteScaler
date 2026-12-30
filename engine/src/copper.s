@@ -151,6 +151,9 @@ ch_band2:	dc.w	COLOR00,$158
 	endc
 ; the HUD's top panel is finished: give the sprites to the player
 	dc.w	((PLAYER_LINE+$2c)<<8)|1,$fffe
+	ifd	WIDE_SPRITES
+ch_wide:	dc.w	FMODE,0,BPLCON4,$0011		; narrow or wide, and where the even ones' colours are. Neither does anything on the older chips
+	endc
 ch_player:
 	rept	HUD_SPRITES
 	dc.w	SPR0PTH+REPTN*4,0,SPR0PTH+REPTN*4+2,0,SPR0POS+REPTN*8,0,SPR0POS+REPTN*8+2,0

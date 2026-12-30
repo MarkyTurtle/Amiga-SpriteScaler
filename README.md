@@ -113,7 +113,9 @@ The game looks at what there is, and shows more on a bigger machine. The title s
 |---|---|---|---|---|
 | 512K of chip memory only | Two sets in each stage. A little less at a time where it would be too slow | | | 50 frames a second mostly, with dips |
 | And 512K of other memory | Two more kinds of things in each stage | | | The same, or a little better |
-| A fast processor and enough memory, such as an A1200 | All of it | In every stage | In every stage | 50 frames a second |
+| A fast processor and enough memory, such as an A1200 | All of it | In every stage | In every stage | 50 frames a second, or a little less in a long row of gateways |
+
+With the AGA chips the rain, the snow and the sand are all over the screen, and not only above the bike.
 
 (The short run to the finish has neither gateways nor landmarks.) The landmarks and gateways are built from small blocks that are used many times. This is all of them:
 
@@ -172,6 +174,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `panel.s`, `make_panel.py` | Score, times and speed, and the logo, in hardware sprites with copper colours |
 | `scores.s` | The best scores: the table, entering a name, saving |
 | `weather.s`, `storm.s`, `fog.s` | Rain, snow and sand in the sprites; the sandstorm; fog and lightning |
+| `wide.s` | On AGA machines: the bike in one pair of wide sprites, and weather over the whole screen in the others |
 | `tunnel.s`, `bridge.s`, `works.s`, `over.s` | Tunnels, bridges, roadworks, gateways |
 | `ceremony.s`, `sound.s` | Start, banners, signs and finish; sounds |
 | `make_stages.py` | What each place looks like, the tree they are in, and the packing of it all |

@@ -61,7 +61,8 @@ TABLE_TIME	equ	8*50
 
 ; what copper.s leaves room for after each list
 	rsreset
-pc_sprites	rs.l	HUD_SPRITES*4+3		; the first detour,
+pc_width	rs.l	2			; the first detour: narrow sprites again,
+pc_sprites	rs.l	HUD_SPRITES*4+3		; and what they show,
 pc_colours	rs.l	DASH_COLOURS+3		; the second
 pc_timer	rs.l	1			; the timer's colours now
 pc_title	rs.w	1			; not 0: the lines have the logo's colours
@@ -1025,6 +1026,8 @@ build_panel_copper:
 	POINTER	ch_detours+8-copper_head
 
 	lea	COPPER_PANEL(a1),a2
+	move.l	#FMODE<<16,(a2)+
+	move.l	#BPLCON4<<16|$0011,(a2)+
 	lea	dash_sprites,a0
 	move.w	#SPR0PTH,d1
 	moveq	#HUD_SPRITES-1,d2
@@ -1130,8 +1133,8 @@ panel_lines:
 	lea	dash_sprites,a0
 	moveq	#HUD_SPRITES-1,d0
 .sprite:
-	move.w	(a0),10(a2)
-	move.w	2(a0),14(a2)
+	move.w	(a0),pc_sprites+10(a2)
+	move.w	2(a0),pc_sprites+14(a2)
 	lea	16(a2),a2
 	lea	DASH_SIZE(a0),a0
 	dbra	d0,.sprite
@@ -1150,8 +1153,8 @@ panel_lines:
 	dbra	d0,.three
 	moveq	#HUD_SPRITES-1,d0
 .hide:
-	clr.w	10(a2)
-	clr.w	14(a2)
+	clr.w	pc_sprites+10(a2)
+	clr.w	pc_sprites+14(a2)
 	lea	16(a2),a2
 	dbra	d0,.hide
 .ready:

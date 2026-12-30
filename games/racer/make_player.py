@@ -181,6 +181,8 @@ if __name__ == '__main__':
     assert not wrong or 'FINE' in os.environ
     # 13 and 14 are the two shades of the tread, 15 the brake light
     frames, palette = quantise(pictures, 15, ('223', '445', '911'))
+    for a, b in ((6, 8), (7, 12)):                  # greys and whites where the weather's sprites on an AGA machine need them: wide.s. 7 and 11 are the snow's on the others
+        frames = [np.where(f == a, b, np.where(f == b, a, f)) for f in frames]; palette = list(palette); palette[a], palette[b] = palette[b], palette[a]
     riding = 2 * STEPS + 1 + 3; frames = [closed(f) if k < riding else f for k, f in enumerate(frames)]          # (the first three of CRASH too)
     sheet(os.path.join(HERE, 'assets/player.png'), frames, palette); on = 'f42'
     json.dump({'anchor': anchors, 'palettes': {'roll': {'13': '445', '14': '223'}, 'brake': {'15': on}, 'brake_roll': {'13': '445', '14': '223', '15': on}}}, open(os.path.join(HERE, 'assets/player.json'), 'w'))

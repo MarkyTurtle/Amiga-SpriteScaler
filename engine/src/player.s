@@ -27,6 +27,10 @@ update_player_list:
 	lea	ch_player-copper_head(a1),a2	; four moves for each sprite: pointer high, low, position, control
 	move.w	player_image(pc),d0
 	bpl	.player
+	ifd	WIDE_SPRITES
+	move.w	#0,ch_wide-copper_head+2(a1)
+	move.w	#$0011,ch_wide-copper_head+6(a1)
+	endc
 
 	lea	MIDDLE_PANEL,a0
 	moveq	#HUD_SPRITES-1,d2
@@ -53,6 +57,18 @@ update_player_list:
 	bra	.colours
 
 .player:
+	ifd	WIDE_SPRITES
+	tst.l	wide_area
+	beq.s	.narrow
+	cmp.l	#player_gfx,player_frames	; (other pictures are only there as narrow ones)
+	bne.s	.narrow
+	bsr	wide_player
+	move.l	player_colours(pc),a3
+	bra	.colours
+.narrow:
+	move.w	#0,ch_wide-copper_head+2(a1)
+	move.w	#$0011,ch_wide-copper_head+6(a1)
+	endc
 	ifd	WEATHER
 	tst.w	weather				; the game puts something above the player, in the same sprites
 	beq.s	.nothing_above

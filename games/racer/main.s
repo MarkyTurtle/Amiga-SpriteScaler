@@ -23,6 +23,7 @@ START_SPEED	equ	20				; of the camera, before there is a race
 
 MUSIC		equ	1
 WEATHER		equ	1				; weather.s
+WIDE_SPRITES	equ	1				; wide.s
 SECOND_ROAD	equ	1				; fork.s
 NO_CHECKER	equ	1
 OWN_HUD		equ	1				; panel.s
@@ -394,6 +395,7 @@ wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 	include	"fork.s"
 	include	"map.s"
 	include	"weather.s"
+	include	"wide.s"
 	include	"works.s"
 	include	"tunnel.s"
 	include	"bridge.s"

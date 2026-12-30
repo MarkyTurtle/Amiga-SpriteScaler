@@ -45,6 +45,9 @@ display_on:
 	move.w	#$0c00,BPLCON3(a6)
 	move.w	#$0011,BPLCON4(a6)
 	move.w	#0,BPLCON1(a6)
+	ifd	WIDE_SPRITES
+	bsr	wide_colours
+	endc
 	move.w	#$0024,BPLCON2(a6)		; sprites, then the front playfield, then the floor
 	move.l	#$2c812cc1,DIWSTRT(a6)
 	move.l	#$003000d0,DDFSTRT(a6)

@@ -70,6 +70,18 @@ find_spare_memory:
 	moveq	#2,d1
 .known:
 	move.w	d1,tiers_wanted
+	tst.b	aga				; wide sprites?
+	beq	.old_chips
+	sub.l	#MORE_SIZE+HUGE_SIZE+WIDE_SIZE,d0
+	bmi	.old_chips
+	tst.l	wide_area
+	bne	.old_chips			; (they are there)
+	movem.l	d2-d6/a2-a5,-(sp)
+	move.l	huge_area,a0
+	add.l	#HUGE_SIZE,a0
+	bsr	wide_setup
+	movem.l	(sp)+,d2-d6/a2-a5
+.old_chips:
 	rts
 
 ; back to the start. d0.w = phase. Changes d0-d2/a0-a2

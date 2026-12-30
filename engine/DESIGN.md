@@ -211,6 +211,18 @@ All this waits until the disk has nothing else to do, and loading a stage waits 
 Between the panel and the top of the bike the player's six sprites have nothing to do, and a sprite can be used again further down. So each has a chain of nine small pictures and then the bike: rain, snow or blown sand,
 in 27 places at a time, for no blits. The chains are at the end of the memory for a stage's set.
 
+### Wide sprites on AGA (`games/racer/wide.s`)
+
+The AGA chips can fetch 64 pixels for each sprite. The bike then needs one attached pair, made at the start from the same six narrow sprites, and the other four are free. Each has a chain of eleven or twelve pictures from
+the top panel down to the lower one, so the weather covers the whole screen, in front of the road and behind the bike. Two of them are near, and two have smaller things that fall more slowly. Only the places are worked out for
+each update: about 46 pairs of control words.
+
+![Rain in London and blossom in Japan](../docs/wide_weather.png)
+
+`FMODE` is for all sprites at once, and the panels are narrow. So the copper sets it with two moves: to wide where the player gets the sprites, and to narrow at the start of the lower panel. `BPLCON4` goes with it: the even
+sprites take their three colours from 32 on, where they have their own, and the odd ones share the bike's. The older chips take no notice of either register. The pictures and chains need 90K of chip memory above the first 512K; without it the
+game uses the narrow ones.
+
 ### Crashes, smoke and rivals
 
 In a crash (`games/racer/crash.s`) the rider parts from the bike. He has the sprites to himself, and the bike is an overlay, as are the

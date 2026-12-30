@@ -29,6 +29,7 @@ Kept up to date as the project goes on.
 - [ ] More themes: Monaco harbour, Route 66, the Australian outback, Venice, Hong Kong, a moon base
 - [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
 - [ ] Spray from the wheels in the rain
+- [x] On AGA machines, sprites 64 pixels wide: one pair for the bike, and four for rain, snow and sand over the whole screen (`wide.s`)
 - [x] Weather that changes within a stage: a sandstorm in the desert, with side wind and drifts on the road. A stage can have a second set of colours, changed to slowly or at once
 - [ ] Weather to suit each place. It could come and go within a stage, not only between them:
       - snow: a blizzard, with a short view and ice on the road
