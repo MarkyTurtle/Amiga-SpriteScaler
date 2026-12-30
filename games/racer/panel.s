@@ -61,8 +61,8 @@ TABLE_TIME	equ	8*50
 
 ; what copper.s leaves room for after each list
 	rsreset
-pc_width	rs.l	2			; the first detour: narrow sprites again,
-pc_sprites	rs.l	HUD_SPRITES*4+3		; and what they show,
+pc_width	rs.l	2			; the first detour: narrow sprites again, and the picture fetched as at the top (fetch.s),
+pc_sprites	rs.l	HUD_SPRITES*4+5+3	; and what they show,
 pc_colours	rs.l	DASH_COLOURS+3		; the second
 pc_timer	rs.l	1			; the timer's colours now
 pc_title	rs.w	1			; not 0: the lines have the logo's colours
@@ -1037,7 +1037,8 @@ build_panel_copper:
 	POINTER	ch_detours+8-copper_head
 
 	lea	COPPER_PANEL(a1),a2
-	move.l	#FMODE<<16,(a2)+
+	move.w	#BPL1MOD,(a2)+			; from the end of this line to the start of the next
+	move.w	screen_mod,(a2)+
 	move.l	#BPLCON4<<16|$0011,(a2)+
 	lea	dash_sprites,a0
 	move.w	#SPR0PTH,d1
@@ -1064,6 +1065,21 @@ build_panel_copper:
 	clr.w	(a2)+
 	lea	DASH_SIZE(a0),a0
 	dbra	d2,.sprite
+	move.l	#$01fe0000,d0			; nothing, but on AGA machines
+	moveq	#5-1,d2
+.nothing:
+	move.l	d0,(a2)+
+	dbra	d2,.nothing
+	tst.b	aga
+	beq	.as_it_was
+	lea	-5*4(a2),a2
+	move.l	#(((PANEL_LINE+$2c)&255)<<24)|$ddfffe,(a2)+	; after this line has been fetched
+	move.l	#DDFSTRT<<16|$30,(a2)+
+	move.l	#DDFSTOP<<16|$d8,(a2)+
+	move.w	#BPL1MOD,(a2)+
+	move.w	screen_mod,(a2)+
+	move.l	#FMODE<<16,(a2)+		; and its last pixels have been shown
+.as_it_was:
 	move.l	a1,d0
 	add.l	#copper_head_end-copper_head+DASH_ENTRY+FLOOR_COPPER,d0
 	bsr	.back

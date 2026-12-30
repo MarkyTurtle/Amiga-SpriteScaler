@@ -413,6 +413,27 @@ rivals_update:
 .no_others:
 	moveq	#2,d1
 .from_behind:
+	cmp.w	#MISTY_FROM,d3			; far away in the mist it is paler: the stage's set has pictures for that
+	blt	.clear
+	tst.w	tunnel_on
+	bne	.clear
+	move.w	place,d0
+	cmp.w	set_loaded,d0
+	bne	.clear
+	add.w	d0,d0
+	add.w	d0,d0
+	lea	misty_rivals(pc),a0
+	move.l	(a0,d0.w),d0
+	beq	.clear
+	move.b	.leans(pc,d1.w),d1
+	mulu	#(STEPS-MISTY_STEP)*LADDER_ENTRY,d1
+	add.l	d0,d1
+	add.l	set_area+set_ladders,d1
+	add.l	#set_area-MISTY_STEP*LADDER_ENTRY,d1
+	bra	.has_ladder
+.leans:	dc.b	0,0,1,2,2			; there are only three
+	even
+.clear:
 	mulu	#RIVAL_FRAME,d1
 	add.l	#rival_ladder,d1
 .has_ladder:
@@ -484,6 +505,9 @@ rivals_update:
 	dbra	d5,.pair
 	rts
 give_way_to:	dc.w	0
+MISTY_FROM	equ	704				; the distance from which on depth_table says MISTY_STEP or more
+misty_rivals:						; for each place, from its set's first LADDER_ENTRY
+	dc.l	0,0,MIST_RIVALS_2,0,0,0,0,0,0,0,0,0,0,MIST_RIVALS_13,MIST_RIVALS_14,0,MIST_RIVALS_16,MIST_RIVALS_17
 passed:		dc.w	0				; how many the player has passed, less those that have passed him, but not less than 0
 
 ; has the player touched one? Changes d0-d3/d7/a0/a2

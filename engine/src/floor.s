@@ -111,6 +111,7 @@ FAR_ROW	macro
 	sub.w	d3,d2
 	move.w	d2,FIRST_MODULO(a0)
 	move.w	d1,d3
+	FETCH_HERE 1
 	add.w	#FETCH_BYTES,d3
 	swap	d1
 	move.w	d1,fc_scroll+2(a0)
@@ -277,6 +278,7 @@ floor_update:
 .next_hidden:
 	dbra	d7,.hidden
 	move.w	d0,d7
+	FETCH_HERE 1
 	add.w	#FETCH_BYTES,d3			; d3 = where the hardware is after the line before
 
 	sub.l	#FAR_LEFT<<16,d6
@@ -329,6 +331,7 @@ floor_update:
 	move.w	(a1),d0
 	muls	d4,d0
 	move.l	d0,-(sp)			; (sp) = bend at the first of the four, 16.16
+	FETCH_HERE -1
 	move.w	#FLOOR_ROW*4-FETCH_BYTES,d2
 	ifd	SECOND_ROAD
 	tst.w	split_shown
@@ -399,6 +402,7 @@ floor_update:
 	endr
 	sub.w	#4*FLOOR_ROW*4,d3
 	move.l	(sp)+,a2
+	FETCH_HERE -1
 	move.w	#FLOOR_ROW*4-FETCH_BYTES,d2
 	subq.w	#1,4(sp)
 	bpl	.four
@@ -412,6 +416,7 @@ floor_update:
 	neg.w	d3
 	move.w	d3,FIRST_MODULO(a0)
 	move.w	d1,d3
+	FETCH_HERE 1
 	add.w	#FETCH_BYTES,d3
 	swap	d1
 	move.w	d1,fc_scroll+2(a0)
@@ -430,6 +435,7 @@ floor_update:
 	neg.w	d3
 	move.w	d3,FIRST_MODULO(a0)
 	move.w	d1,d3
+	FETCH_HERE 1
 	add.w	#FETCH_BYTES,d3
 	swap	d1
 	move.w	d1,fc_scroll+2(a0)

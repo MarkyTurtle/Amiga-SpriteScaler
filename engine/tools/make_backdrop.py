@@ -197,7 +197,8 @@ def fjord(w, h, haze):
     """Norway at night: curtains of green light over snowy mountains, and water."""
     rng = np.random.default_rng(1905); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 6
     for base, high, k, s in ((25, 21, 2, 0.4), (19, 17, 3, 2.6)):         # each hangs in folds: bright below, and thinner and thinner upwards
-        foot = base + 5 * np.sin(x * 2 * np.pi * k / w + s) + 2.2 * np.sin(x * 2 * np.pi * (k + 4) / w); on = np.sin(x * 2 * np.pi * (k - 1) / w + s) > -0.5; t = (up - foot) / high; fold = 0.75 + 0.25 * np.sin(x * 2 * np.pi * 16 / w + 3 * np.sin(x * 2 * np.pi * 2 / w))
+        foot = base + 5 * np.sin(x * 2 * np.pi * k / w + s) + 2.2 * np.sin(x * 2 * np.pi * (k + 4) / w); there = np.clip((np.sin(x * 2 * np.pi * (k - 1) / w + s) + 0.55) / 0.9, 0, 1); there = there * there * (3 - 2 * there); on = there > 0.04; t = (up - foot) / (high * (0.25 + 0.75 * there)); t = np.where(there < 0.75, np.maximum(t, np.where(t > 0, 0.79 - there, t)), t);          # towards its ends it is lower, and thinner
+        fold = 0.75 + 0.25 * np.sin(x * 2 * np.pi * 16 / w + 3 * np.sin(x * 2 * np.pi * 2 / w))
         thin = np.where(t < 0.3, True, np.where(t < 0.55, (x + y) % 2 == 0, np.where(t < 0.8, (x % 2 == 0) & (y % 2 == 0), (x % 4 == y % 4) & (x % 2 == 0)))); m = on & (t > 0) & (t < fold) & thin; img[m] = np.where(t < 0.12, 3, 2)[m]
     for i in range(46): img[int(rng.integers(0, 20)), int(rng.integers(0, w))] = 3
     height = line + 3 + 15 * jagged(rng, w, 8, 0.07); solid = (up < height) & (up > line); img[solid] = 1; img[solid & (height - up < 1.2 + 2.4 * (np.sin(x * 0.9) > 0.2)) & (up > 12)] = 3; img[up <= line] = 1; img[(up < line - 0.5) & (np.sin(x * 2 * np.pi * 31 / w + up * 2.1) > 0.82)] = 2
@@ -243,10 +244,20 @@ def rome(w, h, haze):
     img[up < 3 + 1.5 * np.abs(np.sin(x * 0.21))] = 1; return img, shades(h, haze, (0xace, 0xcdf, 0xfff), (0x464, 0xb85, 0xfd9), 17, 0.7)
 
 def canyon(w, h, haze):
-    """Walls of red rock, up to the top, with the light between them."""
+    """Red cliffs with flat tops, one behind another."""
     rng = np.random.default_rng(1812); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5
-    for layer, (c, base, deep) in enumerate(((3, 27, 13), (2, 24, 17), (1, 15, 12))):
-        top = np.repeat(rng.uniform(-1, 1, w // 16), 16)[:w] * deep * 0.5 + base + deep * wave(rng, w, [(3, 0.6), (5, 0.6)]) + rng.integers(0, 2, w); m = up < top; band = np.sin(up * 0.9 + 1.3 * np.sin(x * 0.05 + layer * 2) + layer) > 0.72; img[m] = c; img[m & band] = max(1, c - 1); edge = np.roll(top, 1) + 1.5 < top; img[m & edge[None].repeat(h, 0)] = min(3, c + 1); img[m & (np.sin(x * 0.55 + 2 * np.sin(x * 0.13 + layer)) > 0.93) & (up < top - 4)] = max(1, c - 1)
+    def across(c): return (x - c + w / 2) % w - w / 2                  # it repeats
+    for layer, (c, floor, count, least, most, wide) in enumerate(((3, 17, 7, 14, 27, 34), (2, 11, 6, 9, 25, 40))):
+        at = (np.arange(count) + rng.uniform(-0.25, 0.25, count) + 0.5 * layer) * w / count; ground = floor + 2.2 * wave(rng, w, [(3, 0.6), (8, 0.4)])
+        m = up < ground; img[m] = c; img[m & (np.abs(up - ground + 5) < 0.6)] = c - 1
+        for q in rng.permutation(count):                                 # cliffs with flat tops: steep above, and rubble at their feet
+            high = rng.uniform(least, most) + floor; half = wide * rng.uniform(0.55, 1.0); d = across(at[q]); notch = 1.6 * np.sin(up * 1.7 + q) + 1.2 * np.sin(up * 0.6 + q * 2); foot = floor + (high - floor) * 0.36
+            edge = half + np.where(up < foot, (foot - up) * 1.7, 0) + np.where(up >= foot, notch, 0) - np.where(up > high - 5, 4, 0); m = (np.abs(d) < edge) & (up < high)
+            img[m] = c; shade = m & (d > edge * 0.30 + 5 * np.sin(up * 0.45 + q)); img[shade] = c - 1                           # the sun is on the left
+            for v in (high - 5.5, high - 10, foot + 1): img[m & (np.abs(up - v) < 0.6)] = max(1, c - 1)
+            img[m & (up > foot) & ~shade & (np.abs((d + 200 + 2 * np.sin(up * 0.5)) % 13 - 6) < 0.7) & (np.sin(up * 0.8 + d * 0.3 + q) > -0.2)] = c - 1            # clefts
+            if c == 2: img[m & (up > high - 1.2)] = 3
+    near = 7 + 3.0 * wave(rng, w, [(2, 0.5), (5, 0.5), (11, 0.25)]); img[up < near] = 1; img[(np.abs(up - near + 1.6) < 0.6) & (np.sin(x * 2 * np.pi * 19 / w) > 0.2)] = 2
     return img, shades(h, haze, (0x733, 0xb54, 0xe96), (0x522, 0x944, 0xd85), 26, 0.45)
 
 def agra(w, h, haze):

@@ -1,5 +1,18 @@
 ; floor_copper.i - the part of a copper list that floor.s, checker.s and backdrop.s look after: one of these a line
 
+; put before an instruction with FETCH_BYTES in it, so that fetch.s can change that. \1 = 1 if it is added, -1 if it is taken away
+	ifd	WIDE_FETCH
+FETCHES	set	0
+FETCH_HERE	macro
+fetch_at_\<FETCHES>	equ	*			; (not a label, which would be the end of the local ones)
+fetch_sign_\<FETCHES>	equ	\1
+FETCHES	set	FETCHES+1
+	endm
+	else
+FETCH_HERE	macro
+	endm
+	endc
+
 ; the copper instructions of one line
 	rsreset
 fc_wait		rs.l	1

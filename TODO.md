@@ -4,15 +4,16 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only two races of 12,000 updates have 670 and 460 late ones (1040 and 905 before the last round), and with
-   512K of other memory 215 and 160 (290 and 240). About 70 to 85 of them are at the start line, where nothing moves. The others: bridges (15 to 50 each), the jungle and London, forks and the start of a stage (about 10 each)
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there. A race of six stages is about 12,000 updates. On an emulated A500 with chip memory only 560 of them are late, 80 at the start line and 70 at the
+   finish, where nothing moves; with 512K of other memory 210, and 60 of those at the start line; on an A1200 120. What is left on an A500: bridges (20 to 50 each), forks, rain, and the start of a stage. Setting up
+   the road takes 30,000 of the 140,000 cycles there are, which is the most of anything
 2. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
 
 ## Last, when the rest is done
 
 - [ ] The real logo again: `LOGO_NOW` in `make_panel.py`
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
-      smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
+      smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, and more disk or tighter packing
 - [x] A less cartoonish look with 7 colours: light and shade, mixed colours and no outlines (`tones.py`)
 
 ## Ideas for the racer, not decided yet
@@ -22,7 +23,9 @@ Kept up to date as the project goes on.
 - [x] Everything beside the road in perspective, and signs, houses, cars, stalls and animals turned to the road (`SIDES`), and advertisements for things that nobody can buy
 - [x] Rivals near the player seen from the side, with 512K of other memory. A plain A500 has no room for them
 - [ ] The same for rivals that lean
-- [ ] Perspective for landmarks and gateways too. They are made of blocks that are used many times, so they are seen straight on.
+- [x] Perspective for landmarks and gateways too
+- [x] Rivals far away go over into the mist, where there is any and memory for it (`misty_rivals`)
+- [ ] Rivals from the side on a fast machine with only 512K of other memory: the landmarks have taken the room for them
 - [x] The same shading for the rivals, the podium, the official and the crowds, who are turned to the road as well
 - [x] Music during the race only, and an option without it
 - [ ] Music on a third channel, that gives way to the other sounds
@@ -30,7 +33,8 @@ Kept up to date as the project goes on.
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and if the machine is fast too a large landmark, and gateways
 - [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
-- [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second in most stages, 38 to 46 in Japan's avenue
+- [x] The picture fetched 32 pixels at a time on AGA machines (`fetch.s`)
+- [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second, 41 to 44 in Japan's avenue
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 114K of the disk is free, and they load three to five times sooner
 - [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
@@ -169,6 +173,7 @@ Kept up to date as the project goes on.
 
 - On an A500 the shooter is almost always at 50 frames a second; the racer still drops to 25 now and then when large objects are near. No slow
   frames seen on an A1200
+- On a real A1200 the wide fetches of `fetch.s` have not been seen yet, only in FS-UAE
 - A hill curves evenly from the camera to the horizon, so there is one brow or dip in view at a time. The same goes for bends
 - PAL only. Runs only from its own boot disk, not from a hard disk or Workbench
 - All of a game's images share one 8-colour palette

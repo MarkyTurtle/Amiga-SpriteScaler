@@ -35,7 +35,12 @@ SCREEN_WORDS	equ	SCREEN_W/16
 ; One spare word at the left of every row. An image hanging off the left edge starts its blit there, so
 ; that the bits shifted into the first visible word are the right ones
 GUARD_WORDS	equ	1
-PLANE_ROW	equ	(SCREEN_WORDS+GUARD_WORDS)*2		; bytes from one plane's row to the next plane's
+	ifd	WIDE_FETCH
+ROW_LEFT	equ	4				; bytes before the picture, the guard with them. All rows start at a multiple of 4: fetch.s
+	else
+ROW_LEFT	equ	GUARD_WORDS*2
+	endc
+PLANE_ROW	equ	SCREEN_WORDS*2+ROW_LEFT			; bytes from one plane's row to the next plane's
 SCREEN_ROW	equ	PLANE_ROW*PLANES			; bytes from one line to the next
 SCREEN_SIZE	equ	SCREEN_ROW*SCREEN_H
 

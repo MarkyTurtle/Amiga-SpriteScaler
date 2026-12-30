@@ -14,11 +14,23 @@ SCENERY		equ	1
 FLAGS		equ	1
 RIVALS		equ	8
 RIVAL_FRAME	equ	960
+STEPS		equ	25
+MISTY_STEP	equ	12
+set_ladders	equ	8
+MIST_RIVALS_2	equ	0
+MIST_RIVALS_13	equ	0
+MIST_RIVALS_14	equ	0
+MIST_RIVALS_16	equ	0
+MIST_RIVALS_17	equ	0
 	include	"rivals.s"
 crash_start:	move.w	#3,crash
 	rts
 speed:		dc.w	0
 bend:		dc.w	0
+tunnel_on:	dc.w	0
+place:		dc.w	0
+set_loaded:	dc.w	-1
+set_area:	ds.l	4
 stage:		dc.w	4
 phase:		dc.w	2
 PHASE_FINISHED	equ	4

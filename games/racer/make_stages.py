@@ -16,9 +16,9 @@ import make_backdrop, make_floor as mf, make_ladder as ml, make_sprites as ms, t
 from pack import pack
 from make_scenery import PALETTES, SCENERY, SIDES, colour as scenery_colour
 import make_places                               # (it adds to SIDES)
-from blocks import ACROSS, KITS
+from blocks import ACROSS, KITS, depth
 
-TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 1536, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
+TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 6144, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'bigwheel': 0.85, 'helter': 0.92, 'ad_agnus': 0.9, 'ad_blitto': 0.9, 'ad_paula': 0.9, 'ad_denise': 0.9, 'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'spruce': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.84, 'casino2': 0.84, 'block': 0.94, 'crowd': 0.9, 'crowd2': 0.9, 'crowdr': 0.9, 'crowdr2': 0.9}
 SKY_COLOURS = 130                                # not less than there can be lines of sky from FLOOR_FIRST, over the steepest brow: the build checks. An even number
 FADE = 4
@@ -26,6 +26,7 @@ WEATHER = {'snow', 'japan', 'jungle', 'london', 'volcano', 'desert', 'twilight'}
 WEATHER_SIZE = 12800
 # where it rains or snows it is misty: how much. The haze reaches further down the road, and further up the sky; the hills are pale; and so is what stands beside the road, the further away the more
 MIST = {'snow': 1, 'jungle': 1, 'london': 1, 'volcano': 0.8, 'twilight': 0.6}
+MISTY_STEP = 12                                  # the first size of a rival that comes in the mist's colours
 MIST_REACH, MIST_FROM, MIST_DEPTH = 18, 380, 1300         # lines more of the road; from how far away, and the distance over which most of what is left of a thing's own colours goes
 
 #       half the width of what can be hit, and the column of the image that stands at its place, if not the middle
@@ -126,11 +127,11 @@ NAMES = ['MEADOW', 'DESERT', 'SNOW', 'INDIA', 'CITY', 'BEACH', 'FINISH', 'ROME',
 assert sorted([p for row in TREE for p in row] + [FINAL, *HIDDEN]) == list(range(len(STAGES))) and [len(row) for row in TREE] == list(range(1, len(TREE) + 1)) and HIDDEN[1] == len(STAGES) - 1
 
 # for machines with memory to spare: two more things in each stage, (image, half of what can be hit), and the blocks for a gateway and a landmark (blocks.py)
-MORE_SIZE, HUGE_SIZE = 30 * 1024, 36 * 1024     # the memory for each of the two. With 512K of other memory unpack_boot.s frees a little more than both
+MORE_SIZE, HUGE_SIZE = 30 * 1024, 57 * 1024; ORDER_ROOM = 6 * 1024     # the memory for each of the two. With 512K of other memory unpack_boot.s frees a little more than both
 MORE = {'meadow': (('cow', 27), ('ad_agnus', 28), ('gate', 29)), 'desert': (('wagon', 32), ('ad_blitto', 28), ('dune', 40)), 'snow': (('crystals', 25), ('ad_paula', 28), ('lift', 9)), 'twilight': (('scarecrow', 12), ('gates', 33)), 'city': (('taxi', 36), ('billboard', 30)), 'beach': (('ad_denise', 28), ('boat', 34), ('lookout', 20)),
         'rome': (('legion', 13), ('fountain', 30), ('ad_denise', 28)), 'petra': (('cobra', 15), ('tent', 38), ('ad_blitto', 28)), 'india': (('spices', 32), ('ad_paula', 28)), 'finale': (('helter', 18), ('candyfloss', 28), ('bigwheel', 30)), 'japan': (('daruma', 19), ('nobori', 12)), 'alpine': (('lift', 9), ('flagman', 16)),
         'egypt': (('pharaoh', 18), ('tent', 38)), 'norway': (('runestone', 18), ('longship', 42)), 'volcano': (('skull', 13), ('vent', 18)), 'jungle': (('totem', 13), ('jaguar', 30)), 'london': (('phonebox', 11), ('ad_paula', 28), ('cab', 30)), 'autumn': (('scarecrow', 12), ('ad_agnus', 28), ('cow', 27))}
-LANDMARK_HALF = {'meadow': 62, 'desert': 26, 'snow': 74, 'twilight': 62, 'city': 40, 'beach': 40, 'rome': 90, 'petra': 58, 'india': 82, 'japan': 48, 'alpine': 112, 'egypt': 90, 'norway': 46, 'volcano': 26, 'jungle': 92, 'london': 28, 'autumn': 62}
+SIDES['blocks'] = (1, 0, None)                   # the landmarks are turned to the road as well: make_monuments.py
 STANDS = {'lift': 16}
 EXTRA, HUGE = 64, 128                            # added to the number of a picture in a pattern: from the first of these sets, or the second
 
@@ -171,13 +172,20 @@ class Toned:
         return tones.indexed(rgb, kind, self.palette, mixed=w * h > tones.SMALL * self.kind.size)
 def at(master, w, h): return master.at(w, h) if isinstance(master, Toned) else ml.scale(master, w, h)
 def shades_of(name): return np.array([scenery_colour(c) for c in PALETTES[name]])
-def lit_block(a, palette, across):
+def lit_block(a, palette, across, sun=1):
     """A block of a gateway or a landmark: a little darker towards the right, or towards the ground if it lies across the road. The top fits on the bottom of another."""
     h, w = a.shape; y, x = np.mgrid[0:h, 0:w]; light = 1.10 - 0.52 * ((y / h) ** 1.5 if across else np.clip((x / w - 0.35) / 0.65, 0, 1) ** 1.3)
+    if sun < 1: light = light * 0 + sun          # the inner side
     return Toned(np.clip(palette[a] * light[..., None], 0, 1), np.where(a > 0, tones.PAINT + a, 0), palette)
+
+def two_colours(a, sun, palette):
+    """The two colours there is most of in a block when little light falls on it. The same one twice if there is not much of any other."""
+    img = lit_block(a, palette, False, sun).at(a.shape[1], a.shape[0]); n = np.bincount(img[img > 0], minlength=8); first, second = np.argsort(-n, kind='stable')[:2]; return int(first), int(second if n[second] > 0.12 * n.sum() else first)
 
 def picture_of(name):
     path = os.path.join(HERE, 'assets/stages/%s.png' % name); return path if os.path.exists(path) else os.path.join(HERE, '../../assets/%s.png' % name)
+def monument(place, k):
+    rgb, kind = tones.load(os.path.join(HERE, 'assets/stages/tones/side_%s.png' % place)); across = np.flatnonzero(kind.any(0)); rgb, kind = (v[:, across[0]:across[-1] + 1] for v in (rgb, kind)); return Toned(rgb, kind, shades_of(place), tuple(round(v * k) for v in kind.shape))
 def image(name, k):
     path = os.path.join(HERE, 'assets/stages/tones/%s.png' % name); k *= RESIZE.get(name, 1)
     if os.path.exists(path):
@@ -190,8 +198,8 @@ class Pictures:
     """Images and the LADDER_ENTRYs for them. Addresses in the entries are from the start of the set."""
     def __init__(self): self.gfx, self.entries, self.count, self.parts, self.lists = b'', [], 0, [], b''
     def add(self, img, hotx, hoty, solid=False):
-        """solid: without a mask, if it has no holes. That is drawn faster. A mask is only room for one: the game makes them, and the disk has space for something else (make_masks in stages.s)."""
-        h, w = img.shape; planes, mask = ml.convert(img); at = len(self.gfx); solid = solid and (img != 0).all(); self.gfx += planes + bytes(len(mask)) * (not solid)
+        """solid: without a mask, if it has no holes. That is drawn faster. A mask is only room for one: the game makes them, and the disk has space for something else. And the planes are stored column by column, which packs a quarter smaller. make_masks in stages.s puts all of it right."""
+        h, w = img.shape; planes, mask = ml.convert(img); at = len(self.gfx); solid = solid and (img != 0).all(); planes = np.frombuffer(planes, np.uint8).reshape(h, 3, -1).transpose(1, 2, 0).tobytes(); assert not solid or len(planes) <= ORDER_ROOM, len(planes); self.gfx += planes + bytes(len(mask)) * (not solid)
         return (at, 0 if solid else at + len(planes), (w + 15) // 16, h, hotx, hoty, (w + 15) // 16 * 2 * ml.PLANES, w, *ml.solid_rect(img != 0), 0, 0)
     def put(self, entry): self.entries.append(entry)
     def ladder(self, name, master, stands, how=None):
@@ -204,14 +212,33 @@ class Pictures:
                 size = 2 ** (-k / ml.STEPS_PER_OCTAVE); img = at(master, max(1, round(W * size)), max(1, round(H * size))); made[k] = self.add(img, round(stands * img.shape[1] / W), img.shape[0])
             self.put(made[k])
         self.parts.append('%s %d' % (name, len(self.gfx) - before))
-    def built(self, kit, layouts, room, palette, name='blocks'):
+    def cut_up(self, name, master):
+        """A large picture beside the road, as compose.s draws it: cut into a piece without holes, which needs no mask, and what is around that. An entry for each size, which has the scale in it, then those of the pieces. Returns the first."""
+        first = len(self.entries); before = len(self.gfx); H, W = master.shape; whole = master.at(W, H) > 0; x, y, w, h = ml.solid_rect(whole); at = len(self.lists); left = W / 2
+        pieces = [p for p in ((0, 0, W, y), (0, y, x, y + h), (x + w, y, W, y + h), (0, y + h, W, H), (x, y, x + w, y + h)) if p[2] > p[0] and p[3] > p[1] and whole[p[1]:p[3], p[0]:p[2]].any()]
+        middle = [(round((a + c) / 2 - left), round((b + d) / 2) - H) for a, b, c, d in pieces]; self.lists += struct.pack('>4h', len(pieces) - 1, -1, 0, 0) + b''.join(struct.pack('>3h', u, v, (q + 1) * ml.STEPS * ml.ENTRY_SIZE) for q, (u, v) in enumerate(middle))
+        scale = lambda step: round(8192 * 2 ** (-ml.SAME.get(step, step) / ml.STEPS_PER_OCTAVE))
+        for step in range(ml.STEPS): self.put((-1 - at, 0, 0, scale(step), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        made = {}
+        for step in range(ml.STEPS):
+            k = ml.SAME.get(step, step)
+            if k in made: continue
+            s = 2 ** (-k / ml.STEPS_PER_OCTAVE); img = master.at(max(1, round(W * s)), max(1, round(H * s))); h1, w1 = img.shape; made[k] = []
+            for (a, b, c, d), (u, v) in zip(pieces, middle):
+                a, b, c, d = (round(n * s) for n in (a, b, c, d)); a, b = min(a, w1 - 1), min(b, h1 - 1); part = img[b:max(d, b + 1), a:max(c, a + 1)]; made[k].append(self.add(part, (u * scale(step) >> 13) - (a - round(w1 / 2)), (v * scale(step) >> 13) - (b - h1), True))
+        for q in range(len(pieces)):
+            for step in range(ml.STEPS): self.put(made[ml.SAME.get(step, step)][q])
+        self.parts.append('%s %d x %d in %d pieces %d' % (name, W, H, len(pieces), len(self.gfx) - before)); return first
+    def built(self, kit, layouts, room, palette, name='blocks', back=None, least=None):
         """Things made of blocks: an entry for each size of each layout, all with one list of parts, in lists; then the blocks. Returns the first entry of each layout, or None if the images take more than room."""
-        first = len(self.entries); before = len(self.gfx); used = [n for n in kit if any(n == p for l, _ in layouts for p, _, _ in l)]; at_block = {n: first + (len(layouts) + q) * ml.STEPS for q, n in enumerate(used)}
+        first = len(self.entries); before = len(self.gfx); used = [n for n in kit if any(n == p for l in [l for l, _ in layouts] for p, _, _ in l)]; at_block = {n: first + (len(layouts) + q) * ml.STEPS for q, n in enumerate(used)}
         toned = {n: lit_block(kit[n], palette, n in ACROSS) for n in used}; up = lambda n, size: max(1, int(np.ceil(n * size - 1e-6)))
-        for l, over in layouts:
-            across = [p for p in l if over and p[0] in ACROSS]; l = across + [p for p in l if p not in across]; wide = max([x + kit[n].shape[1] - 2 for n, x, _ in across if n == 'beam'], default=0) - min([x for n, x, _ in across if n == 'beam'], default=0); assert not over or wide >= 320 + max(kit[n].shape[1] for n, _, _ in across), wide
-            at = len(self.lists); self.lists += struct.pack('>3h', len(l) - 1, len(across) if over else -1, wide)
-            for n, x, y in l: self.lists += struct.pack('>3h', x + kit[n].shape[1] // 2, -(y + (kit[n].shape[0] + 1) // 2), (at_block[n] - len(self.entries)) * ml.ENTRY_SIZE)
+        def listed(l, over, back):
+            across = [p for p in l if over and p[0] in ACROSS]; l = across + [p for p in l if p not in across]; beams = [(x, kit[n].shape[1]) for n, x, _ in across if n == 'beam']; wide = max([x + w - 2 for x, w in beams], default=0) - min([x for x, _ in beams], default=0); assert not beams or wide >= 320 + max(kit[n].shape[1] for n, _, _ in across), wide
+            return struct.pack('>4h', len(l) - 1, len(across) if over else -1, wide, 8 + 6 * len(l) if back else 0) + b''.join(struct.pack('>3h', x + kit[n].shape[1] // 2, -(y + (kit[n].shape[0] + 1) // 2), (at_block[n] - len(self.entries)) * ml.ENTRY_SIZE) for n, x, y in l)
+        for q, (l, over) in enumerate(layouts):
+            at = len(self.lists); self.lists += listed(l, over, back and not q)
+            if back and not q: self.lists += struct.pack('>4h6B', *back, *(c for block, sun in ((kit['leg'], 0.42), (kit['leg'], 0.62), (kit['beam'][-14:], 0.42)) for c in two_colours(block, sun, palette)))
             for step in range(ml.STEPS): self.put((-1 - at, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
         spare = room
         for share in (None, 2, 1):                          # as many sizes as there is room for: like any image, or one for every two steps, or for each
@@ -223,7 +250,7 @@ class Pictures:
                     if k not in made: size = 2 ** (-k / ml.STEPS_PER_OCTAVE); img = toned[n].at(up(kit[n].shape[1], size), up(kit[n].shape[0], size)); made[k] = self.add(img, img.shape[1] // 2, img.shape[0] // 2, True)
                     self.put(made[k])
             if len(self.gfx) - before <= room: best = (share, self.gfx, self.entries[first + len(layouts) * ml.STEPS:])
-            elif share is None: raise SystemExit('too many blocks: %d bytes' % (len(self.gfx) - before))
+            elif share is None or share == least: self.gfx, self.entries = gfx, entries[:first]; return None
             self.gfx, self.entries = gfx, entries[:first + len(layouts) * ml.STEPS]
         share, self.gfx, blocks = best; self.entries += blocks
         self.parts.append('%s %d, %s' % (name, len(self.gfx) - before, {None: 'as few sizes as other things', 2: 'half of the sizes', 1: 'all sizes'}[share])); return [first + q * ml.STEPS for q in range(len(layouts))]
@@ -231,7 +258,7 @@ class Pictures:
         before = len(self.gfx)
         for img, x, y in ml.frames(sheet_, wide): self.put(self.add(img, x, y))
         self.parts.append('%s %d' % (name, len(self.gfx) - before))
-    def pack(self, at_gfx, at_lists): return b''.join(struct.pack('>2L12H', at_lists - 1 - e[0] if e[0] < 0 else e[0] + at_gfx, 0 if e[0] < 0 or not e[1] else e[1] + at_gfx, *e[2:]) for e in self.entries)
+    def pack(self, at_gfx, at_lists): return b''.join(struct.pack('>2L12H', at_lists - 1 - e[0] if e[0] < 0 else e[0] + at_gfx, 0 if e[0] < 0 or not e[1] else e[1] + at_gfx, *(v & 0xffff for v in e[2:])) for e in self.entries)
 
 def main(build):
     lines = max(next(i for i, row in enumerate(mf.hill_map(hill)) if row is not None) for hill in mf.HILLS) - (mf.MAX_HORIZON - mf.HORIZON)
@@ -272,6 +299,15 @@ def main(build):
                 found.append('%s_%d\tequ\t%d' % (name, n, len(pictures.entries) * ml.ENTRY_SIZE)); path = os.path.join(HERE, 'assets/stages/tones/%s.png' % file); master = Toned(*tones.load(path), shades_of(stage['palette'])) if os.path.exists(path) and not isinstance(how, int) else ml.load(picture_of(file))[0]; W = master.shape[1]
                 if isinstance(how, int): pictures.frames(file, master, how)
                 else: pictures.ladder(file, master, W // 2, how)
+            if stage['palette'] in MIST:                # distant rivals in the mist, for rivals.s: three leans, in the sizes from MISTY_STEP on
+                found.append('MIST_RIVALS_%d\tequ\t%d' % (n, len(pictures.entries) * ml.ENTRY_SIZE)); before = len(pictures.gfx); cells = list(ml.toned_frames(*tones.load(os.path.join(HERE, 'assets/rival.png')), 128))
+                for cell, x, y in cells[1:4]:
+                    bike = Toned(*cell, shades_of(stage['palette']), tuple(v * 2 ** (-5 / 8) for v in cell[1].shape)); H, W = cell[1].shape; made = {}
+                    for step in range(MISTY_STEP, ml.STEPS):
+                        q = ml.SAME.get(step, step)
+                        if q not in made: z = 2 ** (-(q + 5) / 8); img = bike.at(max(1, round(W * z)), max(1, round(H * z))); made[q] = pictures.add(img, round(x * img.shape[1] / W), round(y * img.shape[0] / H))
+                        pictures.put(made[q])
+                pictures.parts.append('misty rivals %d' % (len(pictures.gfx) - before))
             wet = water(stage) if 'water' in stage else b''; at_look = at_rest + len(pattern) + len(pattern2); at_water = at_look + len(others[n]); at_entries = at_water + len(wet); at_sprites = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_lists = at_sprites + len(sprites); at_gfx = at_lists + len(pictures.lists); parts = pictures.parts
             if sprites: found.append('WINNER_AT\tequ\t%d\t\t\t; its palette and then its frames' % at_sprites)
             data = struct.pack('>4s2H6L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern), at_look if others[n] else 0, 0, at_water if wet else 0) + early + pattern + pattern2 + others[n] + wet + pictures.pack(at_gfx, at_lists) + sprites + pictures.lists + pictures.gfx
@@ -280,19 +316,23 @@ def main(build):
         places += found; line_of, packed = store('stage%d.bin' % n, data, SET_SIZE); table.append(line_of)
         print('stage %d: %d bytes of %d, %d packed, at %d%%: %s' % (n + 1, len(data), SET_SIZE, packed, round(k * 100), ', '.join(parts)), file=sys.stderr)
         lists = [stage['scenery'], stage['scenery2']]; number = {i: used.index(i) for i in used}; half = {i: IMAGES[i][0] for i in used if i in IMAGES}
-        for tier, (more, every, first, base) in enumerate(((MORE.get(stage['palette'], ()), 2, 1, EXTRA), ((('blocks', LANDMARK_HALF[stage['palette']]),) if kit else (), 17, 5, HUGE))):
+        for tier, (more, every, first, base) in enumerate(((MORE.get(stage['palette'], ()), 2, 1, EXTRA), ((('blocks', round(monument(stage['palette'], 1).shape[1] * 0.46)),) if kit else (), 17, 5, HUGE))):
             if not more: extra.append((tier, '\tdc.w\t0,0\n\tdc.l\t0,0,0')); continue
             lists = [with_more(items, more, every, first, k) for k, items in enumerate(lists)]
-            for k in np.arange(1, 0.7, -0.01):          # (smaller, until they fit: as above)
+            for least, k in [(None, k) for k in np.arange(1, 0.7, -0.01)] if not tier else [(2, k) for k in np.arange(1, 0.84, -0.01)] + [(None, k) for k in np.arange(1, 0.5, -0.01)]:          # (smaller, until they fit: as above. A gateway should have more sizes than other things, as long as the landmark does not become much smaller for that)
                 pictures = Pictures(); over = 0
-                if tier: _, over = pictures.built(kit[0], [(kit[2], False), (kit[1], True)], HUGE_SIZE - 1400 - (2 + len(kit[0])) * ml.STEPS * ml.ENTRY_SIZE, shades_of(stage['palette'])); number['blocks'] = HUGE; half['blocks'] = more[0][1]
+                if tier:
+                    pictures.cut_up('landmark', monument(stage['palette'], k)); number['blocks'] = HUGE; half['blocks'] = more[0][1]
+                    over = pictures.built(kit[0], [(kit[1], True)], HUGE_SIZE - ORDER_ROOM - 1500 - len(pictures.gfx) - len(pictures.entries) * ml.ENTRY_SIZE - (1 + len({p[0] for p in kit[1]})) * ml.STEPS * ml.ENTRY_SIZE, shades_of(stage['palette']), 'gateway', depth(*kit[:2]), least)
+                    if over is None: continue
+                    over, = over
                 for q, (i, h) in enumerate(more if not tier else ()):
                     master, stands = image(i, k)
                     pictures.ladder(i, master, stands); number[i] = base + q; half[i] = h
                 pattern, pattern2 = (b''.join(struct.pack('>4h', beside(x), half[i], number[i], ml.STEPS * ml.ENTRY_SIZE if i in MOVING else 0) for i, x in items) + struct.pack('>4h', 0, 0, -1, 0) for items in lists)
                 at_entries = 32 + len(pattern) + len(pattern2); at_lists = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_gfx = at_lists + len(pictures.lists); data = struct.pack('>4s2H6L', b'MORE', n, len(pictures.entries), at_entries, 32, 32 + len(pattern), 0, at_entries + over * ml.ENTRY_SIZE if tier else 0, 0) + pattern + pattern2 + pictures.pack(at_gfx, at_lists) + pictures.lists + pictures.gfx
                 if tier or len(data) <= MORE_SIZE - 400: break
-            assert len(data) <= (MORE_SIZE, HUGE_SIZE)[tier] - 400, '%s: %d bytes' % (more, len(data)); line_of, packed = store('stage%d_%s.bin' % (n, ('more', 'huge')[tier]), data, (MORE_SIZE, HUGE_SIZE)[tier]); extra.append((tier, line_of))
+            assert len(data) <= (MORE_SIZE, HUGE_SIZE - ORDER_ROOM)[tier] - 400, '%s: %d bytes' % (more, len(data)); line_of, packed = store('stage%d_%s.bin' % (n, ('more', 'huge')[tier]), data, (MORE_SIZE, HUGE_SIZE)[tier]); extra.append((tier, line_of))
             print('  with more memory: %d bytes, %d packed, at %d%%: %s' % (len(data), packed, round(k * 100), ', '.join(pictures.parts)), file=sys.stderr)
     # the rivals from one side and from the other, near the player: each size for two steps
     pictures = Pictures(); rgb, kind = tones.load(os.path.join(HERE, 'assets/rival_turned.png')); near = 5; common = shades_of('meadow')
@@ -316,6 +356,8 @@ WEATHER_SIZE	equ	%d
 SET_EARLY	equ	%d			; bytes with the colours and the backdrop
 MORE_SIZE	equ	%d
 HUGE_SIZE	equ	%d
+MISTY_STEP	equ	%d
+ORDER_ROOM	equ	%d
 SET_PLACES	macro				; for each: see stages.s
 %s
 	endm
@@ -352,7 +394,7 @@ SCREEN_COLOURS	rs.b	0
 	endc
 ; what else there is in the sets: from set_ladders of the set with the number at the end of the name
 %s
-''' % (len(TREE) + 2, len(STAGES), SET_SIZE, WEATHER_SIZE, at_rest, MORE_SIZE, HUGE_SIZE, '\n'.join(table), *('\n'.join(l for t, l in extra if t == tier) for tier in (0, 1)), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places + [tree]))
+''' % (len(TREE) + 2, len(STAGES), SET_SIZE, WEATHER_SIZE, at_rest, MORE_SIZE, HUGE_SIZE, MISTY_STEP, ORDER_ROOM, '\n'.join(table), *('\n'.join(l for t, l in extra if t == tier) for tier in (0, 1)), size, 512 // 8 * 2 * mf.BACKDROP_LINES, FADE, SKY_COLOURS, mf.BACKDROP_LINES, mf.FAR_ROWS + 3, size, '\n'.join(places + [tree]))
     out, lines = on_disk(); path = os.path.join(build, 'sets.bin'); open(path, 'wb').write(out); names.append('%d:%s' % (FIRST_TRACK, path)); open(os.path.join(build, 'stages.i'), 'w').write(re.sub('@([0-9]+)@', lambda m: lines[int(m[1])], text))
     # the high scores, empty at first, and the track that says whose disk this is: scores.s
     for track, name, data in ((SCORES - 1, 'disk_id.bin', b'INTO THE RED, SCORES IN TRACK %d' % SCORES), (SCORES, 'scores.bin', bytes(512))): open(os.path.join(build, name), 'wb').write(data.ljust(TRACK, b'\0')); names.append('%d:%s' % (track, os.path.join(build, name)))

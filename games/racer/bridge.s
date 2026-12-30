@@ -556,7 +556,7 @@ draw_line:
 	sub.w	d0,d2
 	sub.w	d1,d3				; (not below 0)
 	mulu	#SCREEN_ROW,d1
-	lea	GUARD_WORDS*2(a1,d1.l),a2
+	lea	ROW_LEFT(a1,d1.l),a2
 	move.w	d0,d1
 	asr.w	#4,d1
 	add.w	d1,d1

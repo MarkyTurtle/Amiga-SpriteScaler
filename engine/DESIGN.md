@@ -209,19 +209,27 @@ All this waits until the disk has nothing else to do, and loading a stage waits 
 ### Weather in the sprites (`games/racer/weather.s`)
 
 Between the panel and the top of the bike the player's six sprites have nothing to do, and a sprite can be used again further down. So each has a chain of nine small pictures and then the bike: rain, snow or blown sand,
-in 27 places at a time, for no blits. The chains are at the end of the memory for a stage's set.
+in 27 places at a time. The chains are at the end of the memory for a stage's set. The bike's picture has to be copied under them when it leans another way: the blitter does that as soon as it has cleared the screen (`bike_copy`), in a third of the time.
 
 ### Wide sprites on AGA (`games/racer/wide.s`)
 
-The AGA chips can fetch 64 pixels for each sprite. The bike then needs one attached pair, made at the start from the same six narrow sprites, and the other four are free. Each has a chain of eleven or twelve pictures from
-the top panel down to the lower one, so the weather covers the whole screen, in front of the road and behind the bike. Two of them are near, and two have smaller things that fall more slowly. Only the places are worked out for
-each update: about 46 pairs of control words.
+The AGA chips can fetch 64 pixels for each sprite. The bike then needs one attached pair, made at the start from the same six narrow sprites, and three more are used for what falls (`fetch.s` leaves no more than five). Each has a chain of eleven or twelve pictures from
+the top panel down to the lower one, so the weather covers the whole screen, in front of the road and behind the bike. Two of them are near, and one has smaller things that fall more slowly. Only the places are worked out for
+each update: about 35 pairs of control words.
 
 ![Rain in London and blossom in Japan](../docs/wide_weather.png)
 
 `FMODE` is for all sprites at once, and the panels are narrow. So the copper sets it with two moves: to wide where the player gets the sprites, and to narrow at the start of the lower panel. `BPLCON4` goes with it: the even
 sprites take their three colours from 32 on, where they have their own, and the odd ones share the bike's. The older chips take no notice of either register. The pictures and chains need 90K of chip memory above the first 512K; without it the
 game uses the narrow ones.
+
+### The picture fetched faster on AGA (`engine/src/fetch.s`)
+
+The five planes take 105 of the 227 times on the bus in each line, and the blitter waits. The AGA chips can fetch 32 pixels at a time, which takes half of that: 60 more in each line, or 30,000 cycles in each frame. It has to start 32 pixels
+before the picture then, and that is where the last three sprites get their data. The panels need six sprites. So the copper changes from one way to the other below the top panel, and back at the lower one.
+
+All addresses have to be multiples of 4. A row of the screen buffers has two more bytes for that (`ROW_LEFT`), on every machine. `floor.s` runs unchanged: at the start the table of columns gets steps of 32 pixels in place of 16, and the length of a
+line is changed in the twelve instructions that have it in them (`FETCH_HERE`). `fork_check.py` follows whole copper lists, and checks that every line shows the same pixels both ways.
 
 ### Crashes, smoke and rivals
 
@@ -282,7 +290,7 @@ one image, which halves the memory. That makes room for two lots of scenery in e
 loading anything, and for second pictures of what moves: windmill sails, casino lamps, cheering people. The first set also has the start banner and
 lights, and the last the finish banner, podium, cup and fireworks (`games/racer/ceremony.s`), and frames for the player's sprites.
 
-The racer has eighteen places, each with up to 84K of colours, horizon and scenery, and memory for one. A race goes to six of them, or seven. They are packed to between 14K and 28K, and lie on the disk one straight after another: a load brings in whole tracks, and what else is on the last of them must fit in what there is to spare for unpacking (`on_disk` in `make_stages.py`). The next is loaded over the last around the
+The racer has eighteen places, each with up to 78K of colours, horizon and scenery, and memory for one. A race goes to six of them, or seven. They are packed to between 14K and 28K, and lie on the disk one straight after another: a load brings in whole tracks, and what else is on the last of them must fit in what there is to spare for unpacking (`on_disk` in `make_stages.py`). The next is loaded over the last around the
 checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
 without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
 draw. A set is loaded into the end of the memory that it is unpacked to, a kilobyte at a time. The bike never waits: until everything has arrived there is just nothing beside the road.
@@ -312,7 +320,7 @@ race it is loaded as the next set would be, in the background, while the title's
 
 ### More on bigger machines
 
-After the set, a machine with memory for it loads another part of 30K (`tiers_wanted` in `stages.s`), with two more kinds of things for beside the road, and if it is fast one of 36K, with the blocks for gateways and landmarks. Each comes with patterns of its own, that say what stands where.
+After the set, a machine with memory for it loads another part of 30K (`tiers_wanted` in `stages.s`), with two more kinds of things for beside the road, and if it is fast one of 57K, with the blocks for gateways, and a landmark. Each comes with patterns of its own, that say what stands where.
 Gateways and landmarks are too many images for a slow machine, so that does not load them. On those machines some places also have a few objects less at a time (`thin`).
 
 Three screens are used in turn, so one slow update does no harm if the one before it is still waiting to be shown. Work that can wait asks `spare_time` (`display.s`) first: unpacking the next stage, making its masks, and changing the colours by a
@@ -369,11 +377,17 @@ Something large can be a list of parts, each an image and a place. It has a `LAD
 
 Images come in steps, so if the places did too, the whole thing would jump from size to size. They are worked out for the exact distance instead, two multiplications for each part. Each part's image is the next size up from what it should be, never a smaller one, and is drawn around its middle. So neighbours always overlap, now more, now less. When a part changes its size, its edge moves a pixel or two over or under the next part, and the whole grows as smoothly as the road. The blocks also come in more sizes than other images, as many as there is memory for.
 
-The racer's landmarks and gateways are made that way (`games/racer/blocks.py`). Each place has a kit of two to four blocks, such as a piece of tower, a piece of wall and a roof, from which both are built. A kit takes 8K to 24K. One landmark as a single picture took 45K to 58K.
+The racer's gateways are made that way (`games/racer/blocks.py`). Each place has a kit of two to four blocks, such as a piece of tower and a piece of wall. A kit takes 6K to 21K.
 
 A gateway has to open up as it comes over the player, but images do not grow any more when they are nearer than `Z_NEAR`. For the last few updates its legs move apart, and what is across the road rises over the screen, as closely packed as before: a block that leaves at one side comes in at the other. Gateways are half as high as they were at first, only just higher than the camera, and stand in rows of three, or of ten and more in some stages (`over_at`). While a long row goes by there is only a third of the scenery, and no landmarks. Close by, a gateway covers more of the screen than anything else, so its blocks have no mask if they have no holes: `draw_solid` moves three words for each word of the picture, not four, and what cannot be seen is left out (`blocks.py`).
 
 ![Gateways](../docs/gateways.png)
+
+The landmarks are single pictures again, as they are turned to the road and nothing in them is the same twice. Each is cut into up to five pieces, one of them a rectangle without holes, which needs no mask. Those pieces have to fit, so
+they all grow in steps, and `le_height` of the whole has the scale for its size. The planes of what is loaded are stored column by column, which packs a quarter smaller; `make_masks` puts them in order.
+
+A gateway has depth: three rectangles from the edges of its front to where those of its back would be, 44 further away (`draw_depth`), in the two colours there is most of on its legs in the shade, one of them for the courses. A second
+set of darker blocks looked the same and took five times as long.
 
 ## Rotation
 

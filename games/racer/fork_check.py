@@ -10,7 +10,7 @@ import machine68k as mk, make_floor as mf
 from link import link
 
 BEND, EDGE, HALF, KERB, H = 3200, 3, mf.ROAD_HALF, mf.ROAD_HALF + mf.KERB, mf.ROAD_HEIGHT
-FIRST, ROWS, GAP, PLANE, LANES = 4, 256 - mf.HORIZON, 2, 42, 1200          # FIRST_ROW, lines below the horizon, the guard word, PLANE_ROW, SPLIT_LANES
+FIRST, ROWS, GAP, PLANE, LANES = 4, 256 - mf.HORIZON, 4, 44, 1200          # FIRST_ROW, lines below the horizon, the guard word, PLANE_ROW, SPLIT_LANES
 program = link(open(sys.argv[1], 'rb').read(), 0x400, None); start = program.where
 label = {}; waiting = []                          # a label on a line of its own has the address of the next line with one
 for line in open(sys.argv[2]):
@@ -47,8 +47,8 @@ for z, cx, side, kerb in cases:
         away = BEND * (d - 2 * z + z * z / d) / 65536 * (row < fork); return -side * away, side * away
 # the one that is drawn
     mem.w_block(SCREEN, bytes(256 * 3 * PLANE)); mem.w32(label['back_buffer'], SCREEN); most[0] = max(most[0], call('draw_second_road', A1=SCREEN, A4=CLEARS, A6=0xdff000))
-    bits = np.unpackbits(np.frombuffer(bytes(mem.r_block(SCREEN, 256 * 3 * PLANE)), np.uint8)).reshape(256, 3, PLANE * 8); assert not bits[:, :, 320 + 16:].any() and not bits[:, :, :16].any(), 'beside the screen: ' + name
-    seen = (bits[:, 0] + 2 * bits[:, 1] + 4 * bits[:, 2])[mf.HORIZON:, 16:336]
+    bits = np.unpackbits(np.frombuffer(bytes(mem.r_block(SCREEN, 256 * 3 * PLANE)), np.uint8)).reshape(256, 3, PLANE * 8); assert not bits[:, :, :8 * GAP].any(), 'beside the screen: ' + name
+    seen = (bits[:, 0] + 2 * bits[:, 1] + 4 * bits[:, 2])[mf.HORIZON:, 8 * GAP:]
     for row in range(FIRST + 1, ROWS):          # (the first is further away than Z_MAX, where distance stops counting)
         s, (a, b) = scale[row], aside(row); first, second = (160 - cx * s + v for v in (a, b)); odd = depth[row] + cz >> 7 & 1; want = np.zeros(320, int); off = side * (x + 0.5 - first)
         if row < fork:
@@ -95,9 +95,52 @@ for over in (0, 255):
     for k in range(400):
         left, top, planes = rnd.randrange(-60, 330), rnd.randrange(-20, 250), rnd.randrange(1, 8); right, bottom = left + rnd.choice((rnd.randrange(1, 40), rnd.randrange(1, 360))), top + rnd.choice((rnd.randrange(1, 14), rnd.randrange(1, 90)))
         was = bytes(rnd.randrange(256) for _ in range(3 * PLANE)) * 256; mem.w_block(SCREEN, was); call('fill_box', D0=left & 0xffff, D1=right & 0xffff, D2=top & 0xffff, D3=bottom & 0xffff, D4=planes, A1=SCREEN, A6=0xdff000)
-        want = np.unpackbits(np.frombuffer(was, np.uint8)).reshape(256, 3, PLANE * 8).copy(); area = np.s_[max(0, top):max(0, bottom), max(0, left) + 16:max(0, min(320, right)) + 16]
+        want = np.unpackbits(np.frombuffer(was, np.uint8)).reshape(256, 3, PLANE * 8).copy(); area = np.s_[max(0, top):max(0, bottom), max(0, left) + 8 * GAP:max(0, min(320, right)) + 8 * GAP]
         for p in range(3):
             if planes >> p & 1: want[area[0], p, area[1]] = 1
             elif over: want[area[0], p, area[1]] = 0
         assert (np.unpackbits(np.frombuffer(bytes(mem.r_block(SCREEN, 256 * 3 * PLANE)), np.uint8)).reshape(want.shape) == want).all(), 'a rectangle from %d, %d to %d, %d, planes %d, over %d' % (left, top, right, bottom, planes, over); boxes += 1
 print('rectangles of tunnels and bridges: %d right' % boxes)
+
+# the display, as the copper list has it: where on every line is the first pixel of every plane in memory, on an old machine; and on one with the AGA chips, where fetch.s has other ways to fetch it?
+def shown(at):
+    regs = {0x108: 0, 0x10a: 0, 0x102: 0, 0x92: 0x30, 0x94: 0xd0, 0x1fc: 0, 0x100: 0x200}; now = 44 * 227; later = [(0, 0)] * 2; moves = []; jump = None
+    if aga: regs[0x94] = 0xd8
+    regs[0x108] = mem.r16(label['screen_mod'])
+    for _ in range(5000):
+        a, b = mem.r16(at), mem.r16(at + 2); at += 4
+        if a & 1:
+            if (a, b) == (0xffff, 0xfffe): break
+            assert b == 0xfffe; line = a >> 8; line += 256 * (line < now // 227 - 100); now = max(now, line * 227 + (a & 0xfe)) + 2
+        else:
+            now += 4; r = a & 0x1fe; moves.append((now, r, b))
+            if r in (0x84, 0x86, 0x80, 0x82): regs[-r] = b
+            if r in (0x88, 0x8a): r -= 8; at = regs[-(0x80 if r == 0x80 else 0x84)] << 16 | regs[-(0x82 if r == 0x80 else 0x86)]
+    else: raise AssertionError('the copper list does not end')
+    moves.sort(key=lambda m: m[0]); out = []; k = 0; point = [0] * 6
+    def until(t):
+        nonlocal k
+        while k < len(moves) and moves[k][0] <= t:
+            _, r, v = moves[k]; k += 1; regs[r] = v
+            if 0xe0 <= r < 0xf8: p = (r - 0xe0) // 4; point[p] = point[p] & 0xffff | v << 16 if r % 4 == 0 else point[p] & ~0xffff | v
+    for y in range(44, 44 + 256):
+        until(y * 227 + regs[0x92]); start, stop, mode = regs[0x92], regs[0x94], regs[0x1fc] & 3; unit = 16 if mode else 8; assert mode in (0, 1) and (start, stop) == ((0x28, 0xc8) if mode else (0x30, stop)); count = (stop - start) // unit + 1; long = count * (4 if mode else 2)
+        planes = regs[0x100] >> 12 & 7; two = regs[0x100] & 0x400; until(y * 227 + 0x38); s = regs[0x102]; assert long == (44 if aga else 42)
+        for p in range(planes): assert point[p] % (4 if mode else 2) == 0, 'line %d, plane %d is at $%x' % (y, p, point[p])
+        delay = lambda p: (s >> 4 & 15 | (16 if mode and s & 0x4000 else 0)) if p & 1 and two else 0
+        out.append([point[p] * 8 + (32 if mode else 16) - delay(p) for p in range(planes)]); assert not mode or s & 0xbf0f == 0
+        until(y * 227 + stop + unit)
+        for p in range(planes): point[p] += long + (regs[0x10a if p & 1 else 0x108] + 32768 & 65535) - 32768
+    return out
+aga = False; WIDE, FMODES = 0x140000, set(); mem.w32(label['floor_view'], VIEW); mem.w32(label['game_floor'], label['road_floor']); mem.w16(label['split_shown'], 0); views = []; hub = label['ch_wide'] - label['copper_head']
+for _ in range(60): views.append(struct.pack('>hHhhhhh', rnd.randrange(-200, 200), rnd.randrange(65536), H, mf.HORIZON, rnd.randrange(-6000, 6000), rnd.choice((0, 0, rnd.randrange(-200, 600))), rnd.randrange(512)))
+def look():
+    out = []
+    for k, view in enumerate(views):
+        for wide in ((0, 13) if aga else (0,)): mem.w_block(VIEW, view); mem.w16(LIST + hub + 2, wide if k % 7 else 0); call('update_floor_list', A1=LIST, A6=0xdff000); out.append((k, wide, shown(LIST)))
+    return out
+first = lambda: (call('build_copper', D2=SCREEN, A1=LIST), mem.w32(label['copper_first'], 0xfffffffe))
+first(); old = {k: v for k, _, v in look()}; aga = True; mem.w8(label['aga'], 1); mem.w16(0x10, 0); mem.w32(0x10, END); call('fetch_setup'); first(); n = 0
+for k, wide, v in look():
+    for y, (a, b) in enumerate(zip(old[k], v)): assert a == b or all(p == q or not any(mem.r_block(int(p) // 8, 40)) and not any(mem.r_block(int(q) // 8, 40)) for p, q in zip(a, b)), 'view %d, wide %d, line %d: planes at %s, not %s' % (k, wide, y, [q / 8 for q in b], [q / 8 for q in a]); n += 1
+print('fetch: %d lines are the same on a machine with the AGA chips' % n)

@@ -90,8 +90,8 @@ show_map:
 	bsr	map_frame
 	move.w	#$01a0,DMACON(a6)		; as display_on left it
 	move.w	#0,COLOR00(a6)
-	move.w	#SCREEN_MOD,BPL1MOD(a6)
-	move.l	#$003000d0,DDFSTRT(a6)
+	move.w	screen_mod,BPL1MOD(a6)
+	move.l	fetch_from,DDFSTRT(a6)
 	move.l	palette_at,a0
 	lea	COLOR00+2(a6),a1
 	moveq	#7-1,d0

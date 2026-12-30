@@ -8,6 +8,9 @@ SWITCH_LINE	equ	$1c
 
 ; in: a6 = CUSTOM
 display_on:
+	ifd	WIDE_FETCH
+	bsr	fetch_setup
+	endc
 	movem.l	buffer_a,d0-d5			; the first is shown, the second will be drawn first
 	move.l	d2,front_copper
 	movem.l	d3-d5,back_buffer
@@ -50,8 +53,13 @@ display_on:
 	endc
 	move.w	#$0024,BPLCON2(a6)		; sprites, then the front playfield, then the floor
 	move.l	#$2c812cc1,DIWSTRT(a6)
+	ifd	WIDE_FETCH
+	move.l	fetch_from(pc),DDFSTRT(a6)
+	move.w	screen_mod(pc),BPL1MOD(a6)
+	else
 	move.l	#$003000d0,DDFSTRT(a6)
 	move.w	#SCREEN_MOD,BPL1MOD(a6)
+	endc
 
 	move.l	#vblank_irq,$6c.w
 	bsr	build_first_copper
@@ -74,6 +82,9 @@ update_floor_list:
 	move.l	floor_view,a2
 	bsr	floor_update
 	move.l	(sp)+,a1
+	ifd	WIDE_FETCH
+	bsr	fetch_list
+	endc
 	bra	set_floor_pointers
 
 ; the floor's, sky's or backdrop's tables have new colours, or are others: all the copper lists need all of them again. Changes a0

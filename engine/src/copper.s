@@ -55,6 +55,9 @@ build_copper:
 	move.w	(a0)+,(a2)+
 	dbra	d0,.copy
 
+	ifd	WIDE_FETCH
+	add.l	#2,d2				; (the word before the guard)
+	endc
 	move.l	d2,d0
 	POINTER	ch_sky1-copper_head
 	add.l	#PLANE_ROW,d2
@@ -137,7 +140,7 @@ ch_sky3:	PTR	BPL3PTH
 ch_front3:	PTR	BPL5PTH			; not in use until the horizon, so they can be loaded early
 ch_floor2:	PTR	BPL4PTH
 	dc.w	BPLCON1,0
-	dc.w	BPL2MOD,SCREEN_MOD
+ch_mod:	dc.w	BPL2MOD,SCREEN_MOD
 	dc.w	BPLCON0,(PLANES<<12)|$0200
 	ifd	OWN_HUD
 	include	"panel_top.i"			; ch_band0 to 2, and the game's own colours
@@ -149,10 +152,17 @@ ch_band1:	dc.w	COLOR00,$047
 	dc.w	((28+$2c)<<8)|1,$fffe
 ch_band2:	dc.w	COLOR00,$158
 	endc
+	ifd	WIDE_FETCH
+	dc.w	((PLAYER_LINE-1+$2c)<<8)|1,$fffe
+ch_before:	dc.w	BPL1MOD,SCREEN_MOD,BPL2MOD,SCREEN_MOD	; to where the next line starts
+	endc
 ; the HUD's top panel is finished: give the sprites to the player
 	dc.w	((PLAYER_LINE+$2c)<<8)|1,$fffe
 	ifd	WIDE_SPRITES
 ch_wide:	dc.w	FMODE,0,BPLCON4,$0011		; narrow or wide, and where the even ones' colours are. Neither does anything on the older chips
+	endc
+	ifd	WIDE_FETCH
+ch_fetch:	dc.w	DDFSTRT,$30,DDFSTOP,$d0,BPL1MOD,SCREEN_MOD,BPL2MOD,SCREEN_MOD
 	endc
 ch_player:
 	rept	HUD_SPRITES

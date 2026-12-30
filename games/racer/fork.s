@@ -892,7 +892,7 @@ draw_second_road:
 	move.l	a3,d0
 	asl.l	#2,d0
 	add.l	d0,d7
-	add.l	#(HORIZON+FIRST_ROW)*SCREEN_ROW+GUARD_WORDS*2,a1
+	add.l	#(HORIZON+FIRST_ROW)*SCREEN_ROW+ROW_LEFT,a1
 	lea	road_widths(pc),a2
 	tst.w	front_side
 	bmi	.on_the_left
@@ -943,7 +943,7 @@ draw_second_road:
 	move.l	a3,d0
 	asl.l	#2,d0
 	add.l	d0,d7
-	add.l	#(HORIZON+FIRST_ROW)*SCREEN_ROW+GUARD_WORDS*2,a1
+	add.l	#(HORIZON+FIRST_ROW)*SCREEN_ROW+ROW_LEFT,a1
 	lea	split_widths(pc),a2
 	tst.w	front_side
 	bmi	.split_left
@@ -967,7 +967,7 @@ draw_second_road:
 .most:
 	sub.w	d1,d0
 	addq.w	#1,d0				; d0 = words
-	lea	(HORIZON+FIRST_ROW)*SCREEN_ROW+GUARD_WORDS*2(a1),a0
+	lea	(HORIZON+FIRST_ROW)*SCREEN_ROW+ROW_LEFT(a1),a0
 	add.w	d1,d1
 	add.w	d1,a0
 	move.l	a0,(a4)+

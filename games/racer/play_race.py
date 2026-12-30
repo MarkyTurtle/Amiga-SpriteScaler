@@ -26,6 +26,7 @@ if other: mem.w32(home + 20, 0x80000 if machine == 'fast' else address); mem.w32
 mem.w16(0x300, 0x60fe)
 for v in range(2, 64): mem.w32(v * 4, 0x300)
 
+PLANE_ROW = 44; LINE_ROW = 3 * PLANE_ROW          # bytes: engine.i
 class Chips(Drive):
     """The custom chips, as far as the game uses them."""
     def __init__(self):
@@ -58,12 +59,12 @@ class Chips(Drive):
         v = super().c8(a); return v & ~(0x80 if self.fire else 0) & ~(0x40 if self.left else 0) if a == 0xbfe001 else v
     def line(self, v):
         """Line mode: every pixel must be on the screen, and is something that has to be cleared again."""
-        g = self.regs; to = g[0x54] << 16 | g[0x56]; long = v >> 6; assert v & 63 == 2 and g[0x40] >> 8 & 15 == 0xb and g[0x60] == g[0x66] == 126, 'not a line'
+        g = self.regs; to = g[0x54] << 16 | g[0x56]; long = v >> 6; assert v & 63 == 2 and g[0x40] >> 8 & 15 == 0xb and g[0x60] == g[0x66] == LINE_ROW, 'not a line'
         signed = lambda n: (n + 32768 & 65535) - 32768; k = next(i for i, s in enumerate(screens) if s <= to < s + screen); assert self.shown != coppers[k] and not self.running, 'a line on the screen that is being shown, or while the blitter was running'
-        x, a, code, step, back = (to - screens[k]) % 42 * 8 + (g[0x40] >> 12), signed(g[0x52]), g[0x42] >> 2 & 7, signed(g[0x62]), signed(g[0x64]); at, minus = to - (to - screens[k]) % 42, bool(g[0x42] & 0x40); assert minus == (a < 0), 'the sign bit is wrong'
-        down = lambda: (0, 126 if not (code & 1 if code < 4 else code & 2) else -126); aside = lambda: ((-1 if code & (2 if code < 4 else 1) else 1), 0)
+        x, a, code, step, back = (to - screens[k]) % PLANE_ROW * 8 - 16 + (g[0x40] >> 12), signed(g[0x52]), g[0x42] >> 2 & 7, signed(g[0x62]), signed(g[0x64]); at, minus = to - (to - screens[k]) % PLANE_ROW, bool(g[0x42] & 0x40); assert minus == (a < 0), 'the sign bit is wrong'
+        down = lambda: (0, LINE_ROW if not (code & 1 if code < 4 else code & 2) else -LINE_ROW); aside = lambda: ((-1 if code & (2 if code < 4 else 1) else 1), 0)
         for _ in range(long):
-            assert 16 <= x < 336 and screens[k] <= at < screens[k] + screen, 'a line leaves the screen: column %d, %d' % (x - 16, (at - screens[k]) // 126); self.dirty[k][(at - screens[k] + SPARE + x // 16 * 2) // 2] |= g[0x40] & 0xff != 0x0a
+            assert 16 <= x < 336 and screens[k] <= at < screens[k] + screen, 'a line leaves the screen: column %d, %d' % (x - 16, (at - screens[k]) // LINE_ROW); self.dirty[k][(at - screens[k] + SPARE + 2 + x // 16 * 2) // 2] |= g[0x40] & 0xff != 0x0a
             for main in ((True, False) if a >= 0 else (True,)): dx, dy = (down() if main else aside()) if code < 4 else (aside() if main else down()); x += dx; at += dy
             a += back if a >= 0 else step
         self.now += long * 8; self.busy = self.now; self.running = True; self.blits += 1; self.lines = getattr(self, 'lines', 0) + 1
@@ -72,6 +73,10 @@ class Chips(Drive):
         g = self.regs; words, lines = v & 63 or 64, v >> 6 or 1024; to = g[0x54] << 16 | g[0x56]; mod = (g[0x66] + 32768 & 65535) - 32768; end = to + (lines - 1) * (words * 2 + mod) + words * 2; self.finish()
         name = 'a blit of %d x %d to $%x-$%x: ' % (words, lines, to, end)
         assert not self.running, name + 'another was running'
+        if g[0x40] == 0x9f0:          # the bike's picture into the chains of the weather
+            w_at, w_from = area + equ['SET_SIZE'] - equ['WEATHER_SIZE'], g[0x50] << 16 | g[0x52]; assert w_at <= to and end <= w_at + equ['WEATHER_SIZE'] and mod >= 0, name + 'not where the weather is'
+            for k in range(lines): mem.w_block(to + k * (words * 2 + mod), bytes(mem.r_block(w_from + k * (words * 2 + g[0x64]), words * 2)))
+            self.running = True; self.busy = self.now = self.now + 4 * words * lines; self.blits += 1; self.copied = getattr(self, 'copied', 0) + 1; return
         k = max((i for i, s in enumerate(screens) if s - SPARE <= to and end <= s + screen + SPARE), key=lambda i: (self.shown != coppers[i], screens[i] <= to < screens[i] + screen), default=None)          # (a line at the end of one could be the first of the next)
         assert k is not None and mod >= 0, name + 'outside the screens'
         assert self.shown != coppers[k], name + 'on the screen that is being shown'
@@ -84,7 +89,7 @@ gfx, gfx_end = label['player_gfx'], label['player_gfx'] + os.path.getsize(os.pat
 route = os.environ.get('ROUTE', 'LRLR-'); second = range(4)          # left or right at each fork, in every second race. Then H for the side road from the last stage, or - for the finish. Between them, the routes in build.sh go everywhere
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
 get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; turned = set(); masked = set(); excused = False; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; mouths = set(); looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; need = {'plain': [1, 1, 2, 2], 'fast': [0, 1], 'expanded': [1, 3, 4]}[machine]; wanted = {'plain': bytes([0, 2, 0, 0, 0, 0, 1, 0]), 'fast': bytes([1, 0, 0, 0, 0, 0, 2, 0]), 'expanded': bytes([0, 1, 0, 1, 1, 0, 1, 0])}[machine]; kept = 0; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
-equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE|set_look)$', open(sys.argv[3]).read(), re.M))
+equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE|set_look|SET_SIZE|WEATHER_SIZE)$', open(sys.argv[3]).read(), re.M))
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
@@ -94,15 +99,15 @@ try:
             assert frames < 50 * 400 * races, 'it never ends'
             if machine == 'fast' and frames == 5: mem.w16(label['machine_time'], 40 if races == 1 else 200); mem.w8(label['processor'], 0 if races == 1 else 3); mem.w16(label['tiers_wanted'], 0xffff)
             wide = mem.r32(label['wide_area']); assert (wide != 0) == (machine == 'fast') or frames < 100, 'wide sprites'
-            if wide and phase == 2 and chips.shown in coppers:          # what the display makes of the sprites: the bike's, and four chains
-                w_at = next(a for a in range(chips.shown, chips.shown + 1600, 4) if mem.r16(a) == 0x1fc); w_moves = {mem.r16(w_at + 4 * k): mem.r16(w_at + 4 * k + 2) for k in range(26)}; assert w_moves[0x1fc] == 12 and w_moves[0x10c] == 0x21, 'the width'
+            if wide and phase == 2 and chips.shown in coppers:          # what the display makes of the sprites: the bike's, and three chains
+                w_at = next(a for a in range(chips.shown, chips.shown + 1600, 4) if mem.r16(a) == 0x1fc); w_moves = {mem.r16(w_at + 4 * k): mem.r16(w_at + 4 * k + 2) for k in range(34)}; assert w_moves[0x1fc] == 13 and w_moves[0x10c] == 0x21, 'the width'
                 for n in range(6):
                     w_to = w_moves[0x120 + 4 * n] << 16 | w_moves[0x122 + 4 * n]; w_place, w_end = w_moves[0x140 + 8 * n], w_moves[0x142 + 8 * n]; w_line = 0
                     assert w_to & 7 == 0 and wide <= w_to < wide + equ['WIDE_SIZE'] or not w_place | w_end, 'sprite %d from $%x' % (n, w_to); w_rows = 0
                     while w_place | w_end:
                         w_first, w_last = w_place >> 8 | (w_end & 4) << 6, w_end >> 8 | (w_end & 2) << 7; assert w_line < w_first < w_last and (n < 2 or w_last <= equ['PANEL_LINE'] + 0x2c) and (w_end >> 7 & 1) == (n == 1) and (n < 2 or 0x40 <= (w_place & 255) * 2 + (w_end & 1) < 0x1c0), 'sprite %d: lines %d to %d after %d' % (n, w_first, w_last, w_line)
                         w_line = w_last; w_to += 16 * (w_last - w_first); w_place, w_end = mem.r16(w_to), mem.r16(w_to + 8); w_to += 16; w_rows += 1
-                    assert w_rows == 1 if n < 2 else w_rows in (0, equ['WIDE_DROPS'] - 1, equ['WIDE_DROPS']), 'sprite %d: %d rows' % (n, w_rows); falls.add((get('weather'), w_rows > 0)) if n == 5 else None
+                    assert w_rows == 1 if n < 2 else w_rows in (0, equ['WIDE_DROPS'] - 1, equ['WIDE_DROPS']), 'sprite %d: %d rows' % (n, w_rows); falls.add((get('weather'), w_rows > 0)) if n == 4 else None
             if phase == 2 and mem.r32(label['turned_rivals']):
                 for k in range(22, 30): w_ob = min(mem.r32(label['draw_order'] + 4 * q) for q in range(30)) + 10 * k; w_ladder = mem.r32(w_ob + 6) - mem.r32(label['turned_rivals']); turned.add(w_ladder) if 0 <= w_ladder < 2 * 30 * 32 else None
             m_key = (get('set_loaded'), get('tiers_loaded'))

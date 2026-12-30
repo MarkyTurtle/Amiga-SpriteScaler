@@ -104,7 +104,7 @@ question marks on the route map.
 * **Everything beside the road** is drawn in perspective, from the rider's height. Signs, houses, cars and animals are turned towards the road, so each stands on one side only; trees and rocks can be on both. Some of the signs are for things that nobody can buy.
 * **Handling.** Bends push the bike outwards, by their sharpness and the square of the speed, and more so in the wet. The tyre smokes, the grass is slow and bumpy. Every stage has a bend that nobody gets round at full speed.
 * **Crashes** in three degrees, by speed: a knock, a slide, and over the top with the bike tumbling after.
-* **Gateways** across the road, one kind for each place. Only on a fast machine: they are many images at once, and looked jumpy on an A500. The opening is wide enough, but riding into a leg is a crash.
+* **Gateways** across the road, one kind for each place. Only on a fast machine: they are many images at once, and looked jumpy on an A500. One sees the inner sides of the legs, and what is above from below. The opening is wide enough, but riding into a leg is a crash.
 
   ![Gateways](docs/gateways.png)
 
@@ -125,11 +125,11 @@ The game looks at what there is, and shows more on a bigger machine. The title s
 |---|---|---|---|---|
 | 512K of chip memory only | Two sets in each stage. A little less at a time where it would be too slow | | | 50 frames a second mostly, with dips |
 | And 512K of other memory | Two more kinds of things in each stage | | | The same, or a little better |
-| A fast processor and enough memory, such as an A1200 | All of it | In every stage | In every stage | 50 frames a second, or a little less in a long row of gateways |
+| A fast processor and enough memory, such as an A1200 | All of it | In every stage | In every stage | 50 frames a second, now and then a little less at gateways |
 
 With the AGA chips the rain, the snow and the sand are all over the screen, and not only above the bike.
 
-(The short run to the finish has neither gateways nor landmarks.) The landmarks and gateways are built from small blocks that are used many times. This is all of them:
+(The short run to the finish has neither gateways nor landmarks.) The gateways are built from small blocks that are used many times. The landmarks are turned to the road. This is all of them:
 
 ![Landmarks](docs/landmarks.png)
 
@@ -164,6 +164,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `compose.s` | Large things made of several images |
 | `floor.s`, `checker.s`, `copper.s` | The road, with bends and hills; the checkerboard, from any height |
 | `backdrop.s` | Mountains and clouds on the horizon |
+| `fetch.s` | On AGA machines the picture is fetched twice as fast |
 | `player.s` | The player's character, in hardware sprites |
 | `hud.s`, `font.i` | Text in hardware sprites. A game can have a panel of its own instead |
 | `music.s` | A ProTracker module on two channels, which leaves the other two for sound effects |
@@ -190,7 +191,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `tunnel.s`, `bridge.s`, `works.s`, `over.s` | Tunnels, bridges, roadworks, gateways |
 | `ceremony.s`, `sound.s` | Start, banners, signs and finish; sounds |
 | `make_stages.py` | What each place looks like, the tree they are in, and the packing of it all |
-| `make_scenery.py`, `make_places.py`, `make_landmarks.py`, `blocks.py` | The pictures beside the road; what gateways and landmarks are built from |
+| `make_scenery.py`, `make_places.py`, `make_landmarks.py`, `make_monuments.py`, `blocks.py` | The pictures beside the road; the landmarks; what gateways are built from |
 | `make_player.py`, `make_ceremony.py`, `make_sounds.py` | The bikes and riders, the start and finish, the sounds |
 | `make_loading.py` | The picture that is there while the game loads |
 | `test_*`, `play_race.py` | Tests: see BUILDING.md |

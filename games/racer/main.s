@@ -24,6 +24,7 @@ START_SPEED	equ	20				; of the camera, before there is a race
 MUSIC		equ	1
 WEATHER		equ	1				; weather.s
 WIDE_SPRITES	equ	1				; wide.s
+WIDE_FETCH	equ	1				; fetch.s
 SECOND_ROAD	equ	1				; fork.s
 NO_CHECKER	equ	1
 OWN_HUD		equ	1				; panel.s

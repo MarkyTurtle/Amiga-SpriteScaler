@@ -71,7 +71,7 @@ draw_image:
 	mulu	#SCREEN_ROW,d1
 	add.l	d1,a1
 	add.w	d0,d0
-	lea	GUARD_WORDS*2(a1,d0.w),a1
+	lea	ROW_LEFT(a1,d0.w),a1
 	move.w	d5,d1
 	add.w	d1,d1				; d1 = bytes blitted per row
 	move.w	#PLANE_ROW,d2
@@ -164,7 +164,7 @@ draw_solid:
 	mulu	#SCREEN_ROW,d1
 	add.l	d1,a1
 	add.w	d0,d0
-	lea	GUARD_WORDS*2(a1,d0.w),a1
+	lea	ROW_LEFT(a1,d0.w),a1
 	mulu	#PLANES*64,d3
 	add.w	d5,d3				; d3 = BLTSIZE
 	add.w	d5,d5				; d5 = bytes blitted per row

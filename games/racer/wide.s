@@ -1,12 +1,12 @@
 ; wide.s - the bike and the weather on a machine with the AGA chips
 ;
-; There a sprite can be 64 pixels wide. So the bike needs one pair and not three, and the other four are free for what falls. They have nothing else to do from the top panel down to the lower one, so there
+; There a sprite can be 64 pixels wide. So the bike needs one pair and not three, and three more are free for what falls. They have nothing else to do from the top panel down to the lower one, so there
 ; is rain or snow all over the screen, beside the bike too, and not only above it.
 ;
 ; The panels keep narrow sprites: the copper changes the width between them (ch_wide, copper.s). A sprite's data is then in pieces of eight bytes: the first word of one says where it starts, the first word of the
 ; next where it ends, and each line has two of them, one for each plane. Their addresses have to be multiples of 8.
 ;
-; Each of the four has a chain of WIDE_DROPS pictures, one below the other, all the same. A row that leaves at the bottom comes back at the top. Two sprites are near, and two further away: smaller things, that fall more slowly.
+; Each of the three has a chain of WIDE_DROPS pictures, one below the other, all the same. A row that leaves at the bottom comes back at the top. Two sprites are near, and one further away: smaller things, that fall more slowly.
 ; Only the places are worked out each time. A sprite that is not one of a pair has three colours. The odd ones share the bike's sixteen, of which make_player.py keeps two pale ones in the right places for
 ; each; the even ones have their own (WIDE_COLOURS), as AGA can take those from anywhere.
 ;
@@ -19,7 +19,8 @@ WIDE_TOP	equ	WEATHER_TOP+$2c
 WIDE_END	equ	PANEL_LINE+$2c			; from this raster line on the sprites belong to the lower panel
 WIDE_DROPS	equ	(WIDE_END-WIDE_TOP-WIDE_LINES)/WIDE_SPACE+1
 WIDE_CHAIN	equ	WIDE_DROPS*WIDE_DROP+16
-WIDE_CHAINS	equ	4*WIDE_CHAIN			; for one buffer
+WIDE_FALLS	equ	3				; sprites for the weather: the bike has two, and fetch.s leaves no more than five
+WIDE_CHAINS	equ	WIDE_FALLS*WIDE_CHAIN		; for one buffer
 WIDE_ROUND	equ	384				; what is blown out at the left comes back at the right: the screen and a sprite
 WIDE_BIKES	equ	PLAYER_FRAMES*2*(PLAYER_LINES+1)*16
 WIDE_SIZE	equ	3*WIDE_CHAINS+WIDE_BIKES
@@ -94,7 +95,7 @@ wide_drops:
 	lea	-8(a3,d0.w),a3			; (four words for each kind, from WEATHER_SNOW on)
 	moveq	#3-1,d7
 .buffer:
-	moveq	#0,d6				; d6 = which of the four
+	moveq	#0,d6				; d6 = which of the three
 	move.w	#1987,wide_seed
 .chain:
 	move.w	d6,d0
@@ -168,7 +169,7 @@ wide_drops:
 	dbra	d0,.copy
 	lea	WIDE_CHAIN(a2),a2
 	addq.w	#1,d6
-	cmp.w	#4,d6
+	cmp.w	#WIDE_FALLS,d6
 	blt	.chain
 	dbra	d7,.buffer
 .done:
@@ -244,7 +245,7 @@ wide_blow:
 
 ; the bike, and the weather if there is any, into a copper list. Called by update_player. in: d0.w = the bike's image, a1 = list, a2 = its four moves for each sprite. Changes d0-d7/a0/a2-a5
 wide_player:
-	move.w	#$000c,ch_wide-copper_head+2(a1)	; 64 pixels,
+	move.w	#FETCH_WIDE,ch_wide-copper_head+2(a1)	; 64 pixels,
 	move.w	#$0021,ch_wide-copper_head+6(a1)	; and the even sprites' colours from 32 on
 	add.w	d0,d0
 	lea	player_anchors,a0
@@ -299,7 +300,7 @@ wide_player:
 	beq	.buffer
 	add.l	#WIDE_CHAINS,a4
 .buffer:
-	moveq	#0,d7				; d7 = which of the four
+	moveq	#0,d7				; d7 = which of the three
 .sprite:
 	move.l	a4,d1				; the copper starts it
 	add.l	#16,d1
@@ -367,8 +368,10 @@ wide_player:
 	lea	16(a2),a2
 	lea	WIDE_CHAIN(a4),a4
 	addq.w	#1,d7
-	cmp.w	#4,d7
+	cmp.w	#WIDE_FALLS,d7
 	blt	.sprite
+	clr.w	10(a2)				; the sixth
+	clr.w	14(a2)
 	rts
 
 ; control words. in: d2.w = column, d4.w = first raster line, d3.w = the one after the last. out: d0.w, d5.w

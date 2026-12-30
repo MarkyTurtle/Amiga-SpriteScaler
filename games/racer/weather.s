@@ -161,24 +161,14 @@ weather_player:
 	cmp.l	(a3),d1
 	beq	.same_bike
 	move.l	d1,(a3)
-	move.l	d1,a0
+	move.l	d1,bike_from
 	lea	WEATHER_DROPS*DROP+4(a4),a5
+	move.l	a5,bike_to
 	moveq	#1,d4
 	add.w	d7,d4
 	ext.l	d4
 	divu	#3,d4
-	subq.w	#1,d4
-	moveq	#HUD_SPRITES-1,d2
-.sprite:
-	move.l	a5,a3
-	move.w	d4,d3
-.lines:
-	move.l	(a0)+,(a3)+
-	move.l	(a0)+,(a3)+
-	move.l	(a0)+,(a3)+
-	dbra	d3,.lines
-	lea	CHAIN(a5),a5
-	dbra	d2,.sprite
+	move.w	d4,bike_third
 .same_bike:
 	add.w	d0,d0				; where the bike is, as in update_player
 	lea	player_anchors,a0
@@ -302,6 +292,43 @@ weather_player:
 	lea	16(a2),a2
 	dbra	d2,.start
 	rts
+
+; the bike's picture under the drops, if it is another one than in this buffer the last time. By the blitter, so it has to wait for the end of clearing: engine.s calls it then. The six sprites' data is one
+; after another where it comes from, and a chain apart where it goes. A row of a blit cannot be longer than 64 words, so it is done in three parts. in: a6 = CUSTOM. Changes d0-d3/a0-a1
+bike_copy:
+	move.w	bike_third(pc),d0
+	beq	.done
+	clr.w	bike_third
+	move.l	bike_from(pc),a0
+	move.l	bike_to(pc),a1
+	move.w	d0,d1
+	add.w	d1,d1				; d1 = words in a row,
+	move.w	#HUD_SPRITES<<6,d2
+	or.w	d1,d2				; d2 = BLTSIZE,
+	add.w	d1,d1				; d1 = bytes
+	WAITBLIT
+	move.l	#$09f00000,BLTCON0(a6)
+	move.l	#-1,BLTAFWM(a6)
+	move.w	d1,d0
+	add.w	d0,d0
+	move.w	d0,BLTAMOD(a6)			; the other two parts
+	move.w	#CHAIN,d0
+	sub.w	d1,d0
+	move.w	d0,BLTDMOD(a6)
+	moveq	#3-1,d3
+.part:
+	WAITBLIT
+	move.l	a0,BLTAPTH(a6)
+	move.l	a1,BLTDPTH(a6)
+	move.w	d2,BLTSIZE(a6)
+	add.w	d1,a0
+	add.w	d1,a1
+	dbra	d3,.part
+.done:
+	rts
+bike_from:	dc.l	0
+bike_to:	dc.l	0
+bike_third:	dc.w	0				; a third of its lines, with the one that ends it. 0: it is there
 
 ; the bike and the rider a little nearer to the colour of the sand. Changes d0-d2/d7/a0-a1
 dusty:

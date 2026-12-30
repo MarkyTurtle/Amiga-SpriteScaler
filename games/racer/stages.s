@@ -471,6 +471,7 @@ load_sets:
 	add.l	d1,d0
 	move.l	d0,masks_at
 	clr.w	mask_lines
+	sf	in_order
 	clr.l	mask_before
 	move.w	set_entries(a0),d0
 	subq.w	#1,d0
@@ -513,43 +514,108 @@ load_sets:
 .done:
 	rts
 
-; the images come without masks: those are what any of the three planes has, three times over. Some of them each time. Changes d0-d7/a0-a5
+; the images come column by column, each plane from top to bottom, because they pack a quarter smaller like that, and without masks. So first each is put in order: a line at a time, in the room for its mask. Then the
+; mask, which is what any of the three planes has, three times over, is made where the image was: the two change places. An image without a mask is put in order in the spare room at the end of the memory for large
+; things, and copied back. Some lines each time. Changes d0-d7/a0-a5
 make_masks:
 	bsr	spare_time
 	move.w	d0,d7
 	beq	.all_done
 	mulu	unpack_now+2,d7
-	lsr.l	#1,d7				; d7 = how many words this time, or a few more
+	lsr.l	#1,d7				; d7 = how many words this time, or a few more. Putting in order counts for more
 	move.l	masks_at(pc),a4
 .entry:
 	tst.w	masks_left
 	beq	.all_done
-	tst.l	le_mask(a4)
-	beq	.next				; it has none,
+	move.w	le_words(a4),d6			; d6 = its words,
+	beq	.next				; (it is made of others)
+	tst.w	mask_lines
+	bne	.go_on
+	tst.b	in_order
+	bne	.go_on
 	move.l	le_image(a4),d0
 	cmp.l	mask_before(pc),d0
-	beq	.next				; or it is the one before it again
-	move.w	le_words(a4),d6			; d6 = its words,
+	bne	.go_on
+	tst.l	le_mask(a4)			; the one before it again
+	beq	.same
+	move.l	-LADDER_ENTRY+le_image(a4),le_image(a4)
+	move.l	-LADDER_ENTRY+le_mask(a4),le_mask(a4)
+	bra	.same
+.go_on:
 	move.w	le_height(a4),d5
 	move.w	mask_lines(pc),d0
 	sub.w	d0,d5				; d5 = the lines still to do,
 	move.w	d7,d1
 	ext.l	d1
 	divu	d6,d1
+	tst.b	in_order
+	bne	.of_a_mask
+	lsr.w	#3,d1
+.of_a_mask:
 	addq.w	#1,d1
 	cmp.w	d1,d5
 	ble	.to_the_end
 	move.w	d1,d5				; and those for now
 .to_the_end:
-	mulu	le_rowbytes(a4),d0
-	move.l	le_image(a4),a0
-	add.l	d0,a0
-	move.l	le_mask(a4),a3
-	add.l	d0,a3
-	add.w	d5,mask_lines
 	move.w	d5,d1
 	mulu	d6,d1
+	move.w	d0,d2				; d2 = the first of them
+	mulu	le_rowbytes(a4),d0
+	add.w	d5,mask_lines
+	tst.b	in_order
+	bne	.make_it
+
+	lsl.l	#3,d1
 	sub.l	d1,d7
+	move.l	le_mask(a4),a1			; to there,
+	move.l	a1,d1
+	bne	.has_room
+	move.l	huge_area,a1
+	add.l	#HUGE_SIZE-ORDER_ROOM,a1
+.has_room:
+	add.l	d0,a1
+	move.l	le_image(a4),a0			; from here,
+	add.w	d2,a0
+	move.w	le_height(a4),d3		; and from one byte of a line to the next
+	move.w	d6,d4
+	add.w	d4,d4
+	add.w	d6,d4
+	subq.w	#1,d4				; d4 = words of a line, all planes, less 1
+	subq.w	#1,d5
+.row:
+	move.l	a0,a2
+	move.w	d4,d2
+.pair:
+	move.b	(a2),(a1)+
+	add.w	d3,a2
+	move.b	(a2),(a1)+
+	add.w	d3,a2
+	dbra	d2,.pair
+	addq.l	#1,a0
+	dbra	d5,.row
+	move.w	mask_lines(pc),d0
+	cmp.w	le_height(a4),d0
+	blt	.enough
+	clr.w	mask_lines			; now it is in order
+	st	in_order
+	move.l	le_mask(a4),d0
+	beq	.more
+	move.l	le_image(a4),mask_before	; (where the ones after it still say it is)
+	move.l	le_image(a4),le_mask(a4)
+	move.l	d0,le_image(a4)
+.more:
+	tst.l	d7
+	bgt	.entry
+	bra	.enough
+
+.make_it:
+	sub.l	d1,d7
+	move.l	le_mask(a4),d1
+	beq	.copy_back
+	move.l	d1,a3
+	add.l	d0,a3
+	move.l	le_image(a4),a0
+	add.l	d0,a0
 	move.w	d6,d4
 	add.w	d4,d4				; d4 = bytes for a plane of a line,
 	move.w	d4,d3
@@ -575,12 +641,29 @@ make_masks:
 	add.w	d3,a3
 	add.w	d3,a5
 	dbra	d5,.line
+	bra	.is_it_done
+.copy_back:
+	move.l	huge_area,a0
+	add.l	#HUGE_SIZE-ORDER_ROOM,a0
+	add.l	d0,a0
+	move.l	le_image(a4),a1
+	move.l	a1,mask_before
+	add.l	d0,a1
+	mulu	d6,d5
+	move.w	d5,d0
+	add.w	d5,d5
+	add.w	d0,d5				; d5 = words
+	subq.w	#1,d5
+.copy:
+	move.w	(a0)+,(a1)+
+	dbra	d5,.copy
+.is_it_done:
 	move.w	mask_lines(pc),d0
 	cmp.w	le_height(a4),d0
 	blt	.enough
-.next:
-	move.l	le_image(a4),mask_before
+	sf	in_order
 	clr.w	mask_lines
+.same:
 	lea	LADDER_ENTRY(a4),a4
 	subq.w	#1,masks_left
 	tst.l	d7
@@ -589,11 +672,15 @@ make_masks:
 	move.l	a4,masks_at
 .all_done:
 	rts
+.next:
+	clr.l	mask_before
+	bra	.same
 masks_at:	dc.l	0				; the LADDER_ENTRY to go on with,
-mask_before:	dc.l	0				; the image of the one before it,
+mask_before:	dc.l	0				; where the image of the one before it was,
 masks_left:	dc.w	0				; how many are left, with it,
 mask_lines:	dc.w	0				; and how many of its lines are done
 masks_begun:	dc.b	0
+in_order:	dc.b	0				; not 0: the image is, and the mask is next
 	even
 
 ; where each is on the disk

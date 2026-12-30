@@ -147,6 +147,12 @@ def india():
     return kit, gateway(kit, lintel, top), [('tower', -72, 0), ('tower', 61, 0), ('dome', -24, 51), ('bay', -40, 0), ('bay', 18, 0), ('mid', -18, 0)]
 KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine, egypt, norway, jungle, london, rome, petra, india)}; KITS.update(volcano=desert, autumn=meadow)
 
+def depth(kit, over):
+    """What compose.s has to know of a gateway to show the inner sides of its legs, and what is over the road from below: the distance from the middle to the middle of a leg, half of its width, the height of the middle of
+    the beams and half of theirs, or 0 if they have holes at the bottom."""
+    leg, beam = kit['leg'], kit['beam']; x = max(x for n, x, _ in over if n == 'leg'); y = min(y for n, _, y in over if n == 'beam'); h = len(beam)
+    return x + leg.shape[1] // 2, leg.shape[1] // 2, -(y + (h + 1) // 2), h // 2 if beam[-3:].all() else 0
+
 def build(kit, layout):
     """The whole of it, as one picture. Returns that, and the column of the middle."""
     x0 = min(x for _, x, _ in layout); x1 = max(x + kit[n].shape[1] for n, x, _ in layout); high = max(y + kit[n].shape[0] for n, _, y in layout); out = np.zeros((high, x1 - x0), np.uint8)

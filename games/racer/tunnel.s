@@ -715,7 +715,7 @@ ON_SCREEN	macro
 	sub.w	d0,d5
 	addq.w	#1,d5
 	mulu	#SCREEN_ROW,d2
-	lea	GUARD_WORDS*2(a1,d2.l),a2
+	lea	ROW_LEFT(a1,d2.l),a2
 	add.w	d0,a2
 	add.w	d0,a2
 	endm

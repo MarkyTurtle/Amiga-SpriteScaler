@@ -149,7 +149,7 @@ def main(build, backdrop, *names):
     picture = np.tile(picture, (1, ROW_W // BACKDROP_WRAP))
     strip = b''.join(pack(row, 2) for row in picture) + bytes(512)
     out = ['; made by engine/tools/make_floor.py: do not edit', '',
-           'FLOOR_BAND_BIT\tequ\t%d' % int(np.log2(BAND)), 'COLUMN_MIN\tequ\t%d' % COLUMN_MIN,
+           'FLOOR_BAND_BIT\tequ\t%d' % int(np.log2(BAND)), 'COLUMN_MIN\tequ\t%d' % COLUMN_MIN, 'COLUMN_MAX\tequ\t%d' % COLUMN_MAX,
            '',
            'floor_columns:'] + ['\tdc.w\t%d,%d' % column(x) for x in range(COLUMN_MIN, COLUMN_MAX + 1)]
     brows = []; groups = [(1, 1, 1, 1)]; out += ['', 'floor_counts:\t\t; for each hill: how many lines show each far row, and then for four near rows at a time which of floor_groups that is']

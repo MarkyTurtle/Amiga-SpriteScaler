@@ -64,6 +64,9 @@ run_game:
 	bsr	move_objects
 	bsr	sort_objects
 	bsr	wait_for_clear
+	ifd	WEATHER
+	bsr	bike_copy
+	endc
 	move.w	#$8400,DMACON(a6)		; from here on the CPU mostly waits for the blitter: let it have the memory first
 	move.l	back_buffer,a1
 	move.l	back_clear,a4
@@ -146,6 +149,9 @@ floor_view:	dc.l	view			; the VIEW for the floor and backdrop, if a game wants a
 	include	"floor.s"
 	ifnd	NO_CHECKER				; a game without that floor says so
 	include	"checker.s"
+	endc
+	ifd	WIDE_FETCH
+	include	"fetch.s"			; (after all that has FETCH_HERE in it)
 	endc
 	include	"objects.s"
 	include	"draw.s"

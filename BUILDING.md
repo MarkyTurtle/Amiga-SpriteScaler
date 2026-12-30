@@ -53,7 +53,7 @@ is shown when is in the game's `main.s`.
 ## Changing the racer's stages
 
 `games/racer/make_stages.py` has the colours, horizon and scenery of each stage, and `track.s` its road and its time. The pictures are
-drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 84K before packing, or 71K where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. Rome, Petra, India, the funfair and the advertisements are in `make_places.py`. What is in `SIDES` is turned to the road, and stands on that side of it only. Each picture is drawn twice: as an indexed one, for the route map and for `blocks.py`, and in `tones/` with all of its shades, from which
+drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 78K before packing, or 65K where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. Rome, Petra, India, the funfair and the advertisements are in `make_places.py`. What is in `SIDES` is turned to the road, and stands on that side of it only. Each picture is drawn twice: as an indexed one, for the route map and for `blocks.py`, and in `tones/` with all of its shades, from which
 `make_stages.py` makes each size (`engine/tools/tones.py`). What is only seen at the start and finish is drawn by `make_ceremony.py`.
 
 | To change | See |
@@ -61,7 +61,8 @@ drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus
 | Where the road bends and climbs, and the time for each stage | `track.s`. The build checks that each stage starts and ends straight and flat |
 | Where a tunnel, the storm, the fog or the roadworks are | The markers in `track.s` (`TUNNEL_3_AT`, `STORM_AT`, `FOG_AT`, `WORKS_AT` and so on) |
 | Where the gateways are | `over_at` in `over.s` |
-| What gateways and landmarks look like | `blocks.py`. `python3 games/racer/blocks.py out.png` shows them all |
+| What gateways look like | `blocks.py`. `python3 games/racer/blocks.py out.png` shows them all |
+| What landmarks look like | `MONUMENTS` in `make_monuments.py`, which draws them: `HORIZON=120 ROAD_HEIGHT=80 python3 games/racer/make_monuments.py`. Set those two for this command only |
 | Things for machines with more memory | `MORE` in `make_stages.py`, and `make_landmarks.py` |
 | Colours during the storm, in the fog or in a tunnel | `look` in `make_stages.py` |
 | The hidden stages, and how they end | `HIDDEN` in `make_stages.py`, and `hidden.s` |

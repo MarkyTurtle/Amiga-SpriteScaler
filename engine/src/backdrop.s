@@ -64,6 +64,7 @@ backdrop_update:
 	mulu	#FLOOR_COPPER,d1
 	add.w	d1,a0
 	move.w	d3,d1
+	FETCH_HERE 1
 	sub.w	#EMPTY_ROW+FETCH_BYTES,d1
 	move.w	d1,FIRST_MODULO(a0)		; from the empty row to the top of the backdrop
 	move.w	d7,d0
@@ -102,6 +103,7 @@ backdrop_update:
 	sub.w	d0,d1
 	bra.s	.empty_next
 .empty:
+	FETCH_HERE -1
 	move.w	#-FETCH_BYTES,FIRST_MODULO(a0)
 	lea	FLOOR_COPPER(a0),a0
 .empty_next:
@@ -109,12 +111,14 @@ backdrop_update:
 
 	move.l	backdrop_table,a4
 	move.w	d3,d1
+	FETCH_HERE 1
 	sub.w	#EMPTY_ROW+FETCH_BYTES,d1
 	move.w	d7,d0
 	sub.w	d5,d0
 	subq.w	#1,d0
 .line:
 	move.w	d1,FIRST_MODULO(a0)
+	FETCH_HERE -1
 	move.w	#BACKDROP_ROW-FETCH_BYTES,d1
 	move.w	d2,fc_scroll+2(a0)
 	move.w	(a4)+,fc_colour9+2(a0)
