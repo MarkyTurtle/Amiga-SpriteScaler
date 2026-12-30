@@ -10,6 +10,7 @@ Kept up to date as the project goes on.
 
 ## Last, when the rest is done
 
+- [ ] The real logo again: `LOGO_NOW` in `make_panel.py`
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
       smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, wider fetches (`FMODE`) to leave the CPU enough time, and more disk or tighter packing
 - [x] A less cartoonish look with 7 colours: light and shade, mixed colours and no outlines (`tones.py`)
@@ -103,7 +104,6 @@ Kept up to date as the project goes on.
 - [x] A mode without a time limit: one of the options
 - [x] Fire is the throttle and a second button the brake; the mouse; START GAME and OPTIONS on the title (`controls.s`)
 - [x] More options: sound, how quick the mouse is, a choice of buttons, no flashes. They are kept on the disk with the high scores
-- [ ] The real logo again: `LOGO_NOW` in `make_panel.py`
 - [x] The road beyond a tunnel can be seen through its far end, and the road in it through its mouth
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel, and 640 since the tunnels are drawn faster)
 - [x] A little less scenery on slow machines in the snow, on the beach, in the city, twilight and most of the newer places (`thin` in `stages.s`)
