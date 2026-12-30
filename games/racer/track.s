@@ -204,24 +204,20 @@ TUNNEL_3_LENGTH	equ	ROAD_LENGTH-TUNNEL_3_AT
 	ROAD	10240,0,0
 	STAGE_END	STAGE_3
 track_3:
-; twilight: winding, up and down, with an S that turns three times
+; India: wide and quick, with one tight corner after another through the town in the middle
 	ROAD	5120,0,0
-FOG_AT		equ	ROAD_LENGTH-1500		; (fog.s)
-	ROAD	5120,3200,-120
-	ROAD	3840,-3600,200
-	ROAD	3840,0,500
-FOG_LENGTH	equ	ROAD_LENGTH-FOG_AT
-	ROAD	3584,-6200,0
-	ROAD	3584,6400,0
-	ROAD	3584,-6200,0
-RAIN_AT		equ	ROAD_LENGTH
-	ROAD	3840,0,-160
-	ROAD	5120,4000,250
-	ROAD	3840,-2800,0
-	ROAD	5120,0,592
-	ROAD	5120,-4200,350
-	ROAD	3840,2400,-150
-RAIN_LENGTH	equ	ROAD_LENGTH-RAIN_AT
+	ROAD	5120,2600,0
+	ROAD	5120,-2200,150
+	ROAD	6400,0,-60
+	ROAD	3584,5200,0
+	ROAD	3072,-5200,0
+	ROAD	3584,6200,0
+	ROAD	3840,0,300
+	ROAD	3584,-6000,0
+	ROAD	5120,2600,-100
+	ROAD	5120,-3200,350
+	ROAD	6144,0,0
+	ROAD	3840,4400,200
 	ROAD	10240,0,0
 	STAGE_END	STAGE_4
 track_4:
@@ -276,14 +272,14 @@ BRIDGE_6_LENGTH	equ	ROAD_LENGTH-BRIDGE_6_AT-256
 	ROAD	5120,0,0
 	STAGE_END	STAGE_6
 track_6:
-; and the run to the finish. The people are there as soon as they are loaded
+; along the beach to the fair, a side road that few will see in time, and the run to the finish. The people are there as soon as they are loaded, and again after the fork
 	ROAD	5120,0,0
 	ROAD	5120,1400,0
 	ROAD	5120,-1400,0
-	ROAD	7680,0,0
+	ROAD	14080,0,0
 	STAGE_END	STAGE_7
 track_7:
-; Wales: over the mountains and down again, always turning, with one lane closed for roadworks on the way along the valley
+; Rome: over its hills, always turning, with one lane closed for roadworks, and over the river
 	ROAD	5120,0,0
 	ROAD	5120,2600,-208
 	ROAD	3840,-3000,-208
@@ -392,21 +388,21 @@ BRIDGE_12_LENGTH	equ	ROAD_LENGTH-BRIDGE_12_AT-256
 	ROAD	10240,0,0
 	STAGE_END	STAGE_12
 track_12:
-; between the volcanoes: sharp bends over sharp crests
+; Petra: winding between the walls of the canyon, in long bends that follow each other
 	ROAD	5120,0,0
-	ROAD	3840,4200,-208
-	ROAD	3840,0,560
-	ROAD	3584,-6200,300
-	ROAD	3840,3000,-160
-	ROAD	3840,-4400,-160
-	ROAD	3840,0,592
-	ROAD	3584,6300,300
-	ROAD	3584,-6300,0
-	ROAD	3840,0,-208
-	ROAD	3840,4600,500
-	ROAD	3840,-3400,0
-	ROAD	3840,0,560
-	ROAD	4096,-4800,200
+	ROAD	5120,2400,0
+	ROAD	5120,-2800,0
+	ROAD	5120,3000,100
+	ROAD	5120,-3200,0
+	ROAD	5120,0,-100
+	ROAD	4096,4200,0
+	ROAD	4096,-4200,0
+	ROAD	5120,2200,250
+	ROAD	5120,0,0
+	ROAD	3840,-5800,0
+	ROAD	3840,3600,0
+	ROAD	5120,-2000,-80
+	ROAD	6144,1200,300
 	ROAD	10240,0,0
 	STAGE_END	STAGE_13
 track_13:
@@ -466,12 +462,51 @@ track_15:
 	ROAD	3840,3800,250
 	ROAD	10240,0,0
 	STAGE_END	STAGE_16
+track_16:
+; the night, behind a side road: winding, up and down, with an S that turns three times
+	ROAD	5120,0,0
+FOG_AT		equ	ROAD_LENGTH-1500		; (fog.s)
+	ROAD	5120,3200,-120
+	ROAD	3840,-3600,200
+	ROAD	3840,0,500
+FOG_LENGTH	equ	ROAD_LENGTH-FOG_AT
+	ROAD	3584,-6200,0
+	ROAD	3584,6400,0
+	ROAD	3584,-6200,0
+RAIN_AT		equ	ROAD_LENGTH
+	ROAD	3840,0,-160
+	ROAD	5120,4000,250
+	ROAD	3840,-2800,0
+	ROAD	5120,0,592
+	ROAD	5120,-4200,350
+	ROAD	3840,2400,-150
+RAIN_LENGTH	equ	ROAD_LENGTH-RAIN_AT
+	ROAD	10240,0,0
+	STAGE_END	STAGE_17
+track_17:
+; between the volcanoes, behind the other: sharp bends over sharp crests
+	ROAD	5120,0,0
+	ROAD	3840,4200,-208
+	ROAD	3840,0,560
+	ROAD	3584,-6200,300
+	ROAD	3840,3000,-160
+	ROAD	3840,-4400,-160
+	ROAD	3840,0,592
+	ROAD	3584,6300,300
+	ROAD	3584,-6300,0
+	ROAD	3840,0,-208
+	ROAD	3840,4600,500
+	ROAD	3840,-3400,0
+	ROAD	3840,0,560
+	ROAD	4096,-4800,200
+	ROAD	10240,0,0
+	STAGE_END	STAGE_18
 ; beyond the finish
 track_tail:
 	ROAD	16384,0,0
 	dc.w	0
 track_starts:
-	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_10,track_11,track_12,track_13,track_14,track_15,track_tail
+	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_10,track_11,track_12,track_13,track_14,track_15,track_16,track_17,track_tail
 
 ; for each stage its length, and the time it adds, in seconds. Without a mistake they take, in this order, about 39, 40, 53, 37, 47, 47, 14, 50, 42, 48, 36, 39, 36, 39, 39 and 42
 STAGE_TIME	macro
@@ -482,16 +517,18 @@ stage_table:
 	STAGE_TIME	STAGE_1,51
 	STAGE_TIME	STAGE_2,45
 	STAGE_TIME	STAGE_3,52
-	STAGE_TIME	STAGE_4,39
+	STAGE_TIME	STAGE_4,44
 	STAGE_TIME	STAGE_5,50
 	STAGE_TIME	STAGE_6,48
-	STAGE_TIME	STAGE_7,15
+	STAGE_TIME	STAGE_7,19
 	STAGE_TIME	STAGE_8,49
 	STAGE_TIME	STAGE_9,46
 	STAGE_TIME	STAGE_10,50
 	STAGE_TIME	STAGE_11,41
 	STAGE_TIME	STAGE_12,43
-	STAGE_TIME	STAGE_13,41
+	STAGE_TIME	STAGE_13,46
 	STAGE_TIME	STAGE_14,43
 	STAGE_TIME	STAGE_15,43
 	STAGE_TIME	STAGE_16,46
+	STAGE_TIME	STAGE_17,42
+	STAGE_TIME	STAGE_18,44

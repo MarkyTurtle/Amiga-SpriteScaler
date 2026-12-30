@@ -548,7 +548,7 @@ rivals_start:
 	GRID
 rivals:
 	GRID
-rival_numbers:	dc.w	4,5,6,7,8,4			; how many in each stage
+rival_numbers:	dc.w	4,5,6,7,8,4,5			; how many in each stage
 bend_lean:	dc.w	0
 bend_slows:	dc.w	0				; what the bend here takes off their speed,
 bend_most:	dc.w	0				; and the most that it allows

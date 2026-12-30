@@ -129,12 +129,14 @@ place_line:
 	blt	place_signs
 	cmp.l	#Z_FAR-4,d6
 	bge	place_signs
-	cmp.w	#FINAL_STAGE,stage
+	cmp.w	#PLACES,next_place		; does the race end there?
 	bne	.checkpoint
-	cmp.w	#FINAL_PLACE,set_loaded
+	move.w	place,d0
+	cmp.w	set_loaded,d0
 	bne	.nothing
-	move.l	#set_area+GANTRY_TEXT_6,d7
-	add.l	set_area+set_ladders,d7
+	moveq	#en_words,d0
+	bsr	ending_part
+	move.l	d0,d7
 	lea	banner_parts(pc),a1
 	bra	banner
 .checkpoint:
@@ -350,6 +352,10 @@ finish_update:
 	eor.w	#15,d0
 .louder:
 	add.w	#14,d0
+	cmp.w	#HIDDEN_PLACE,place
+	blt	.crowd
+	moveq	#0,d0				; there is nobody there
+.crowd:
 	move.w	d0,crowd_noise
 	cmp.w	#PHASE_CEREMONY,phase
 	beq	.ceremony
@@ -361,7 +367,8 @@ finish_update:
 	add.l	#STOP_AT,d0
 	cmp.l	travelled,d0
 	bgt	.not_yet
-	cmp.w	#FINAL_PLACE,set_loaded		; (a very slow disk)
+	move.w	place,d0
+	cmp.w	set_loaded,d0			; (a very slow disk)
 	bne	.not_yet
 	move.w	#PHASE_CEREMONY,phase
 	clr.w	ceremony_time
@@ -405,7 +412,8 @@ finish_update:
 
 ; the fireworks, the podium and the people on it. in: d4.w, d5.w, a6 as for place_line, d6.l = how far the line is behind. Changes d0-d7/a0-a2
 place_ceremony:
-	cmp.w	#FINAL_PLACE,set_loaded
+	move.w	place,d0
+	cmp.w	set_loaded,d0
 	bne	.done
 	move.w	d5,-(sp)
 	lea	bursts(pc),a1
@@ -431,11 +439,6 @@ place_ceremony:
 	and.w	#31,d1
 	add.w	#92,d1
 	move.w	d1,bu_y(a1)
-	and.w	#$200,d0
-	beq	.first_kind
-	move.w	#BURST2_6-BURST_6,d0
-.first_kind:
-	move.w	d0,bu_kind(a1)
 	move.w	bu_next(a1),d0
 .waits:
 	move.w	d0,bu_time(a1)
@@ -452,10 +455,11 @@ place_ceremony:
 	ext.l	d0
 	divu	#BURST_TIME,d0
 	lsl.w	#5,d0				; * LADDER_ENTRY
-	add.w	bu_kind(a1),d0
 	ext.l	d0
-	add.l	#set_area+BURST_6,d0
-	add.l	set_area+set_ladders,d0
+	move.l	d0,-(sp)
+	moveq	#en_burst,d0
+	bsr	ending_part
+	add.l	(sp)+,d0
 	move.l	d0,ob_ladder(a0)
 	move.w	bu_x(a1),ob_x(a0)
 	move.w	bu_y(a1),ob_y(a0)
@@ -468,6 +472,8 @@ place_ceremony:
 	dbra	d7,.burst
 	addq.l	#2,sp
 
+	cmp.w	#HIDDEN_PLACE,place
+	bge	.no_podium
 	add.l	#STOP_AT+PODIUM_AHEAD,d6
 	cmp.l	#Z_FAR-4,d6
 	bge	.done
@@ -478,6 +484,7 @@ place_ceremony:
 	add.l	set_area+set_ladders,d0
 	move.l	d0,ob_ladder(a0)
 	lea	OBJECT(a0),a0
+.no_podium:
 
 	cmp.w	#PHASE_CEREMONY,phase
 	bne	.done
@@ -491,8 +498,8 @@ place_ceremony:
 	add.w	d4,d0
 	move.w	d0,ob_z(a0)
 	clr.w	ob_x(a0)
-	move.l	#set_area+PARKED_6,d0
-	add.l	set_area+set_ladders,d0
+	moveq	#en_parked,d0
+	bsr	ending_part
 	move.l	d0,ob_ladder(a0)
 	lea	OBJECT(a0),a0
 
@@ -503,6 +510,8 @@ place_ceremony:
 	move.w	#RIDER_LINE,player_y
 	rts
 .jumping:
+	cmp.w	#HIDDEN_PLACE,place
+	bge	hidden_ending
 	cmp.w	#LANDS,d7
 	bge	.landed
 	move.w	d7,d0
@@ -589,17 +598,41 @@ place_ceremony:
 .done:
 	rts
 
+; where a picture is that all three finishes have, each in its own set. in: d0.w = en_words, en_parked or en_burst. out: d0.l = its LADDER_ENTRYs
+ending_part:
+	move.l	a1,-(sp)
+	lea	endings(pc),a1
+	cmp.w	#HIDDEN_PLACE,place
+	blt	.known
+	lea	ENDING(a1),a1
+	beq	.known
+	lea	ENDING(a1),a1
+.known:
+	move.l	(a1,d0.w),d0
+	add.l	#set_area,d0
+	add.l	set_area+set_ladders,d0
+	move.l	(sp)+,a1
+	rts
+	rsreset
+en_words	rs.l	1
+en_parked	rs.l	1
+en_burst	rs.l	1
+ENDING		rs.b	0
+endings:
+	dc.l	GANTRY_TEXT_6,PARKED_6,BURST_6
+	dc.l	GANTRY_TEXT_16,PARKED_16,BURST_16
+	dc.l	GANTRY_TEXT_17,PARKED_17,BURST_17
+
 	rsreset
 bu_time		rs.w	1				; how long it has been burning; negative: until it goes off
 bu_next		rs.w	1
 bu_x		rs.w	1
 bu_y		rs.w	1
-bu_kind		rs.w	1
 BURST		rs.b	0
 bursts:
-	dc.w	-10,0,-70,105,0
-	dc.w	-24,0,60,115,BURST2_6-BURST_6
-	dc.w	-41,0,5,100,0
+	dc.w	-10,0,-70,105
+	dc.w	-24,0,60,115
+	dc.w	-41,0,5,100
 start_time:	dc.w	0
 finish_time:	dc.w	0
 ceremony_time:	dc.w	0

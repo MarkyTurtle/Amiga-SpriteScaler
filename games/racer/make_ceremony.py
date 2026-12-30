@@ -33,10 +33,16 @@ def post():
     y, x = np.mgrid[0:77, 0:13]; img = np.zeros((77, 13), int); k = y % 14
     img[(np.abs(x - 6 - (k - 6.5) * 0.7) < 1.1) | (np.abs(x - 6 + (k - 6.5) * 0.7) < 1.1)] = 2
     img[:, 1:3] = 4; img[:, 10:12] = 3; img[:, [0, 12]] = 1; img[:, 3] = 1; return img
+def leaning(img, least=0.7, narrow=0.86):
+    """A flat sign as if turned to the road: the edge near it is farther away, so it is lower. It stands on the same ground."""
+    h, w = img.shape; W = round(w * narrow); out = np.zeros((h, W), img.dtype)
+    for x in range(W):
+        t = x / (W - 1); k = 1 - (1 - least) * t; high, lift = round(h * k), round(h * 0.04 * t); out[h - lift - high:h - lift, x] = img[(np.arange(high) / k).astype(int).clip(0, h - 1), round(t * (w - 1))]
+    return out
 def chevron():
     """A sign that points to the right, on two legs."""
     img = np.zeros((38, 32), int); y, x = np.mgrid[0:38, 0:32]; img[24:, 5:8] = 3; img[24:, 24:27] = 3; img[24:, 7] = 1; img[24:, 26] = 1
-    img[0:27] = 1; img[1:26, 1:31] = 4; at = x + np.abs(y - 13) * 0.95; arrow = (at > 13) & (at < 24.5); img[2:25][arrow[2:25] & (x[2:25] > 1) & (x[2:25] < 30)] = 7; return img
+    img[0:27] = 1; img[1:26, 1:31] = 4; at = x + np.abs(y - 13) * 0.95; arrow = (at > 13) & (at < 24.5); img[2:25][arrow[2:25] & (x[2:25] > 1) & (x[2:25] < 30)] = 7; return leaning(img)
 def lights(k):
     """Three lamps, k of them red; 4: all green."""
     img = np.zeros((22, 64), int); y, x = np.mgrid[0:22, 0:64]; img[1:21] = 1; img[0, 1:63] = 3; img[21, 1:63] = 2; img[1:21, [0, 63]] = 2
@@ -121,7 +127,7 @@ if __name__ == '__main__':
     save('gantry_start', [board('START', 7, 4)], 'meadow'); save_shared('gantry_check', board('CHECKPOINT', 7, 4, 128)); save_shared('gantry_tile', tile()); save_shared('gantry_post', post()); save_shared('chevron_right', chevron()); save_shared('chevron_left', chevron()[:, ::-1]); save('lights', [lights(k) for k in range(5)], 'meadow')
     save('gantry_finish', [board('FINISH', 7, 6)]); save('crowd', [crowd(False)]); save('crowd2', [crowd(True)]); save('podium', [podium()])
     # (tags 13 to 15 are the parts of the bike that change colour)
-    save('burst', [burst(k, (6, 7)) for k in range(5)]); save('burst2', [burst(k, (5, 6)) for k in range(5)])
+    save('burst', [burst(k, (6, 7)) for k in range(5)])
     jobs = [('winner', k) for k in range(4)] + [('parked', 0)]
     with Pool() as pool: drawn = pool.map(draw, jobs, 1)
     save('official', [official(k) for k in range(3)]); save('parked', [np.select([drawn[4] == 15, drawn[4] == 13, drawn[4] == 14], [7, 2, 1], drawn[4])]); frames, palette = quantise([(r[:, 40:88], s[:, 40:88], t[:, 40:88]) for r, s, t in drawn[:4]], 15)

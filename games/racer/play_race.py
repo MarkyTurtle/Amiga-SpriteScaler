@@ -81,8 +81,8 @@ class Chips(Drive):
         self.blits += 1
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + os.path.getsize(os.path.join(os.path.dirname(sys.argv[3]), 'player.spr'))     # (the last of what is loaded at the start)
-route = os.environ.get('ROUTE', 'LRLR'); second = range(4)          # left or right at each fork, in every second race. Between them, the routes in build.sh go everywhere
-screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 8], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 12, 5]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
+route = os.environ.get('ROUTE', 'LRLR-'); second = range(4)          # left or right at each fork, in every second race. Then H for the side road from the last stage, or - for the finish. Between them, the routes in build.sh go everywhere
+screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
 get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; need = {'plain': 2, 'fast': 1}.get(machine, 0); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
 equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE)$', open(sys.argv[3]).read(), re.M))
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
@@ -105,7 +105,7 @@ try:
                     assert w_rows == 1 if n < 2 else w_rows in (0, equ['WIDE_DROPS'] - 1, equ['WIDE_DROPS']), 'sprite %d: %d rows' % (n, w_rows); falls.add((get('weather'), w_rows > 0)) if n == 5 else None
             if phase == 2: tiers.add((get('set_loaded'), get('tiers_loaded')))
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
-            branch = len(ended) % 2 and phase == 2 and get('stage') < 4 and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600 and not mem.r8(label['fork_passed']); turn = 1 if branch and route[get('stage')] == 'R' else -1
+            branch = len(ended) % 2 and phase == 2 and (get('stage') < 4 or get('stage') == 5 and route[4] == 'H') and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600 and not mem.r8(label['fork_passed']); turn = -1 if not branch else get('fork_side') if get('stage') == 5 else 1 if route[get('stage')] == 'R' else -1
             side = 0 if not branch else 90 * turn if get('split_shown') or turn == get('fork_side') else 0; aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
             chips.joy = bits(left, up) << 8 | bits(right, down); chips.button_2 = chips.left = chips.right = False
             if phase == 2: ridden.add(mem.r8(label['use_mouse']) > 0)
@@ -158,7 +158,7 @@ try:
             if phase == 2:                                              # the other colours come and go with what they are for
                 if get('bridge_on') and mem.r32s(label['bridge_z']) < 0: bridges.add(get('place')); assert get('hill') == 0 and abs(get('camera_x')) <= 200, 'off the bridge'
                 on, storm, look = get('tunnel_on'), mem.r8(label['storm_on']), get('look_shown'); looks.add((get('place'), 'tunnel' if on == 2 else 'storm' if storm else None, look)); strange = strange + 1 if look != get('look_wanted') else 0
-                flashes += mem.r8(label['flash_on']) > 0; assert not mem.r8(label['flash_on']) or get('place') == 3, 'lightning somewhere else'
+                flashes += mem.r8(label['flash_on']) > 0; assert not mem.r8(label['flash_on']) or get('place') == 16, 'lightning somewhere else'
                 assert strange < 150 and not (look and get('place') != get('set_loaded')), 'the wrong colours'
                 assert on != 2 or abs(get('camera_x')) <= 200, 'through the wall'; snowed = snowed + 1 if on == 2 and get('weather') else 0; assert snowed < 10, 'snow in the tunnel'          # (it stops in the same update, but a little later)
                 gate = next((k for k in range(13, 22) if mem.r16s(label['hit_half'] + 2 * k) < -1), None)          # a gateway across the road
@@ -186,8 +186,8 @@ except (AssertionError, Exception) as e:
 if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
     row = [0]; k = 0
-    for turn in route: k += turn == 'R'; row.append(ms_tree[len(row)][k])
-    assert ways == row + [6], 'not the way he wanted to go: %s, not %s' % (ways, row)
+    for turn in route[:4]: k += turn == 'R'; row.append(ms_tree[len(row)][k])
+    assert ways == row + [6] + ([16 if k < 2 else 17] if route[4] == 'H' else []), 'not the way he wanted to go: %s, not %s' % (ways, row)
     assert maps.get(2) == ways, 'no map after the race, or not the way it went: %s' % maps
     assert ridden == {machine == 'fast'}, 'not with what he chose: %s' % ridden
     assert machine != 'plain' or {(1, True), (1, False)} <= menu, 'the options do not work: %s' % menu
@@ -195,10 +195,10 @@ if races > 1:
     most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
     if {2, 4, 9} & set(ways): assert walls == 2 and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
     assert machine != 'fast' or {w for w, r in falls if r and w}, 'no rain or snow in the wide sprites'
-    has = set(range(16)) - {6} if machine == 'fast' else set(); assert legs == (2 if has else 0) and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
+    has = set(range(18)) - {6} if machine == 'fast' else set(); assert legs == (2 if has else 0) and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
     assert {5, 7, 8, 11, 14} & set(ways) <= bridges <= {5, 7, 8, 11, 14} and chips.lines > 1000, 'no bridge: %s' % bridges
     if 1 in ways: assert {(1, 'storm', 1), (1, None, 0)} <= looks, 'no sandstorm: %s' % looks
-    if 3 in ways: assert {(3, None, 1), (3, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
+    if 16 in ways: assert {(16, None, 1), (16, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
 print('race on a%s machine: %s; %d seconds, stages %s, places %s, best score %d, %d blits' % ({'plain': ' plain', 'expanded': 'n expanded', 'fast': ' fast'}[machine], ', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), ' '.join(map(str, ways)), most_points, chips.blits))

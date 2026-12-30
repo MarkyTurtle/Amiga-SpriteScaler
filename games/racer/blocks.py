@@ -119,7 +119,33 @@ def london():
     for a in (0, 42): d.rectangle((a, 24, a + 9, 61), 3, 1); d.polygon([(a, 24), (a + 4, 6), (a + 9, 24)], 2, 1)
     d.rectangle((21, 40, 30, 56), 6, 1); top = np.array(im); face = band(44, 42, 3); r = np.hypot(x - 21.5, y - 20.5); face[r < 18] = 1; face[r < 16.5] = 4; face[(r < 15) & (r > 12.5) & (np.abs(np.sin(6 * np.arctan2(y - 20.5, x - 21.5))) < 0.35)] = 1; face[6:22, 21:23] = 1; face[19:21, 22:31] = 1; face[:, 0] = face[:, -1] = 1; face[0:2] = 6; face[-2:] = 6
     kit = dict(leg=leg, lintel=lintel, top=top, face=face); return kit, gateway(kit, lintel, top), [('leg', -22, 42 * k) for k in range(3)] + [('face', -22, 126), ('top', -26, 167)]
-KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine, egypt, norway, jungle, london)}; KITS.update(volcano=desert, autumn=meadow)
+def rome():
+    """A triumphal arch, one after another, and the Colosseum."""
+    y, x = np.mgrid[0:42, 0:44]; leg = band(44, 42, 3); leg[(y % 10 == 9) & (x > 14)] = 2; leg[:, 15:17] = 1; leg[:, 3:14] = 4; leg[:, 11:15] = 3; leg[:, 6] = 3; leg[:, 1:3] = 2; leg = edged(leg, 6)
+    lintel = np.vstack([band(62, 3, 4), band(62, 1, 1), band(62, 11, 3), band(62, 2, 2), band(62, 4, 4), band(62, 6, 3), band(62, 1, 1)]); signs = (np.sin(np.arange(62) * 2.9) > -0.35) & (np.arange(62) % 14 > 1); lintel[6:12, signs] = 2; lintel[21:26, ::8] = 2; lintel[21:26, 1::8] = 4
+    top = np.zeros((40, 40), np.uint8); im = Image.new('L', (40, 40)); d = __import__('PIL.ImageDraw', fromlist=['x']).Draw(im); d.rectangle((3, 28, 36, 39), 3, 1); d.ellipse((15, 0, 23, 9), 4, 1); d.polygon([(12, 28), (14, 9), (25, 9), (28, 28)], 4, 1); d.polygon([(25, 10), (33, 27), (24, 27)], 7, 1); d.line((12, 12, 5, 3), 4, 2); top = np.array(im)
+    big = cut('colosseum', 90 - 50, 43, 90 + 14, 74); ground = cut('colosseum', 90 - 50, 105, 90 + 14, 137); attic = cut('colosseum', 90 - 50, 4, 90 + 14, 43)
+    side = lambda a: np.where(a == 3, 2, np.where(a == 4, 3, a))
+    kit = dict(leg=leg, big=filled(big, 1), attic=filled(attic, 2), dim=side(filled(big, 1)))
+    return kit, gateway(kit, lintel, top), [('attic', -84, 93)] + [('big', -84, 31 * k) for k in range(3)] + [('attic', -20, 93)] + [('dim', -20, 31 * k) for k in range(3)] + [('dim', 34, 31 * k) for k in range(2)]
+def petra():
+    """Arches of rock, and the front of a temple in the cliff."""
+    kit, over, _ = desert(); c = 95; ground = 181
+    col = cut('treasury', 95 + 34, ground - 74, 95 + 60, ground - 10); door = cut('treasury', 95 - 20, ground - 74, 95 + 20, ground - 10); house = filled(cut('treasury', 95 + 27, ground - 134, 95 + 57, ground - 80), 1); dome = cut('treasury', 95 - 20, ground - 148, 95 + 20, ground - 86); roof = cut('treasury', 95 - 32, ground - 88, 95 + 32, ground - 74)
+    kit = {'leg': kit['leg'], 'beam': kit['beam'], 'col': col, 'door': door, 'house': house, 'dome': dome, 'roof': roof}
+    return kit, over, [('dome', -20, 74), ('house', -47, 64), ('house', 17, 64), ('col', -46, 0), ('col', 20, 0), ('door', -20, 0), ('roof', -32, 64)]
+def india():
+    """A gate with a pavilion on each leg, and the white tomb."""
+    y, x = np.mgrid[0:42, 0:44]; leg = band(44, 42, 7); leg[:, 34:] = 2; leg[np.hypot(x - 21.5, 0) < 12] = 4; a = np.abs(x - 21.5); leg[(a < 9) & (y > 6 + a * a * 0.1)] = 3; leg[(a < 7) & (y > 9 + a * a * 0.12)] = 2; leg[:3] = 4; leg[3] = 1; leg[:, 0] = leg[:, -1] = 1
+    lintel = np.vstack([np.zeros((8, 64), np.uint8), band(64, 3, 4), band(64, 13, 7), band(64, 2, 6), band(64, 1, 1), np.zeros((9, 64), np.uint8)]); X = np.arange(64); 
+    for i in range(8): lintel[7 - i, np.abs(X % 16 - 7.5) < (5.5, 6, 6, 5.5, 4, 2.5, 1, 0.6)[i]] = 4
+    lintel[14:21, X % 16 < 2] = 6; lintel[16:19, np.abs(X % 16 - 9) < 3] = 4; hang = (6 * np.abs(np.sin(X * np.pi / 16))).astype(int)
+    for u in range(64): lintel[27:36 - hang[u], u] = 4; lintel[35 - hang[u], u] = 1
+    top = cut('chhatri', 36 - 21, 6, 36 + 21, 62); top[:, 0] = 0; m = 92; g = 143
+    dome = cut('mausoleum', m - 24, g - 131, m + 24, g - 60); tower = cut('mausoleum', m + 72 - 6, g - 108, m + 72 + 5, g - 3); wall = filled(cut('mausoleum', m - 40, g - 59, m + 40, g - 7), 4)
+    kit = dict(leg=leg, dome=dome[7:-6], tower=tower[:98], mid=wall[:, 22:58], bay=wall[:, 58:])
+    return kit, gateway(kit, lintel, top), [('tower', -72, 0), ('tower', 61, 0), ('dome', -24, 51), ('bay', -40, 0), ('bay', 18, 0), ('mid', -18, 0)]
+KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine, egypt, norway, jungle, london, rome, petra, india)}; KITS.update(volcano=desert, autumn=meadow)
 
 def build(kit, layout):
     """The whole of it, as one picture. Returns that, and the column of the middle."""

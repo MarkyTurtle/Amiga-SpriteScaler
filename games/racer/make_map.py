@@ -29,7 +29,7 @@ def write(img, text, x, y, c=1):
 def view(stage, ms, mf):
     """A small picture of a place, in full colour."""
     picture, c = ms.colours(stage); sky, back, road = (np.array(v).ravel() for v in c[1:]); rgb = lambda v: np.array([v >> 8, v >> 4 & 15, v & 15], float) * 17; w, h = 200, 112; out = np.zeros((h, w, 3)); line = 52
-    first = mf.HORIZON - mf.BACKDROP_LINES - mf.FLOOR_FIRST; shift = {'fuji': 90, 'horn': 60, 'dusk': 60, 'sea': 0, 'pyramids': 60, 'thames': 140, 'volcanoes': 40, 'skyline': 0}.get(stage['backdrop'], 30)
+    first = mf.HORIZON - mf.BACKDROP_LINES - mf.FLOOR_FIRST; shift = {'fuji': 90, 'horn': 60, 'dusk': 60, 'sea': 0, 'pyramids': 60, 'thames': 140, 'volcanoes': 40, 'skyline': 0, 'rome': 30, 'agra': 120, 'canyon': 40}.get(stage['backdrop'], 30)
     for y in range(line):
         i = first + mf.BACKDROP_LINES - line + y; out[y] = rgb(int(sky[i])); k = y - line + mf.BACKDROP_LINES
         if k >= 0: row = picture[k][np.arange(shift, shift + w) % 512]; out[y][row > 0] = np.array([rgb(int(back[k * 3 + v])) for v in range(3)])[row[row > 0] - 1]
@@ -38,7 +38,7 @@ def view(stage, ms, mf):
     seen = []
     for name, _ in stage['scenery'] + stage['scenery2']:
         if name not in seen: seen.append(name)
-    big = [n for n in seen if n not in ('streetlamp', 'lamp', 'bendsign', 'mailbox', 'araf', 'stonelantern', 'rock', 'icerock')]; pal = [np.array([int(d, 16) for d in v]) * 17 for v in ms.PALETTES[stage['palette']]]
+    big = [n for n in seen if n not in ('streetlamp', 'lamp', 'bendsign', 'mailbox', 'scooter', 'jars', 'oleander', 'araf', 'stonelantern', 'rock', 'icerock')]; pal = [np.array([int(d, 16) for d in v]) * 17 for v in ms.PALETTES[stage['palette']]]
     for name, x, y, k in ((big[1], 34, 84, 0.72), (big[2 % len(big)], 164, 80, 0.66), (big[0], 22, 106, 0.95), (big[-1], 178, 106, 0.95)):
         a = np.array(Image.open(ms.picture_of(name))); hh, ww = int(a.shape[0] * k), int(a.shape[1] * k); a = a[(np.arange(hh) / k).astype(int)][:, (np.arange(ww) / k).astype(int)]
         for j in range(hh):
@@ -56,7 +56,7 @@ def bike():
     words = lambda t: b''.join(struct.pack('>2H', *(sum(int(b) << 15 - i for i, b in enumerate(line >> p & 1)) for p in (0, 1))) for line in t)
     lower, upper = np.where((q > 0) & (q < 4), q, 0), np.where(q > 3, q - 3, 0); return [bytes(4) + words(t) + bytes(4) for t in (upper, lower)], [shades[3:], shades[:3]]
 
-def make(ms, mf, tree, names, final):
+def make(ms, mf, tree, names, final, hidden):
     img = np.zeros((H, W), np.uint8); draw_on = Image.fromarray(img); d = ImageDraw.Draw(draw_on); at = {}; rows = len(tree)
     for r, row in enumerate(tree):
         for k, place in enumerate(row): at[place] = (W // 2 + round((k - r / 2) * 62), FIRST + ROW * r)
@@ -76,8 +76,9 @@ def make(ms, mf, tree, names, final):
             x, y = at[place]; x -= WIDE // 2; img[y:y + TALL, x:x + WIDE] = 1; img[y + 1:y + TALL - 1, x + 1:x + WIDE - 1] = np.array(OWN)[index[:, k * (WIDE - 2):(k + 1) * (WIDE - 2)]]
             t = names[place]; w = len(t) * 5 + 3; y += TALL; img[y:y + 8, at[place][0] - w // 2 - 1:at[place][0] + w // 2 + 1] = 0; write(img, t, at[place][0], y + 1)
     x, y = end; c = (np.arange(7)[:, None] // 3 + np.arange(60) // 4) % 2; img[y:y + 7, x - 30:x + 30] = c; write(img, 'ROUTE MAP', W // 2, 3)
+    for k in range(len(hidden)): at[hidden[k]] = (x + 96 * (2 * k - 1), y); mark = np.array([[c == '#' for c in line] for line in ('.###.', '#...#', '..##.', '.....', '..#..')]); img[y:y + 5, at[hidden[k]][0] + (8, -12)[1 - k]:][:, :5][mark] = 2      # what else is there? They are not named
     points = [(0, 0, 0)] * (final + 1 + len(ms.STAGES))
-    for p, (x, y) in at.items(): points[p] = (x, y, y + TALL + 8)
+    for p, (x, y) in at.items(): points[p] = (x, y, y if p in hidden else y + TALL + 8)
     points[final] = (end[0], end[1], end[1]); points = points[:len(ms.STAGES)]
     # the file: distances first
     sprites, shades = bike(); move = lambda r, v: struct.pack('>2H', r, v); word = lambda c: int(c[0]) // 17 << 8 | int(c[1]) // 17 << 4 | int(c[2]) // 17
@@ -101,7 +102,7 @@ def make(ms, mf, tree, names, final):
 
 def show(path):
     import make_stages as ms, make_floor as mf
-    data, equs, (img, palettes, shades) = make(ms, mf, ms.TREE, ms.NAMES, ms.FINAL); out = np.zeros((H, W, 3), np.uint8); rgb = lambda v: [(v >> 8) * 17, (v >> 4 & 15) * 17, (v & 15) * 17]
+    data, equs, (img, palettes, shades) = make(ms, mf, ms.TREE, ms.NAMES, ms.FINAL, ms.HIDDEN); out = np.zeros((H, W, 3), np.uint8); rgb = lambda v: [(v >> 8) * 17, (v >> 4 & 15) * 17, (v & 15) * 17]
     for y in range(H):
         r = min(len(palettes) - 1, max(0, (y - FIRST + 2) // ROW)); pal = np.zeros((32, 3), np.uint8)
         for c, v in list(FIXED.items()) + list(zip(OWN, palettes[r])): pal[c] = rgb(v)

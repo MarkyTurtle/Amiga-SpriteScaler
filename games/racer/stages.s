@@ -24,10 +24,10 @@ PHASE_RACE	equ	2
 PHASE_LATE	equ	3
 PHASE_FINISHED	equ	4
 PHASE_CEREMONY	equ	5
-FINAL_STAGE	equ	STAGES-1
 MOVE_TIME	equ	9				; fiftieths between the two pictures of what moves
 
-QUIET		equ	4200				; no scenery for this long before a checkpoint,
+QUIET		equ	4200				; no scenery for this long before a checkpoint: the fork is where it ends,
+FINAL_QUIET	equ	7600				; and this long in the last stage, because the finish needs its crowds back after the fork,
 LEAD		equ	600				; and none of the next stage's until this far beyond it
 FADE_TIME	equ	6				; fiftieths for each step of the colours
 UNPACK		equ	1024				; bytes of a set to unpack at a time
@@ -92,6 +92,7 @@ stages_reset:
 	clr.w	turned_before
 	clr.w	split_side
 	bsr	fork_reset
+	move.w	#QUIET,quiet
 	clr.l	travelled
 	clr.l	race_time
 	clr.w	message_time
@@ -168,7 +169,7 @@ stages_update:
 	move.w	#PHASE_RACE,phase		; (it may have been too late, but not any more)
 	clr.w	end_time
 	move.w	stage,d0
-	cmp.w	#STAGES-1,d0
+	cmp.w	#PLACES,next_place		; is there anything after it?
 	bne	.next_stage
 	moveq	#PHASE_FINISHED,d0
 	move.w	d0,phase
@@ -192,6 +193,11 @@ stages_update:
 	lea	trail,a0
 	move.w	stage,d1
 	move.b	d0,(a0,d1.w)
+	move.w	#QUIET,quiet
+	cmp.w	#FINAL_PLACE,d0
+	bne	.not_final
+	move.w	#FINAL_QUIET,quiet
+.not_final:
 	mulu	#6,d0
 	lea	stage_table,a0
 	add.w	d0,a0
@@ -294,13 +300,15 @@ load_sets:
 	move.w	place,d2
 	tst.w	phase
 	beq	.this_one
-	cmp.w	#FINAL_PLACE,d2
-	beq	.this_one
 	move.l	checkpoint,d0
-	sub.l	#QUIET,d0
+	moveq	#0,d1
+	move.w	quiet,d1
+	sub.l	d1,d0
 	cmp.l	travelled,d0
 	bgt	.this_one
-	move.w	next_place,d2			; (fork_update has just seen to that)
+	cmp.w	#PLACES,next_place		; (fork_update has just seen to that)
+	beq	.this_one			; the race ends here
+	move.w	next_place,d2
 .this_one:
 	tst.b	map_wanted			; or the map, which comes after the last of them
 	beq	.a_place
@@ -777,11 +785,19 @@ place_scenery:
 	st	second_half
 	bsr	pattern_again
 .same_half:
-	cmp.w	#FINAL_PLACE,d1
-	beq	.some				; nothing to load any more
-	add.l	#QUIET,d0
+	cmp.w	#HIDDEN_PLACE,d1
+	bge	.some				; nothing to load any more
+	moveq	#0,d2
+	move.w	quiet,d2
+	add.l	d2,d0
 	cmp.l	checkpoint,d0
-	bge	.known
+	blt	.some
+	cmp.w	#FINAL_PLACE,d1			; the last stage's come back once the fork is past, for those who stay
+	bne	.known
+	tst.b	fork_passed
+	beq	.known
+	cmp.w	#PLACES,next_place
+	bne	.known
 .some:
 	moveq	#1,d3
 	bra	.known
@@ -830,7 +846,7 @@ place_scenery:
 	dbra	d2,.object
 	rts
 ; for each place a bit for each of the SCENERY objects that stays empty: where an A500 cannot keep up with all of them
-thin:	dc.w	0,0,%0010010010010,%0000100001000,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,0,%0010010010010,%0001000100010,%0001000100010
+thin:	dc.w	0,0,%0010010010010,%0001000100010,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0010010010010,%0001000100010,%0001000100010,%0000100001000,0
 
 ; windmills, lamps and people: from one picture to the other and back. in: d5.w = fiftieths. Changes d0-d1/a0-a1
 move_scenery:
@@ -857,6 +873,7 @@ phase:		dc.w	PHASE_TITLE
 stage:		dc.w	0				; how many are behind the player: 0 to STAGES-1
 place:		dc.w	0				; which of the sets, tracks and times this one has. The order depends on the way taken: fork.s
 travelled:	dc.l	0				; from the start of the race
+quiet:		dc.w	QUIET				; how long before the end of this stage the fork is
 checkpoint:	dc.l	STAGE_1				; where the stage ends,
 half_way:	dc.l	STAGE_1/2			; and its middle
 time_left:	dc.w	0				; in fiftieths

@@ -113,9 +113,9 @@ over_at:						; for each place. Not where there is a tunnel, a bridge, cones or 
 	OVER	12000,3,960
 	OVER	30000,3,960
 	OVER	48000,3,960
-	OVER	15500,3,960
-	OVER	33000,3,960
-	OVER	47000,3,960
+	OVER	14000,3,960
+	OVER	30000,3,960
+	OVER	48000,12,640
 	OVER	13000,3,960
 	OVER	24000,3,960
 	OVER	49000,12,640
@@ -125,9 +125,9 @@ over_at:						; for each place. Not where there is a tunnel, a bridge, cones or 
 	OVER	0,0,0
 	OVER	0,0,0
 	OVER	0,0,0
-	OVER	15000,3,960
-	OVER	30000,3,960
-	OVER	56000,3,960
+	OVER	14000,18,640
+	OVER	44000,16,640
+	OVER	58000,14,640
 	OVER	19000,3,960
 	OVER	33000,3,960
 	OVER	62500,18,640
@@ -140,9 +140,9 @@ over_at:						; for each place. Not where there is a tunnel, a bridge, cones or 
 	OVER	14000,3,960
 	OVER	44000,3,960
 	OVER	57000,3,960
-	OVER	14000,3,960
-	OVER	32000,3,960
-	OVER	0,0,0
+	OVER	15000,3,960
+	OVER	33000,3,960
+	OVER	54000,12,640
 	OVER	14000,3,960
 	OVER	32000,3,960
 	OVER	45000,12,640
@@ -152,3 +152,9 @@ over_at:						; for each place. Not where there is a tunnel, a bridge, cones or 
 	OVER	14000,3,960
 	OVER	32000,3,960
 	OVER	57000,3,960
+	OVER	15500,3,960
+	OVER	33000,3,960
+	OVER	47000,3,960
+	OVER	14000,3,960
+	OVER	32000,3,960
+	OVER	0,0,0

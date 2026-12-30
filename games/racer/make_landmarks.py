@@ -188,6 +188,7 @@ def viaduct():
             x = p[:, 0]; w = (p[:, 1] > 13) & (p[:, 1] < 20) & (p[:, 2] < -7) & ((x - x0) % 10 > 2.6) & (x > x0 + 2) & (x < x1 - 2); return np.where(p[:, 1] < 4, 1, np.where(w, 6 if not nose else 1, np.where(np.abs(p[:, 1] - 9.4) < 1.0, 4, np.where(p[:, 1] > 24, 3, 7))))
         return Part(box(((x0 + x1) / 2, 13, 0), ((x1 - x0) / 2, 13, 8), 1.6), 'd83830', 0.3, tag=c)
     return [carriage(-66, -3, False), carriage(3, 66, True)]
+sc.SIDES['billboard'] = (-1, *sc.SIGN)
 sc.SCENERY.update({
     'cow': ('meadow', cow, 72, 48, 0.98), 'gate': ('meadow', gate, 72, 42, 0.98), 'church': ('meadow', church, 156, 182, 0.98), 'wagon': ('desert', wagon, 80, 50, 0.98), 'dune': ('desert', dune, 100, 30, 0.98), 'arch': ('desert', arch, 208, 118, 0.98),
     'crystals': ('snow', crystals, 72, 70, 0.98), 'lift': ('snow', lift, 48, 98, 0.98), 'icecastle': ('snow', icecastle, 172, 172, 0.98), 'scarecrow': ('twilight', scarecrow, 76, 84, 0.98), 'gates': ('twilight', gates, 76, 66, 0.98), 'manor': ('twilight', manor, 172, 182, 0.98),

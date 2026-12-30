@@ -1,4 +1,4 @@
-; fog.s - the twilight stage: a fog bank between the tombs, and later a thunderstorm around the haunted houses
+; fog.s - the hidden stage in the night: a fog bank between the tombs, and later a thunderstorm around the haunted houses
 ;
 ; Fog is the set's other colours, and nothing drawn beyond a certain distance. It comes and goes as the sandstorm does (weather_part in storm.s).
 ;
@@ -8,7 +8,7 @@
 ;
 ; Where all this happens depends on the distance alone.
 
-FOG_PLACE	equ	3
+FOG_PLACE	equ	HIDDEN_PLACE
 FOG_SEES	equ	900				; how far, where it is thickest
 FOG_GROWS	equ	3000
 FLASH		equ	5				; fiftieths of light,
@@ -30,14 +30,14 @@ fog_update:
 	bne	.none
 	tst.w	phase
 	beq	.none
-	move.l	#STAGE_4-FOG_AT,d1
+	move.l	#STAGE_17-FOG_AT,d1
 	move.l	#FOG_LENGTH,d2
 	move.w	#FOG_GROWS,d3
 	move.w	#FOG_SEES,d0
 	bsr	weather_part
 
 	move.l	travelled,d1
-	add.l	#STAGE_4-RAIN_AT,d1
+	add.l	#STAGE_17-RAIN_AT,d1
 	sub.l	checkpoint,d1			; d1 = how far into the thunderstorm
 	bmi	.none
 	cmp.l	#RAIN_LENGTH,d1

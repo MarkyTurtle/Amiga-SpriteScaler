@@ -68,8 +68,8 @@ END
     python3 engine/tests/test_boot.py "$out/$TITLE.adf" "$out/$game.hunks"
     if [ -f "games/$game/fork_check.py" ]; then python3 "games/$game/fork_check.py" "$out/$game.hunks" "$out/main.lst"; fi
     if [ -f "games/$game/play_race.py" ]; then
-        riders=                 # five ways through the tree, which between them go everywhere. All at once
-        for way in plain:LLLL expanded:RRRR fast:LRLR plain:RRLR expanded:LLRL; do
+        riders=                 # five ways through the tree, and off its end, which between them go everywhere. All at once
+        for way in plain:LLLL- expanded:RRRRH fast:LRLRH plain:RRLR- expanded:LLRLH; do
             MACHINE=${way%:*} ROUTE=${way#*:} python3 "games/$game/play_race.py" "$out/$TITLE.adf" "$out/$game.hunks" "$out/main.lst" 2 & riders="$riders $!"
         done
         for rider in $riders; do wait $rider; done

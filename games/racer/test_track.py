@@ -11,14 +11,14 @@ m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem, R = m.cpu, m.mem, mk.Register
 code = open(sys.argv[1], 'rb').read(); mem.w_block(CODE, code); mem.w16(END, 0x60fe)
 bend, hill, starts, ease, pan, next_place = struct.unpack('>6L', code[8:32])
 places = []
-PLACES = 16; TREE = [[0], [7, 8], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 12, 5]]
+PLACES = 18; TREE = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5]]; ENDS = TREE[-1] + [16, 17]
 for n in range(PLACES + 1):
     at = mem.r32(starts + 4 * n); places.append([])
     while mem.r16(at): places[-1].append((mem.r16(at), mem.r16s(at + 2), mem.r16s(at + 4))); at += 6
 assert places[PLACES][0][1:] == (0, 0), 'what comes after the finish must be straight and flat'
 for n, place in enumerate(places[:PLACES]):
     assert all(ease <= n < 32768 and abs(b) <= 6400 and -208 <= h <= 592 for n, b, h in place)
-    assert all(place[k][1:] == (0, 0) and place[k][0] >= (5120 if k == 0 or n in TREE[-1] + [6] else 4200 + 4200 + ease // 2) for k in (0, -1)), 'place %d must start and end straight, flat, and for long enough' % n
+    assert all(place[k][1:] == (0, 0) and place[k][0] >= (5120 if k == 0 or n in ENDS else 4200 + (7600 if n == 6 else 4200) + ease // 2) for k in (0, -1)), 'place %d must start and end straight, flat, and for long enough' % n
 
 def call(offset, d0=0):
     cpu.w_sr(0x2700); cpu.w_sp(STACK); mem.w32(STACK, END); cpu.w_pc(CODE + offset); cpu.w_reg(R.D0, 0xabcd0000 | d0)
@@ -39,7 +39,7 @@ def shape(distance):
 
 rnd = random.Random(1982); steps = 0
 for drive in range(12):
-    turns = [rnd.randrange(2) for _ in TREE]; order = [row[sum(turns[1:k + 1])] for k, row in enumerate(TREE)] + [6]; sections = [s for n in order for s in places[n]]; lap = sum(s[0] for s in sections)
+    turns = [rnd.randrange(2) for _ in TREE]; order = [row[sum(turns[1:k + 1])] for k, row in enumerate(TREE)] + [6] + [[], [16], [17]][drive % 3]; sections = [s for n in order for s in places[n]]; lap = sum(s[0] for s in sections)
     ends = [sum(s[0] for n in order[:k + 1] for s in places[n]) for k in range(len(order))]; whole = sum(a[1] * ease // 2 + b[1] * (b[0] - ease // 2) for a, b in zip([(0, 0, 0)] + sections, sections))
     assert call(0) == (0, 0, 0); distance = 0
     while distance < 1.3 * lap:

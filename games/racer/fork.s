@@ -74,24 +74,39 @@ fork_reset:
 	move.w	#ROAD_LEFT,road_floor+fl_left
 	rts
 
-; which place comes next? in: d0.w = 0: the way on the left, 1: on the right. out: next_place. After the last row both lead to the finish, and from there to PLACES: see track_starts. Changes d0-d1/a0
+; which place comes next? in: d0.w = 0: the way on the left, 1: on the right. out: next_place. After the last row both lead to the finish, and that to PLACES: see track_starts. Changes d0-d1/a0
 choose_place:
 	move.w	place,d1
+	cmp.w	#FINAL_PLACE,d1
+	bne.s	.usual
+	moveq	#PLACES,d0			; the finish: straight on, or
+	tst.w	fork_taken
+	beq.s	.known
+	moveq	#HIDDEN_PLACE,d0		; to one of the hidden places
+	tst.w	fork_side
+	bmi.s	.known
+	addq.w	#1,d0
+	bra.s	.known
+.usual:
 	add.w	d1,d1
 	add.w	d0,d1
 	moveq	#0,d0
 	move.b	ways_on(pc,d1.w),d0
+.known:
 	move.w	d0,next_place
 	rts
 ways_on:
 	WAYS_ON
+hidden_left:	HIDDEN_LEFT				; the two places on the left of the last row
 
 ; how far away is the fork, and which way does the player go? Called when travelled is up to date. Changes d0-d3/a0-a1
 fork_update:
 	cmp.w	#PHASE_RACE,phase
 	blt	.no_fork
 	move.l	checkpoint,d3
-	sub.l	#QUIET,d3
+	moveq	#0,d0
+	move.w	quiet,d0
+	sub.l	d0,d3
 	sub.l	travelled,d3
 	move.l	d3,fork_z			; d3 = distance to it
 	bgt.s	.choice_done
@@ -138,7 +153,10 @@ fork_update:
 	tst.b	fork_passed
 	bne	.done
 	cmp.w	#FORKS,stage
-	bge	.done
+	blt.s	.has_one
+	cmp.w	#FINAL_PLACE,place
+	bne	.done
+.has_one:
 	cmp.l	#FORK_SEEN,d3
 	bgt	.done
 	cmp.l	#-FORK_GONE,d3
@@ -147,6 +165,17 @@ fork_update:
 	add.w	d0,d0
 	lea	fork_kinds(pc),a0
 	move.w	(a0,d0.w),d0
+	cmp.w	#FINAL_PLACE,place
+	bne.s	.its_kind
+	moveq	#-1,d0				; the side road from the last stage is on the left, for those who came by the left of the tree,
+	move.b	trail+ROUTE_ROWS-1,d1
+	cmp.b	hidden_left(pc),d1
+	beq.s	.its_kind
+	cmp.b	hidden_left+1(pc),d1
+	beq.s	.its_kind
+	moveq	#1,d0				; and on the right for the others
+.its_kind:
+	tst.w	d0
 	bne.s	.kind_known
 	cmp.l	#SPLIT_SEEN,d3
 	bgt	.done
@@ -158,7 +187,10 @@ fork_update:
 	move.w	d0,front_side
 	move.w	#1,fork_on
 	clr.w	fork_ending
+	cmp.w	#FINAL_PLACE,place		; (and nothing says where that goes)
+	beq.s	.no_names
 	bsr	name_places
+.no_names:
 	lea	set_area+set_colours+sc_road+FAR_ROWS*FAR_COLOURS,a0
 	moveq	#7,d1				; the kerbs' colour
 	cmp.w	#SNOW,place
@@ -254,6 +286,9 @@ fork_update:
 	slt	fork_open
 	tst.l	d3
 	sgt	names_shown
+	cmp.w	#FINAL_PLACE,place
+	bne.s	.done
+	sf	names_shown
 .done:
 	rts
 .no_fork:

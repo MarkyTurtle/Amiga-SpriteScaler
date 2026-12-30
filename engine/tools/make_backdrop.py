@@ -230,7 +230,50 @@ def foliage(w, h, haze):
     m = up < far; img[m] = np.where(patch > 0.5, 3, np.where(patch < -0.7, 1, 2))[m]; m = up < near; img[m] = np.where(patch > 0.9, 3, np.where(patch < 0.1, 1, 2))[m]
     return img, shades(h, haze, (0xace, 0xcdf, 0xfff), (0x743, 0xb53, 0xe94), 19, 0.6)
 
-BACKDROPS = {'pyramids': pyramids, 'fjord': fjord, 'canopy': canopy, 'thames': thames, 'foliage': foliage, 'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
+def rome(w, h, haze):
+    """Rome: a great dome, bell towers, pines like umbrellas, and what is left of an aqueduct."""
+    rng = np.random.default_rng(753); img = clouds(rng, np.zeros((h, w), int), 16, 5); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; hill = 9 + 5 * wave(rng, w, [(2, 0.7), (3, 0.5), (7, 0.2)]); img[up < hill] = 2; at = 0
+    while at < w: wide = int(min(rng.integers(7, 16), w - at)); top = hill[at] + rng.uniform(1, 7); m = (x >= at) & (x < at + wide) & (up < top) & (up > 3); img[m] = np.where((x - at) < wide * 0.6, 3, 2)[m]; img[m & (up > top - 1.6)] = 1; img[m & ((x - at) % 4 == 2) & (y % 4 == 1) & (up < top - 3)] = 1; at += wide + int(rng.integers(0, 9))
+    for c, r in ((120, 12), (372, 8)):
+        img[(np.abs(x - c) < r * 1.2) & (up < 18)] = 3; img[(np.abs(x - c) < r * 1.2) & (up < 18) & (x % 4 == 0)] = 2; d = np.hypot(x - c, (up - 18) * 0.86); img[(d < r) & (up >= 18)] = np.where(x < c + r * 0.2, 3, 2)[(d < r) & (up >= 18)]; img[(np.abs(d - r) < 0.8) & (up >= 18)] = 1; img[(np.abs(x - c) < 2) & (up > 17 + r) & (up < 23 + r)] = 2; img[(np.abs(x - c) < 0.7) & (up > 22 + r) & (up < 26 + r)] = 1
+    for c, tall in ((168, 31), (300, 27), (470, 30)): m = (np.abs(x - c) < 3) & (up < tall); img[m] = np.where(x < c + 1, 3, 1)[m]; img[m & (y % 6 == 0)] = 1; img[(np.abs(x - c) < (tall + 5 - up) * 0.7) & (up >= tall) & (up < tall + 5)] = 1
+    m = (x > 196) & (x < 280) & (up < 21); img[m] = 3; img[m & (up > 19.6)] = 2
+    for low, tall in ((1, 8.5), (11, 7)): a = np.abs((x - 196) % 9 - 4); img[m & (up > low) & (up < low + tall - a ** 2 * 0.16) & (a < 3.4)] = 1
+    for c, tall in ((36, 23), (54, 19), (70, 25), (330, 22), (416, 25), (434, 20), (500, 24)): img[(np.abs(x - c) < 1) & (up < tall)] = 1; img[((x - c) / 10) ** 2 + ((up - tall) / 3.4) ** 2 < 1] = 1
+    img[up < 3 + 1.5 * np.abs(np.sin(x * 0.21))] = 1; return img, shades(h, haze, (0xace, 0xcdf, 0xfff), (0x464, 0xb85, 0xfd9), 17, 0.7)
+
+def canyon(w, h, haze):
+    """Walls of red rock, up to the top, with the light between them."""
+    rng = np.random.default_rng(1812); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5
+    for layer, (c, base, deep) in enumerate(((3, 27, 13), (2, 24, 17), (1, 15, 12))):
+        top = np.repeat(rng.uniform(-1, 1, w // 16), 16)[:w] * deep * 0.5 + base + deep * wave(rng, w, [(3, 0.6), (5, 0.6)]) + rng.integers(0, 2, w); m = up < top; band = np.sin(up * 0.9 + 1.3 * np.sin(x * 0.05 + layer * 2) + layer) > 0.72; img[m] = c; img[m & band] = max(1, c - 1); edge = np.roll(top, 1) + 1.5 < top; img[m & edge[None].repeat(h, 0)] = min(3, c + 1); img[m & (np.sin(x * 0.55 + 2 * np.sin(x * 0.13 + layer)) > 0.93) & (up < top - 4)] = max(1, c - 1)
+    return img, shades(h, haze, (0x733, 0xb54, 0xe96), (0x522, 0x944, 0xd85), 26, 0.45)
+
+def agra(w, h, haze):
+    """Towers and domes along a river, in the mist of the morning."""
+    rng = np.random.default_rng(1632); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; far = 13 + 6 * wave(rng, w, [(3, 0.6), (7, 0.4), (19, 0.2)]) + 1.5 * np.abs(np.sin(np.arange(w) * 2 * np.pi * 30 / w)); img[up < far] = 3
+    def dome(c, r, base, k): a = np.abs(x - c); img[(a < r * 1.1) & (up < base)] = k; img[((a / r) ** 2 + ((up - base - r * 0.4) / (r * 0.95)) ** 2 < 1) & (up > base)] = k; img[(a < (base + r * 2.1 - up) * 0.4) & (up > base + r) & (up < base + r * 2.1)] = k
+    for c, r, base in ((60, 9, 14), (200, 13, 16), (344, 8, 15), (452, 11, 14)):
+        dome(c, r, base, 2); img[(np.abs(x - c) < r * 2.3) & (up < base - 1)] = 2
+        for s in (-1, 1): dome(c + s * int(r * 1.8), r * 0.36, base, 2); img[(np.abs(x - c - s * int(r * 2.9)) < 1.6) & (up < base + r * 1.5)] = 2; img[np.hypot(x - c - s * int(r * 2.9), up - base - r * 1.5) < 2.2] = 2
+        a = np.abs(x - c); img[(a < r * 0.4) & (up < base - 3 - a * 0.5)] = 1; img[(np.abs(a - r * 1.1) < 1.6) & (up < base - 5)] = 1
+    for c, tall in ((20, 21), (116, 25), (130, 20), (278, 24), (292, 19), (400, 23), (500, 26)):
+        img[(np.abs(x - c - np.sin(up * 0.12) * 1.5) < 0.9) & (up < tall)] = 1
+        for b in np.linspace(0.1, 3.04, 8): t = (x - c) * np.cos(b) + (up - tall) * np.sin(b) + 0; q = np.abs(-(x - c) * np.sin(b) + (up - tall) * np.cos(b) + t * t * 0.03 * np.sign(np.cos(b))); img[(t > 0) & (t < 9) & (q < 0.9)] = 1
+    img[up < 4 + 1.6 * np.abs(np.sin(x * 0.19)) + np.abs(np.sin(x * 0.43))] = 1; img[(np.abs(up - 11 - 1.5 * np.sin(x * 0.06)) < 1.0) & (np.sin(x * 2 * np.pi * 7 / w) > 0.3)] = 3
+    return img, shades(h, haze, (0x465, 0xa78, 0xfcb), (0x354, 0x967, 0xeba), 0, 0.5)
+
+def pier(w, h, haze):
+    """The seaside, with a pier: a big wheel, a roller coaster and a helter-skelter."""
+    img, out = sea(w, h, haze); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 14; deck = (x > 150) & (x < 430)
+    img[(up > 9) & (up < 33) & (x > 130) & (x < 440) & (img == 3) & (up > line)] = 0; img[deck & (up > line) & (up < line + 2.5)] = 3; img[deck & (up <= line) & (up > 5) & (x % 9 < 1.5)] = 1; img[deck & (np.abs(up - line) < 0.6)] = 1
+    r = np.hypot(x - 200, up - 32); a = np.arctan2(up - 32, x - 200); img[(np.abs(r - 14) < 1) | (r < 14) & (np.abs(np.sin(4 * a)) < 0.10)] = 1; img[(np.abs(r - 14.4) < 1.8) & (np.abs(np.sin(6 * a)) < 0.16)] = 3; img[(np.abs(np.abs(x - 200) - (32 - up) * 0.42) < 1) & (up < 32) & (up > line)] = 1
+    top = 24 + 9 * np.sin((x - 250) * 0.13) + 4 * np.sin((x - 250) * 0.071); m = (x > 248) & (x < 372); img[m & (np.abs(up - top) < 1.2)] = 3; img[m & (up < top - 1) & (up > line + 2) & ((x % 6 == 0) | ((x + y) % 12 == 0))] = 1
+    m = (np.abs(x - 396) < 6 - (up - line) * 0.12) & (up > line) & (up < line + 24); img[m] = np.where((x + 2 * y) % 8 < 4, 3, 1)[m]; img[(np.abs(x - 396) < (line + 30 - up) * 0.8) & (up >= line + 24) & (up < line + 30)] = 1
+    for c in (168, 420): m = (np.abs(x - c) < 7) & (up > line + 2) & (up < line + 8); img[m] = 3; img[m & (x % 4 < 2) & (up > line + 5)] = 1
+    return img, [[rgb(0x336), c[1], c[2]] if i < h - line else c for i, c in enumerate(out)]
+
+BACKDROPS = {'rome': rome, 'canyon': canyon, 'agra': agra, 'pier': pier, 'pyramids': pyramids, 'fjord': fjord, 'canopy': canopy, 'thames': thames, 'foliage': foliage, 'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
 
 if __name__ == '__main__':
     from PIL import Image

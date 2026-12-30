@@ -27,8 +27,17 @@ PALETTES = {
     'jungle':  ['000', '011', '343', '786', 'dec', '162', 'ac3', 'e52'],
     'london':  ['000', '112', '445', '889', 'ddd', '263', 'fd6', 'd22'],
     'autumn':  ['000', '211', '643', 'a86', 'fed', '473', 'fa3', 'd42'],
-    'finale':  ['000', '112', '437', '96a', 'fdc', '283', 'fc3', 'e43'],
+    'finale':  ['000', '113', '45a', '7ad', 'fff', '283', 'fd3', 'e34'],
+    'rome':    ['000', '211', '754', 'ba8', 'fed', '263', '8a4', 'c52'],
+    'petra':   ['000', '200', '733', 'b65', 'fca', '354', 'fd7', 'd42'],
+    'india':   ['000', '112', '645', 'a88', 'fee', '275', 'fb3', 'e35'],
 }
+# What is turned to the road, and drawn in perspective: which side of it each is for (make_stages.py keeps them there), by how many degrees, and from how close.
+# Signs the most; buildings and cars so that one sees two of their walls
+SIGN, HOUSE, CAR = (34, 120), (28, 190), (24, 170)
+SIDES = {**{n: (s, *SIGN) for n, s in (('neon', 1), ('bendsign', -1), ('moosesign', -1), ('araf', -1))},
+         **{n: (s, *HOUSE) for n, s in (('cottage', 1), ('cabin', 1), ('casino', 1), ('block', -1), ('slots', -1), ('hut', 1), ('teahouse', 1), ('chalet', -1), ('tent', 1), ('rorbu', 1), ('terrace', -1), ('barn', 1), ('haunted', -1), ('mailbox', -1), ('phonebox', 1), ('icecream', -1), ('ruin', -1))},
+         **{n: (s, *CAR) for n, s in (('bus', 1), ('cab', 1), ('taxi', 1), ('wagon', 1), ('woodfence', -1), ('wall', -1), ('gate', 1), ('fishrack', 1))}}
 FINE = int(os.environ.get('FINE', 4))
 
 def noise(p, size, seed=0):
@@ -561,7 +570,9 @@ def words(text, w=128):
 
 def draw(name):
     stage, make, w, h, scale = SCENERY[name]
-    figure = make(); rgb, solid, tag = render(figure, w, h, w // 2, h - 3, scale=scale, pitch=6, fine=FINE)
+    figure = make(); side, by, close = SIDES.get(name) or SIDES.get(name[:-1]) or (0, 0, None)
+    if side: figure = [p.turned(turn(y=side * by)) for p in figure]; w += 24; h += 14
+    rgb, solid, tag = render(figure, w, h, w // 2, h - 3, scale=scale, pitch=6, fine=FINE, close=close)
     pal = np.array([colour(c) for c in PALETTES[stage]]); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1); d[..., 0] = 9
     if stage in ('city', 'volcano', 'twilight'): d[..., 5:] += 0.5                       # bright: only for what is tagged
     r, g, b = np.moveaxis(rgb, -1, 0); d[..., 5:7] += np.where((g > r * 1.12) & (g > b * 1.12), 0, 0.5)[..., None]; d[..., 7] += np.where(r > g * 1.6, 0, 0.5)
