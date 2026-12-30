@@ -5,6 +5,7 @@ image.png:W is a sheet of frames W wide: things that are only drawn at full size
 image.png:W+N is a sheet of frames W wide too, each in every size and N sizes larger: the master is for a distance of 2^(-N/8) * Z_NEAR,
 so that the object goes on growing when it is that close.
 image.png:W- is a sheet of frames without masks, to save memory: the game has to make one before it can draw a frame (see the racer's crash.s).
+image.png with an alpha channel has all of its shades (tones.py), and gets its colours, those of the images before it, for each size.
 image.png@ is one image in fewer sizes, as described at SHARED: about 40% of the memory.
 
 For each image:
@@ -22,6 +23,7 @@ Each size is STEPS_PER_OCTAVE-th of a halving smaller than the last. Every image
 import os, sys
 import numpy as np
 from PIL import Image
+import tones
 
 PLANES = 3
 STEPS_PER_OCTAVE = 8
@@ -94,6 +96,15 @@ def frames(sheet, w):
         cell = sheet[:, x:x + w]; across, down = np.flatnonzero(cell.any(0)), np.flatnonzero(cell.any(1))
         yield cell[down[0]:down[-1] + 1, across[0]:across[-1] + 1], w // 2 - int(across[0]), len(cell) - int(down[0])
 
+def toned_frames(rgb, kind, w):
+    """The same for a sheet with all of its shades."""
+    for x in range(0, kind.shape[1], w):
+        cell = kind[:, x:x + w]; across, down = np.flatnonzero(cell.any(0)), np.flatnonzero(cell.any(1)); part = np.s_[down[0]:down[-1] + 1, across[0]:across[-1] + 1]
+        yield (rgb[:, x:x + w][part], cell[part]), w // 2 - int(across[0]), len(cell) - int(down[0])
+
+def toned_at(cell, k, pal):
+    rgb, kind = cell; H, W = kind.shape; w, h = max(1, round(W * k)), max(1, round(H * k)); return tones.indexed(*tones.smaller(rgb, kind, w, h), pal, mixed=w * h > tones.SMALL * W * H, shared=True)
+
 def main(build, *paths):
     out = ['; made by engine/tools/make_ladder.py: do not edit', '',
            'STEPS\t\tequ\t%d' % STEPS, 'Z_NEAR\t\tequ\t%d' % Z_NEAR, 'Z_GONE\t\tequ\t%d' % Z_GONE, 'Z_FAR\t\tequ\t%d' % Z_FAR,
@@ -102,13 +113,16 @@ def main(build, *paths):
     for path in paths:
         shares = path.endswith('@'); path, _, wide = path.rstrip('@').partition(':'); wide, _, near = wide.partition('+'); near = int(near or 0); bare = wide.endswith('-'); wide = wide.rstrip('-')
         name = os.path.splitext(os.path.basename(path))[0]
-        master, pal = load(path)
+        toned = Image.open(path).mode == 'RGBA'
+        if toned: assert wide and near and palette, name; rgb, kind = tones.load(path); master, pal = kind, palette; shades = np.array(palette).reshape(8, 3) / 255
+        else: master, pal = load(path)
         gfx.append('%s_gfx:\tincbin\t"%s.gfx"' % (name, name))
         assert palette in (None, pal), name + ': palette differs from the other images'
         palette = pal
         assert master.shape[0] <= 255 and (wide or master.shape[1] <= 304), name + ': too big for one blit'
         data = b''; rows = []
-        if near: images = [(i, round(x * i.shape[1] / f.shape[1]), round(y * i.shape[0] / f.shape[0])) for f, x, y in frames(master, int(wide)) for i in ladder(f, STEPS + near)]
+        if toned: images = [(i, round(x * i.shape[1] / c[1].shape[1]), round(y * i.shape[0] / c[1].shape[0])) for c, x, y in toned_frames(rgb, kind, int(wide)) for i in (toned_at(c, 2 ** (-s / STEPS_PER_OCTAVE), shades) for s in range(STEPS + near))]
+        elif near: images = [(i, round(x * i.shape[1] / f.shape[1]), round(y * i.shape[0] / f.shape[0])) for f, x, y in frames(master, int(wide)) for i in ladder(f, STEPS + near)]
         elif wide: images = frames(master, int(wide))
         else: images = [(i, i.shape[1] // 2, i.shape[0]) for i in ladder(master)]
         if shares: images = [images[SAME.get(k, k)] for k in range(len(images))]

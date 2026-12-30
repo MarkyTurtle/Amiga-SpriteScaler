@@ -161,7 +161,6 @@ def water(stage):
     colours(stage); even, odd = stage['water']; rows = [mf.fade(i, *pair) for i in range(mf.FAR_ROWS + 1) for pair in ((even, odd), (odd, even))]
     return struct.pack('>%dH' % (len(rows) + 1), 0xdef, *(int(c) for c in rows))
 
-MIXED = 0.12                                      # a picture smaller than this part of the whole has no mixed colours: far away they would only flicker
 class Toned:
     """A picture with all of its shades: tones.py. shape is what it is at full size, which may be smaller than what is on the disk."""
     mist, haze = 0, None                         # of the stage that pictures are being made for
@@ -169,7 +168,7 @@ class Toned:
     def at(self, w, h):
         rgb, kind = tones.smaller(self.rgb, self.kind, w, h); away = ml.Z_NEAR * self.shape[0] / h; lost = self.mist * (1 - np.exp(-max(0, away - MIST_FROM) / MIST_DEPTH))
         if lost: rgb = rgb * (1 - lost) + self.haze * lost; kind = np.where((kind > 0) & (lost > 0.3), tones.FREE, kind)          # (what is painted loses its colour as well)
-        return tones.indexed(rgb, kind, self.palette, mixed=w * h > MIXED * self.kind.size)
+        return tones.indexed(rgb, kind, self.palette, mixed=w * h > tones.SMALL * self.kind.size)
 def at(master, w, h): return master.at(w, h) if isinstance(master, Toned) else ml.scale(master, w, h)
 def shades_of(name): return np.array([scenery_colour(c) for c in PALETTES[name]])
 def lit_block(a, palette, across):
@@ -183,7 +182,7 @@ def image(name, k):
     path = os.path.join(HERE, 'assets/stages/tones/%s.png' % name); k *= RESIZE.get(name, 1)
     if os.path.exists(path):
         rgb, kind = tones.load(path); across = np.flatnonzero(kind.any(0)); foot = np.flatnonzero(kind[-4:].any(0)).mean() if IMAGES.get(name, IMAGES.get(name[:-1], (0, None)))[1] is not None or name in STANDS else kind.shape[1] / 2
-        rgb, kind = (v[:, across[0]:across[-1] + 1] for v in (rgb, kind)); return Toned(rgb, kind, shades_of(SCENERY[name][0]), tuple(max(1, round(v * k)) for v in kind.shape)), round((foot - across[0]) * k)
+        rgb, kind = (v[:, across[0]:across[-1] + 1] for v in (rgb, kind)); return Toned(rgb, kind, shades_of(SCENERY[name][0] if name in SCENERY else 'finale'), tuple(max(1, round(v * k)) for v in kind.shape)), round((foot - across[0]) * k)
     master, _ = ml.load(picture_of(name)); wide = master.shape[1]; master = ml.scale(master, *(round(n * k) for n in master.shape[::-1])) if k < 1 else master; across = np.flatnonzero(master.any(0)); hot = STANDS.get(name) or IMAGES.get(name, IMAGES.get(name[:-1], (0, None)))[1]                    # without its empty edges
     return master[:, across[0]:across[-1] + 1], (master.shape[1] // 2 if hot is None else round(hot * master.shape[1] / wide)) - across[0]
 
@@ -270,9 +269,9 @@ def main(build):
                     a = np.array(Image.open(os.path.join(HERE, 'assets/%s.png' % file))); pal = Image.open(os.path.join(HERE, 'assets/%s.png' % file)).getpalette()
                     sprites = struct.pack('>15H', *((pal[k] // 17 << 8) | (pal[k + 1] // 17 << 4) | pal[k + 2] // 17 for k in range(3, 48, 3))) + bytes(2) + b''.join(ms.convert(a[:, x:x + ms.WIDE]) for x in range(0, a.shape[1], ms.WIDE)); continue
                 if how == 'there': found.append('%s_%d\tequ\t%d' % (name, n, used.index(file) * ml.STEPS * ml.ENTRY_SIZE)); continue
-                found.append('%s_%d\tequ\t%d' % (name, n, len(pictures.entries) * ml.ENTRY_SIZE)); master, _ = ml.load(picture_of(file))
+                found.append('%s_%d\tequ\t%d' % (name, n, len(pictures.entries) * ml.ENTRY_SIZE)); path = os.path.join(HERE, 'assets/stages/tones/%s.png' % file); master = Toned(*tones.load(path), shades_of(stage['palette'])) if os.path.exists(path) and not isinstance(how, int) else ml.load(picture_of(file))[0]; W = master.shape[1]
                 if isinstance(how, int): pictures.frames(file, master, how)
-                else: pictures.ladder(file, master, master.shape[1] // 2, how)
+                else: pictures.ladder(file, master, W // 2, how)
             wet = water(stage) if 'water' in stage else b''; at_look = at_rest + len(pattern) + len(pattern2); at_water = at_look + len(others[n]); at_entries = at_water + len(wet); at_sprites = at_entries + len(pictures.entries) * ml.ENTRY_SIZE; at_lists = at_sprites + len(sprites); at_gfx = at_lists + len(pictures.lists); parts = pictures.parts
             if sprites: found.append('WINNER_AT\tequ\t%d\t\t\t; its palette and then its frames' % at_sprites)
             data = struct.pack('>4s2H6L', b'STAG', n, len(pictures.entries), at_entries, at_rest, at_rest + len(pattern), at_look if others[n] else 0, 0, at_water if wet else 0) + early + pattern + pattern2 + others[n] + wet + pictures.pack(at_gfx, at_lists) + sprites + pictures.lists + pictures.gfx
@@ -296,12 +295,12 @@ def main(build):
             assert len(data) <= (MORE_SIZE, HUGE_SIZE)[tier] - 400, '%s: %d bytes' % (more, len(data)); line_of, packed = store('stage%d_%s.bin' % (n, ('more', 'huge')[tier]), data, (MORE_SIZE, HUGE_SIZE)[tier]); extra.append((tier, line_of))
             print('  with more memory: %d bytes, %d packed, at %d%%: %s' % (len(data), packed, round(k * 100), ', '.join(pictures.parts)), file=sys.stderr)
     # the rivals from one side and from the other, near the player: each size for two steps
-    pictures = Pictures(); sheet_, _ = ml.load(os.path.join(HERE, 'assets/rival_turned.png')); near = 5
-    for cell, x, y in ml.frames(sheet_, 128):
+    pictures = Pictures(); rgb, kind = tones.load(os.path.join(HERE, 'assets/rival_turned.png')); near = 5; common = shades_of('meadow')
+    for cell, x, y in ml.toned_frames(rgb, kind, 128):
         made = {}
         for step in range(ml.STEPS + near):
             k = min(step // 2 * 2, 12)
-            if k not in made: img = ml.scale(cell, *(max(1, round(v * 2 ** (-k / ml.STEPS_PER_OCTAVE))) for v in cell.shape[::-1])); made[k] = pictures.add(img, round(x * img.shape[1] / cell.shape[1]), round(y * img.shape[0] / cell.shape[0]))
+            if k not in made: h, w = cell[1].shape; img = ml.toned_at(cell, 2 ** (-k / ml.STEPS_PER_OCTAVE), common); made[k] = pictures.add(img, round(x * img.shape[1] / w), round(y * img.shape[0] / h))
             pictures.put((*made[k][:-2], near * ml.ENTRY_SIZE, 0))
     at_gfx = 32 + len(pictures.entries) * ml.ENTRY_SIZE; data = struct.pack('>4s2H6L', b'TURN', 0, len(pictures.entries), 32, 0, 0, 0, 0, 0) + pictures.pack(at_gfx, 0) + pictures.gfx; TURNED_SIZE = len(data) + 1023 & ~7
     assert TURNED_SIZE <= HUGE_SIZE, len(data); turned_line, packed = store('turned.bin', data, TURNED_SIZE); print('rivals from the side: %d bytes, %d packed' % (len(data), packed), file=sys.stderr)

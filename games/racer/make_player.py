@@ -10,6 +10,7 @@ from multiprocessing import Pool
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../engine/tools'))
 from render import *
+import tones
 
 LEAN_ANGLE = 41                                 # degrees, right over
 RIVAL_LEANS = (-1, -0.45, 0, 0.45, 1)
@@ -152,17 +153,17 @@ def closed(img, dark=1):
         outside = more
     return np.where((img == 0) & ~outside[1:-1, 1:-1], dark, img)
 
-def in_scenery(rivals):
-    pal = np.array([colour(c) for c in SCENERY]); cells = []
+def with_shades(rivals):
+    """A sheet with all of the shades (tones.py). What is red is painted in colour 7 and what is green in 6, whatever those are in a stage."""
+    cells = []
     for rgb, solid in rivals:
-        r, g, b = np.moveaxis(rgb, -1, 0); green = (g > r * 1.25) & (g > b * 1.25); red = (r > g * 1.35) & (r > 0.4); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1)
-        d[..., 0] = 9; d[..., 5:7] += np.where(green, -0.15, 0.5)[..., None]; d[..., 7] += np.where(red, -0.2, 0.4)
-        cells.append(closed(np.where(solid, d.argmin(-1), 0)))
-    return cells
+        r, g, b = np.moveaxis(rgb, -1, 0); kind = np.where((g > r * 1.2) & (g > b * 1.2), tones.PAINT + 6, np.where((r > g * 1.35) & (r > b * 1.3) & (r > 0.16), tones.PAINT + 7, tones.FREE)); kind = np.where(solid, kind, 0)
+        whole = closed(kind, 1); cells.append((np.where((whole == 1)[..., None], colour('111'), np.clip(rgb, 0, 1) ** 0.76), np.where(whole == 1, tones.FREE, kind)))
+    return (np.hstack(v) for v in zip(*cells))
 RIVAL_TURNS = (24, -24)                         # seen from its right, when it is to the left of the player, and from its left
 def turned():
     """A rival beside the player, from a little to one side: for machines with more memory."""
-    cells = in_scenery([draw(('turned', k))[:2] for k in RIVAL_TURNS]); assert not any(c[0].any() or c[:, [0, -1]].any() for c in cells); sheet(os.path.join(HERE, 'assets/rival_turned.png'), cells, FIRST + ['000'] * 8)
+    rgb, kind = with_shades([draw(('turned', k))[:2] for k in RIVAL_TURNS]); assert not kind[0].any() and not kind[:, [0, 127, 128, -1]].any(); tones.save(os.path.join(HERE, 'assets/rival_turned.png'), rgb, kind)
 
 def puffs():
     """A cloud, thinning out as it grows, for tyre smoke and dust; and a shadow, all in 32 x 24."""
@@ -177,13 +178,13 @@ def puffs():
 
 if __name__ == '__main__':
     turned()
-    if sys.argv[1:] == ['turned']: sys.exit()
-    jobs = [('lean', k) for k in range(-STEPS, STEPS + 1)] + [('crash', k) for k in CRASH] + [('wreck', k) for k in range(16)] + [('rival', k) for k in RIVAL_LEANS]
+    with Pool() as pool: tones.save(os.path.join(HERE, 'assets/rival.png'), *with_shades([d[:2] for d in pool.map(draw, [('rival', k) for k in RIVAL_LEANS], 1)]))
+    if sys.argv[1:] == ['rivals']: sys.exit()
+    jobs = [('lean', k) for k in range(-STEPS, STEPS + 1)] + [('crash', k) for k in CRASH] + [('wreck', k) for k in range(16)]
     with Pool() as pool: drawn = pool.map(draw, jobs, 1)
-    pictures, anchors, wreck, rivals, wrong = [], [], [], [], 0
+    pictures, anchors, wreck, wrong = [], [], [], 0
     for (kind, k), (rgb, solid, tag) in zip(jobs, drawn):
         across, down = np.flatnonzero(solid.any(0)), np.flatnonzero(solid.any(1)); wide, high = across[-1] - across[0] + 1, down[-1] - down[0] + 1
-        if kind == 'rival': rivals.append((rgb, solid)); assert across[0] > 0 and across[-1] < 127; continue
         if kind == 'wreck':
             wreck.append((rgb[down[0]:down[-1] + 1], solid[down[0]:down[-1] + 1])); print(kind, k, wide, high)
             if wide > 64: wrong += 1; print('  too wide')
@@ -207,5 +208,4 @@ if __name__ == '__main__':
         red = rgb.max(-1) - rgb.min(-1) > 0.22; d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1); d[..., 4] += np.where(red, -0.12, 0.3)
         img = np.zeros((64, 64), int); picture = np.where(solid, np.array(use)[d.argmin(-1)], 0); x = np.flatnonzero(solid.any(0)); left = min(max(0, (x[0] + x[-1] + 1) // 2 - 32), 64)
         img[64 - len(picture):] = picture[:, left:left + 64]; cells.append(img)
-    sheet(os.path.join(HERE, 'assets/rival.png'), in_scenery(rivals), FIRST + ['000'] * 8)
     sheet(os.path.join(HERE, 'assets/wreck.png'), cells, FIRST + ['000'] * 8); sheet(os.path.join(HERE, 'assets/puff.png'), puffs(), FIRST + ['000'] * 8)

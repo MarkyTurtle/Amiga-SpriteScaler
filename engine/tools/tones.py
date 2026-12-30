@@ -31,13 +31,15 @@ def allowed(kind, rgb, pal):
         for q in (5, 6, 7): ok[m, q] |= near(n, q)
     return ok
 
+SMALL = 0.12                                     # a picture smaller than this part of the whole has no mixed colours: far away they would only flicker
 STRANGE = 0.06                                  # what it costs to give a painted thing a shade of another colour
 def same(a, b): d = a / max(a.max(), 0.01) - b / max(b.max(), 0.01); return d @ d < 0.12
 
-def indexed(rgb, kind, pal, mixed=True):
-    """The number of a colour for each pixel. pal: 0 to 7, as RGB from 0 to 1."""
+def indexed(rgb, kind, pal, mixed=True, shared=False):
+    """The number of a colour for each pixel. pal: 0 to 7, as RGB from 0 to 1. shared: other palettes are used as well, where 5 to 7 may be quite different colours, so they are not mixed with each other."""
     pal = np.asarray(pal, float); n = len(pal); ok = allowed(kind, rgb, pal); pairs = [(a, a) for a in range(1, n)]
     if mixed: pairs += [(a, b) for a in range(1, n) for b in range(a + 1, n) if ((pal[a] - pal[b]) ** 2 * WEIGHTS).sum() < MOST or a == 1 and b > 4]
+    if shared: pairs = [(a, b) for a, b in pairs if a == b or a < 5]
     cost = np.full(kind.shape + (len(pairs),), 99.0)
     for q, (a, b) in enumerate(pairs):
         d = ((rgb - (pal[a] + pal[b]) / 2) ** 2 * WEIGHTS).sum(-1) + HARSH * ((pal[a] - pal[b]) ** 2 * WEIGHTS).sum(); cost[..., q] = np.where(ok[..., a] & ok[..., b], d, 99.0)

@@ -13,8 +13,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../engine/tools')); sys.path.insert(0, HERE)
 from render import *
 import make_player as mp
+import make_scenery as sc, make_places, tones
 from make_scenery import FIRST, PALETTES, FONT
-OUT = os.path.join(HERE, 'assets/stages/%s.png')
+OUT, TONES = (os.path.join(HERE, 'assets/stages', v) for v in ('%s.png', 'tones/%s.png'))
 W, H, SMALL = 48, mp.H, 0.62                    # the winner stands further away than the bike
 
 def save(name, cells, stage='finale'): sheet(OUT % name, cells, PALETTES[stage] + ['000'] * 8)
@@ -50,32 +51,41 @@ def lights(k):
         d = np.hypot(x - 11.5 - 20 * i, y - 10.5); lit = 6 if k == 4 else 7 if i < k else 1
         img[d < 8.6] = 2; img[d < 7.4] = lit; img[np.hypot(x - 9.0 - 20 * i, y - 8.0) < (2.3 if lit > 1 else 1.1)] = 4 if lit > 1 else 3
     return img
+PEOPLE = 15
 def crowd(up):
-    """Two rows of people, no two alike, behind a barrier with coloured panels."""
-    rng = np.random.default_rng(64); img = np.zeros((50, 80), int); y, x = np.mgrid[0:50, 0:80]
-    for row, (n, base, tall) in enumerate(((8, 38, 27), (7, 44, 28))):
-        for i in range(n):
-            cx = (i + 0.5) * 80 / n + rng.uniform(-1, 1); top = base - tall + rng.uniform(-2, 3); shirt = rng.choice([5, 6, 7, 3, 4]); hair = rng.choice([1, 2, 6, 2]); wave = rng.random(); hop = 2 if up and wave > 0.35 else 0; t = top - hop
-            body = (np.abs(x - cx) < 4.2) & (y > t + 9) & (y < base + 6); img[(np.abs(x - cx) < 5.2) & (y > t + 8) & (y < base + 6)] = 1; img[body] = shirt
-            head = np.hypot((x - cx), (y - t - 4.5) * 0.9); img[head < 4.4] = 1; img[head < 3.4] = 4; img[(head < 3.8) & (y < t + 3.4)] = hair; img[(np.abs(np.abs(x - cx) - 1.3) < 0.6) & (np.abs(y - t - 5) < 0.6)] = 1
-            for s in (-1, 1):
-                raised = up and wave > 0.35 or not up and wave > 0.8
-                a = np.array([cx + s * 4.6, t + 11]); b = np.array([cx + s * 6.4, t - 1.0]) if raised else np.array([cx + s * 5.6, t + 19]); ab = b - a
-                k = np.clip(((x - a[0]) * ab[0] + (y - a[1]) * ab[1]) / (ab @ ab), 0, 1); d = np.hypot(x - a[0] - k * ab[0], y - a[1] - k * ab[1]); img[(d < 1.2)] = np.where(k > 0.45, 4, shirt)[d < 1.2]
-    img[33:49] = np.where((x[33:49] // 20) % 2 == 0, 7, 4); img[[33, 48]] = 1; img[34] = 4; img[33:50, 0:80:20] = 1; img[49] = np.where(x[49] % 20 < 3, 1, 0); img[38:44] = np.where((x[38:44] // 20) % 2 == 0, np.where(np.abs(x[38:44] % 20 - 10) + np.abs(y[38:44] - 40.5) * 1.6 < 5, 6, img[38:44]), np.where(np.abs(x[38:44] % 20 - 10) + np.abs(y[38:44] - 40.5) * 1.6 < 5, 5, img[38:44]))
-    img[:, [0, 79]] = np.where(img[:, [0, 79]] > 0, 1, 0); return img
+    """Two rows of people, no two alike, behind a barrier with coloured panels. up: most of them with their arms in the air."""
+    rng = np.random.default_rng(64); f = []
+    for i in range(PEOPLE):
+        back = i >= 7; n = 8 if back else 7; k = i - 7 if back else i; x = (k + 0.5) * 78 / n - 39 + rng.uniform(-1.2, 1.2); z = 12.0 if back else 0.0; tall = rng.uniform(-2.5, 2) + (5 if back else 0); shirt = (6, 7, 5, 4, 7, 6, 3, 7, 4, 5, 6, 7, 3, 5, 6)[i]; hair = (1, 6, 1, 2, 1, 6, 1, 6, 1, 1, 2, 6, 1, 1, 2)[i]; wave = rng.random()
+        lifted = wave > 0.3 if up else wave > 0.86; hop = 2.0 if up and lifted else 0.0; y = 27 + tall + hop; cloth = {5: '30a050', 6: 'ffd838', 7: 'e83848', 3: '78a8d8', 4: 'f4f4f8'}[shirt]; tag = shirt if shirt > 4 else 0
+        f.append(Part(blend(2, rod((x, 6, z), (x, y - 3, z), 4.4, 4.6), rod((x - 3.4, y - 1, z), (x + 3.4, y - 1, z), 2.4)), cloth, 0.05, tag=tag)); f.append(Part(ball((x, y + 7.2, z - 1), (4.0, 4.6, 4.0)), 'ffe8d8', 0.05, glow=0.5, tag=4))
+        f.append(Part(blend(1, ball((x, y + 11.0, z + 1.4), (3.9, 2.2, 3.4)), ball((x, y + 8.4, z + 2.8), (4.1, 4.0, 2.6))), '403020', 0.1, tag=hair))
+        for q in (-1, 1): f.append(Part(ball((x + q * 1.4, y + 7.4, z - 4.8), 0.65), '101018', tag=1))
+        for q in (-1, 1):
+            a = (x + q * 4.6, y - 1.2, z - 0.5); one = lifted and (q == 1 or wave < 0.8); b = (x + q * 6.0, y + 6.5, z - 1.5) if one else (x + q * 6.0, y - 8, z - 0.5); c = (x + q * (4.8 + 2 * wave), y + 14, z - 2) if one else (x + q * 3.5, y - 10, z - 5.5)
+            f.append(Part(rod(a, b, 1.9, 1.6), cloth, 0.05, tag=tag)); f.append(Part(rod(b, c, 1.6, 1.4), cloth, 0.05, tag=tag)); f.append(Part(ball(c, 1.9), 'ffe8d8', 0.05, glow=0.5, tag=4))
+    def panel(p):
+        k = np.floor((p[:, 0] + 41) / 20.5).astype(int) % 2; u = np.abs((p[:, 0] + 41) % 20.5 - 10.25); d = u + np.abs(p[:, 1] - 8.5) * 1.6
+        return np.where(u > 9.4, 1, np.where((p[:, 1] > 14.6) | (p[:, 1] < 1.6), 4, np.where(d < 5, np.where(k == 0, 6, 5), np.where(k == 0, 7, 4))))
+    f.append(Part(box((0, 8, -8), (41, 8.2, 1.2), 0.5), 'ffffff', 0.1, tag=panel)); return f
+def shade_sign(img, light, stage):
+    """Something drawn flat, with light and shade laid over it."""
+    pal = np.array([colour(c) for c in PALETTES[stage]]); return sc.shaded(pal[img], img > 0, img, light, pal)
 def podium():
     img = np.zeros((42, 112), int)
     for x0, x1, top, n in ((2, 38, 17, '2'), (74, 110, 23, '3'), (36, 76, 2, '1')):
         img[top:, x0:x1] = 1; img[top + 1:top + 5, x0 + 1:x1 - 1] = 4; img[top + 6:-1, x0 + 1:x1 - 1] = 3 if n != '1' else 7; img[top + 6:-1, x1 - 4:x1 - 1] = 2
         big = 2 if n == '1' else 1; letters(img, n, big, (x0 + x1) // 2 - 5 * big // 2, top + 10, 6 if n == '1' else 1)
-    return img
+    y, x = np.mgrid[0:42, 0:112]; light = np.full((42, 112), 0.8)          # lighter near its top, darker towards the ground and to the right, and in the shade of the middle one
+    for x0, x1, top, n in ((2, 38, 17, '2'), (74, 110, 23, '3'), (36, 76, 2, '1')):
+        front = np.s_[top + 6:, x0:x1]; light[front] = 0.95 - 0.52 * ((y[front] - top - 6) / (42 - top - 6)) ** 1.4 - 0.5 * np.clip((x[front] - x0) / (x1 - x0) - 0.5, 0, 1); light[top:top + 5, x0:x1] = 1.0
+    light[24:, 76:82] -= 0.22; return img, light
 FONT.update({'1': '00100011000010000100001000010001110', '2': '01110100010000100010001000100011111', '3': '11110000010000101110000010000111110'})
 
 def in_colours(rgb, solid, tag, stage='finale'):
-    pal = np.array([colour(c) for c in PALETTES[stage]]); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1); d[..., 0] = 9; r, g, b = np.moveaxis(rgb, -1, 0)
-    d[..., 5] += np.where((g > r * 1.12) & (g > b * 1.12), 0, 0.5); d[..., 6] += np.where((r > 0.55) & (b < r * 0.6) & (g > r * 0.55), -0.1, 0.4); d[..., 7] += np.where(r > g * 1.6, 0, 0.5)
-    img = np.where(solid, np.where(tag > 0, tag, d.argmin(-1)), 0); s = np.pad(img > 0, 1); inside = s[2:, 1:-1] & s[:-2, 1:-1] & s[1:-1, 2:] & s[1:-1, :-2]; img[(img > 0) & ~inside] = 1; return img
+    """The numbers of the colours, some of them mixed: tones.py."""
+    pal = np.array([colour(c) for c in PALETTES[stage]]); rgb = np.clip(rgb, 0, 1) ** 0.8; r, g, b = np.moveaxis(rgb, -1, 0); gold = (r > 0.45) & (b < r * 0.62) & (g > r * 0.6); hot = (r > g * 1.5) & (r > b * 1.4) & (r > 0.2)
+    kind = np.where(solid, np.where(gold, tones.PAINT + 6, np.where(hot, tones.PAINT + 7, tones.FREE)), 0); img = tones.indexed(rgb, kind, pal); return np.where(solid & (tag > 0), tag, img)
 def cup(at, size=1.0):
     """A gold cup with two handles, standing at a point."""
     x, y, z = at; k = size; gold = 'ffc830'; f = lambda s, c=gold: Part(s, c, 0.7, 18)
@@ -104,7 +114,8 @@ def official(k):
     else:
         up = 0 if k == 1 else 3; limb((cx - 1, 16), (cx - 7, 20 + up), 1.6, 7); limb((cx - 7, 20 + up), (cx - 9, 15), 1.5, 4)
         if k == 2: limb((cx - 6, 20), (cx - 13, 15), 1.4, 4)
-    return img
+    light = 1.0 - 0.13 * np.clip(x - cx + 1, 0, 4) - 0.008 * np.maximum(y - 14, 0); light[(x < cx - 4) & (y > 18)] -= 0.14          # the sun is behind the left shoulder of whoever looks at him
+    rgb, kind = shade_sign(img, light, 'finale'); return np.where(img == 1, 1, tones.indexed(rgb, kind, np.array([colour(c) for c in PALETTES['finale']])))
 def burst(k, colours):
     """A shell bursting: sparks that fly out, slow down, fall and go out."""
     rng = np.random.default_rng(5); n = 62; img = np.zeros((62, 62), int); t = (0.16, 0.42, 0.68, 0.86, 1.0)[k]
@@ -125,11 +136,12 @@ def draw(job):
 
 if __name__ == '__main__':
     save('gantry_start', [board('START', 7, 4)], 'meadow'); save_shared('gantry_check', board('CHECKPOINT', 7, 4, 128)); save_shared('gantry_tile', tile()); save_shared('gantry_post', post()); save_shared('chevron_right', chevron()); save_shared('chevron_left', chevron()[:, ::-1]); save('lights', [lights(k) for k in range(5)], 'meadow')
-    save('gantry_finish', [board('FINISH', 7, 6)]); save('crowd', [leaning(crowd(False), 0.76, 0.92)]); save('crowd2', [leaning(crowd(True), 0.76, 0.92)]); save('crowdr', [leaning(crowd(False), 0.76, 0.92)[:, ::-1]]); save('crowdr2', [leaning(crowd(True), 0.76, 0.92)[:, ::-1]]); save('podium', [podium()])
+    save('gantry_finish', [board('FINISH', 7, 6)]); img, light = podium(); save('podium', [img]); tones.save(TONES % 'podium', *shade_sign(img, light, 'finale'))
+    sc.SCENERY.update({'crowd': ('finale', lambda: crowd(False), 96, 60, 0.94), 'crowd2': ('finale', lambda: crowd(True), 96, 60, 0.94), 'crowdr': ('finale', lambda: crowd(False), 96, 60, 0.94), 'crowdr2': ('finale', lambda: crowd(True), 96, 60, 0.94)})
     # (tags 13 to 15 are the parts of the bike that change colour)
     save('burst', [burst(k, (6, 7)) for k in range(5)])
     jobs = [('winner', k) for k in range(4)] + [('parked', 0)]
-    with Pool() as pool: drawn = pool.map(draw, jobs, 1)
+    with Pool() as pool: drawn = pool.map(draw, jobs, 1); print(pool.map(sc.draw, ['crowd', 'crowd2', 'crowdr', 'crowdr2'], 1))
     save('official', [official(k) for k in range(3)]); save('parked', [np.select([drawn[4] == 15, drawn[4] == 13, drawn[4] == 14], [7, 2, 1], drawn[4])]); frames, palette = quantise([(r[:, 40:88], s[:, 40:88], t[:, 40:88]) for r, s, t in drawn[:4]], 15)
     for r, s, t in drawn[:4]: across = np.flatnonzero(s.any(0)); down = np.flatnonzero(s.any(1)); print('winner', across[[0, -1]] - 40, down[[0, -1]])
     sheet(os.path.join(HERE, 'assets/winner.png'), frames, palette)

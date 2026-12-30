@@ -300,6 +300,7 @@ off what is on the disk, 115K, and each set is loaded that much sooner.
 
 Seven colours are few, and flat areas with a black line around them look like a cartoon. So the pictures are rendered with light, shade and the shadow of things on themselves, kept that way, and only given the seven colours when each size is made
 (`engine/tools/tones.py`). Between two colours that are not far apart there is a third, a checkerboard of both. There are no outlines, only edges that are darker away from the sun. Small sizes have no checkerboards: far away they would flicker.
+The rivals are in memory all the time and are shown in every stage's colours, where 5 and 6 may be two greens, or blue and yellow. So those are never mixed with each other (`shared` in `tones.py`).
 
 Where it rains or snows (`MIST` in `make_stages.py`) there is mist. The road, the hills and the lower sky go over to the haze earlier, and as a size stands for a distance, the smaller a picture is the more of the haze's colour is mixed in before it gets
 its seven colours. All of that happens on the PC, so it costs the game nothing.

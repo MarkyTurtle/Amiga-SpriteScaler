@@ -22,7 +22,8 @@ Kept up to date as the project goes on.
 - [x] Everything beside the road in perspective, and signs, houses, cars, stalls and animals turned to the road (`SIDES`), and advertisements for things that nobody can buy
 - [x] Rivals near the player seen from the side, with 512K of other memory. A plain A500 has no room for them
 - [ ] The same for rivals that lean
-- [ ] Perspective for landmarks and gateways too. They are made of blocks that are used many times, so they are seen straight on. And the same shading for the rivals, the podium and the crowds
+- [ ] Perspective for landmarks and gateways too. They are made of blocks that are used many times, so they are seen straight on.
+- [x] The same shading for the rivals, the podium, the official and the crowds, who are turned to the road as well
 - [x] Music during the race only, and an option without it
 - [ ] Music on a third channel, that gives way to the other sounds
 
@@ -31,10 +32,10 @@ Kept up to date as the project goes on.
 - [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
 - [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second in most stages, 38 to 46 in Japan's avenue
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 118K of the disk is free, and they load three to five times sooner
+- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 114K of the disk is free, and they load three to five times sooner
 - [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
 - [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
-- [ ] A sixth row: six more places, about 240K packed as they are now, and 115K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
+- [ ] A sixth row: six more places, about 240K packed as they are now, and 114K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
