@@ -751,13 +751,13 @@ fill_box:
 	and.w	d0,d1
 	add.w	d1,d1
 	move.w	last_masks-first_masks(a0,d1.w),d1
-	tst.b	over_light
-	bne	.over
 	cmp.w	#6,d5				; a large one?
 	blt	.small
 	cmp.w	#16,d3
 	bge	.large
 .small:
+	tst.b	over_light
+	bne	.over
 	move.w	#SCREEN_ROW,d2
 	sub.w	d5,d2
 	sub.w	d5,d2
@@ -783,7 +783,7 @@ fill_box:
 .none:
 	rts
 
-; a large one: only its first and last word have to be read. The others are written, which takes half the time
+; a large one: only its first and last word have to be read. The others are written, which takes half the time. In front of the light, zeros go to the planes that are not in d4
 .large:
 	movem.l	d4/d7/a3,-(sp)
 	lsl.w	#6,d3				; d3 = lines, for BLTSIZE
@@ -805,12 +805,20 @@ fill_box:
 	sub.w	d5,d2				; d2 = its modulo
 	or.w	d3,d5
 	addq.w	#1,d3
-	move.w	d4,d0
+	moveq	#1<<PLANES,d0			; (a bit that says when all are done)
+	or.w	d4,d0
 .large_plane:
+	move.l	#$01ff03fa,d7			; BLTCON0 for the inner part, all ones, and for the edges
 	lsr.w	#1,d0
-	bcc	.next_large
+	bcs	.this_large
+	tst.b	over_light
+	beq	.next_large
+	move.l	#$0100030a,d7
+.this_large:
+	swap	d7
 	WAITBLIT
-	move.w	#$01ff,BLTCON0(a6)		; all ones
+	move.w	d7,BLTCON0(a6)
+	swap	d7
 	move.w	d2,BLTDMOD(a6)
 	move.l	a3,BLTDPTH(a6)
 	move.w	d5,BLTSIZE(a6)
@@ -818,7 +826,7 @@ fill_box:
 	cmp.w	#-1,d6
 	beq	.no_first
 	WAITBLIT
-	move.w	#$03fa,BLTCON0(a6)
+	move.w	d7,BLTCON0(a6)
 	move.w	#-1,BLTALWM(a6)
 	move.w	d6,BLTAFWM(a6)
 	move.w	d4,BLTCMOD(a6)
@@ -830,7 +838,7 @@ fill_box:
 	cmp.w	#-1,d1
 	beq	.no_last
 	WAITBLIT
-	move.w	#$03fa,BLTCON0(a6)
+	move.w	d7,BLTCON0(a6)
 	move.w	#-1,BLTALWM(a6)
 	move.w	d1,BLTAFWM(a6)
 	move.w	d4,BLTCMOD(a6)
@@ -843,7 +851,7 @@ fill_box:
 	lea	PLANE_ROW(a2),a2
 	lea	PLANE_ROW(a3),a3
 	lea	PLANE_ROW(a0),a0
-	tst.w	d0
+	cmp.w	#1,d0
 	bne	.large_plane
 	WAITBLIT
 	move.w	#$03fa,BLTCON0(a6)		; as fill_ready left it

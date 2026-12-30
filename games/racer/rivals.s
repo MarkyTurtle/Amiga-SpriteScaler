@@ -436,13 +436,14 @@ rivals_update:
 	moveq	#1,d6
 .in_turn:
 	move.w	d6,give_way_to
-	moveq	#0,d5				; d5 = its number, d6 = the other's
 	lea	rivals(pc),a0
-.pair:
 	move.w	d6,d0
 	mulu	#RIVAL,d0
-	lea	rivals(pc),a1
-	add.w	d0,a1
+	lea	(a0,d0.w),a1			; a1 = the other
+	moveq	#RIVALS-1,d5
+	moveq	#RIVALS-1,d2
+	sub.w	d6,d2				; d2 = how many there are after that
+.pair:
 	move.l	(a0),d0
 	sub.l	(a1),d0
 	bpl.s	.next_pair			; it is the one behind that gives way. The other way round comes up too
@@ -475,14 +476,12 @@ rivals_update:
 	move.w	d0,rv_speed(a0)
 .next_pair:
 	lea	RIVAL(a0),a0
-	addq.w	#1,d6
-	cmp.w	#RIVALS,d6
-	blt	.other
-	moveq	#0,d6
+	lea	RIVAL(a1),a1
+	dbra	d2,.other
+	lea	rivals(pc),a1			; and then from the first
+	moveq	#RIVALS,d2
 .other:
-	addq.w	#1,d5
-	cmp.w	#RIVALS,d5
-	blt	.pair
+	dbra	d5,.pair
 	rts
 give_way_to:	dc.w	0
 passed:		dc.w	0				; how many the player has passed, less those that have passed him, but not less than 0

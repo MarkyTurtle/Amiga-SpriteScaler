@@ -4,8 +4,8 @@ Kept up to date as the project goes on.
 
 ## Next
 
-1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only the racer is late for 600 to 750 updates in a race of 12,500: 94%
-   are on time. 85 of them are at the start line. The others: 15 to 25 at each fork (that was 30 to 50), London and the jungle (200 each), the valley and Japan (130 to 190), the city, twilight and the snow (110 to 140), a bridge (50). From one run to the next it varies by 50 or so
+1. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only two races of 12,000 updates have 670 and 460 late ones (1040 and 905 before the last round), and with
+   512K of other memory 215 and 160 (290 and 240). About 70 to 85 of them are at the start line, where nothing moves. The others: bridges (15 to 50 each), the jungle and London, forks and the start of a stage (about 10 each)
 2. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
 
 ## Last, when the rest is done
@@ -57,7 +57,7 @@ Kept up to date as the project goes on.
 - [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
 - [x] Bridges over water, with a railing in place of grass: in Rome, Japan, Norway and London, and by the beach
 - [ ] Other kinds of bridge: a causeway just above the water, an iron railway bridge, a wooden one in the jungle
-- [ ] Bridges at 50 frames a second on an A500: 30 to 40 now, for three seconds
+- [ ] Bridges at 50 frames a second on an A500: 37 to 47 now, for three seconds. A slow machine has plainer towers
 - [x] Tunnels: through a mountain in the snow, and under the city. Riding into the wall beside the mouth is a crash
 - [ ] An echo in the tunnels: the engine's sound again, a little later
 
@@ -93,7 +93,7 @@ Kept up to date as the project goes on.
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
 - [x] A ProTracker module player, on two channels
-- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 2.8K are left on a 512K A500
+- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 2.5K are left on a 512K A500
 - [x] The racer: engines, tyres, crashes, bumps, grass, checkpoints
 - [ ] Music and sounds for the shooter
 - [ ] Different music for each stage or for the title: needs memory
@@ -106,7 +106,8 @@ Kept up to date as the project goes on.
 - [x] More options: sound, how quick the mouse is, a choice of buttons, no flashes. They are kept on the disk with the high scores
 - [x] The road beyond a tunnel can be seen through its far end, and the road in it through its mouth
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel, and 640 since the tunnels are drawn faster)
-- [x] A little less scenery on slow machines in the snow, on the beach, in the city, twilight and most of the newer places (`thin` in `stages.s`)
+- [x] Work that can wait, such as unpacking the next stage, is put off when an update is behind, and made up for later (`spare_time` in `display.s`)
+- [x] Two of the thirteen places beside the road stay empty if there is chip memory only. A little less scenery on slow machines in the snow, on the beach, in the city, twilight and most of the newer places (`thin` in `stages.s`)
 - [x] Bending, hilly road, steering, speed, scenery beside the road
 - [x] Motorcycle and rider, leaning into bends, with a brake light
 - [x] Lower camera

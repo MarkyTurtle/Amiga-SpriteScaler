@@ -314,6 +314,11 @@ race it is loaded as the next set would be, in the background, while the title's
 After the set, a machine with memory for it loads another part of 30K (`tiers_wanted` in `stages.s`), with two more kinds of things for beside the road, and if it is fast one of 36K, with the blocks for gateways and landmarks. Each comes with patterns of its own, that say what stands where.
 Gateways and landmarks are too many images for a slow machine, so that does not load them. On those machines some places also have a few objects less at a time (`thin`).
 
+Three screens are used in turn, so one slow update does no harm if the one before it is still waiting to be shown. Work that can wait asks `spare_time` (`display.s`) first: unpacking the next stage, making its masks, and changing the colours by a
+step. If nothing is waiting, it is put off, up to twelve times altogether, and done twice at a time later.
+
+How slow is slow? To measure it, count the updates that `elapsed` says took more than one fiftieth, over a whole race, on a machine with nothing but chip memory. FS-UAE always has other memory, so in `unpack_boot.s` what the boot block says about it has to be cleared for that.
+
 ### Colours that change on the way
 
 A set can have a second set of colours, for everything on the screen, and the game can go over to it at once or slowly (`look_wanted`, `look_time`). Together with `view_far`, beyond which no objects are drawn, that makes:

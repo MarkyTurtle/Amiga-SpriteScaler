@@ -13,18 +13,19 @@ POST_SPACE	equ	512
 RAIL_X		equ	194				; from the middle of the road
 RAIL_HIGH	equ	46
 LOWER_SEEN	equ	1100				; how near the lower railing has to be
-POSTS_SEEN	equ	2100				; further away than this there are only cables and towers. At least a piece less than CABLES_FAR: the pieces clear the posts too
+POSTS_SEEN	equ	2100				; further away than this there are only cables and towers,
+POSTS_SLOW	equ	1470				; or on a slow machine. At least a piece less than CABLES_FAR: the pieces clear the posts too
 ONE_CLEAR	equ	1500
 LINE_NEAR	equ	160				; the last piece ends here, outside the screen
 THICK_NEAR	equ	700				; nearer than this, the railing is twice as thick
-CABLES_FAR	equ	3200				; and a slow machine draws no cables further away than this
+CABLES_FAR	equ	2500				; and a slow machine draws no cables further away than this
 OVER_PIECES	equ	2				; for so many pieces after a tower the lines take away what is behind them
 
 	rsreset
 br_place	rs.w	1
 br_from		rs.l	1				; from its start to the end of the stage
 br_length	rs.w	1				; a multiple of POST_SPACE * 2
-br_tower	rs.l	1				; boxes: from, to, bottom, top, planes
+br_tower	rs.l	1				; boxes: from, to, bottom, top, planes. Before them, how far on those for a slow machine are, which have one shade and fewer beams
 br_cable	rs.l	1				; for each point the height of the cable, | 1 where there is a tower: that has to be an even point
 BRIDGE		rs.b	0
 bridges:
@@ -230,6 +231,11 @@ draw_bridge:
 	add.w	d0,d0				; every other one is enough for a slow machine
 .all_posts:
 	move.l	d0,post_space
+	move.w	#POSTS_SEEN,posts_from
+	tst.b	big_things
+	bne	.posts_far
+	move.w	#POSTS_SLOW,posts_from
+.posts_far:
 	lsr.w	#8,d0
 	move.w	d0,cable_step
 	move.l	bridge_now(pc),a3
@@ -266,7 +272,7 @@ draw_bridge:
 	bne	.no_tower
 	subq.w	#1,over_left
 .no_tower:
-	cmp.l	#POSTS_SEEN,d5
+	cmp.w	posts_from(pc),d5
 	bge	.no_posts
 	bsr	draw_posts
 .no_posts:
@@ -396,7 +402,7 @@ draw_piece:
 	move.w	point_before+4(pc),d1
 	move.w	point+4(pc),d3
 	bsr	draw_line
-	cmp.l	#POSTS_SEEN,d7
+	cmp.w	posts_from(pc),d7
 	bge	.next
 	movem.w	line_x0(pc),d0/d2		; the railing
 	move.w	point_before+6(pc),d1
@@ -457,6 +463,9 @@ draw_tower:
 	st	over_light
 	move.l	bridge_now(pc),a3
 	move.l	br_tower(a3),a3
+	tst.b	big_things
+	bne	.box
+	add.w	-2(a3),a3
 .box:
 	movem.w	(a3)+,d0-d4
 	tst.w	d4
@@ -620,6 +629,7 @@ bridge_on:	dc.w	0
 post_space:	dc.l	POST_SPACE
 cable_step:	dc.w	2				; bytes in the list of heights
 over_left:	dc.w	0
+posts_from:	dc.w	0
 bridge_z:	dc.l	0				; to its start, negative beyond it
 bridge_now:	dc.l	bridges
 water_from:	dc.w	0				; rows of road,
@@ -637,6 +647,7 @@ cable_long:						; 17 points
 cable_short:						; 13
 	dc.w	46,180,361,224,130,76,60,76,130,224,361,180,46
 ; from, to, bottom, top, planes
+	dc.w	tower_red_slow-tower_red
 tower_red:
 	dc.w	-236,-196,0,480,%111
 	dc.w	-236,-224,0,480,%010
@@ -647,6 +658,13 @@ tower_red:
 	dc.w	-196,196,330,350,%111
 	dc.w	-196,196,440,464,%111
 	dc.w	0,0,0,0,0
+tower_red_slow:
+	dc.w	-236,-196,0,480,%111
+	dc.w	196,236,0,480,%111
+	dc.w	-196,196,212,244,%111
+	dc.w	-196,196,440,464,%111
+	dc.w	0,0,0,0,0
+	dc.w	tower_white_slow-tower_white
 tower_white:
 	dc.w	-232,-198,0,390,%100
 	dc.w	-232,-222,0,390,%011
@@ -656,6 +674,13 @@ tower_white:
 	dc.w	-198,198,206,214,%011
 	dc.w	-198,198,366,386,%100
 	dc.w	0,0,0,0,0
+tower_white_slow:
+	dc.w	-232,-198,0,390,%100
+	dc.w	198,232,0,390,%100
+	dc.w	-198,198,210,240,%100
+	dc.w	-198,198,366,386,%100
+	dc.w	0,0,0,0,0
+	dc.w	tower_stone_slow-tower_stone
 tower_stone:
 	dc.w	-262,-198,0,390,%011
 	dc.w	-262,-242,0,390,%010
@@ -663,6 +688,12 @@ tower_stone:
 	dc.w	198,218,0,390,%010
 	dc.w	-198,198,290,372,%011
 	dc.w	-198,198,276,290,%010
+	dc.w	-274,274,372,390,%100
+	dc.w	0,0,0,0,0
+tower_stone_slow:
+	dc.w	-262,-198,0,390,%011
+	dc.w	198,262,0,390,%011
+	dc.w	-198,198,282,372,%011
 	dc.w	-274,274,372,390,%100
 	dc.w	0,0,0,0,0
 	even

@@ -430,7 +430,10 @@ load_sets:
 	bne	.done
 	tst.l	set_left
 	beq	.unpacked
-	move.l	unpack_now,d7
+	bsr	spare_time
+	move.w	d0,d7
+	beq	.done
+	mulu	unpack_now+2,d7			; (it is less than 65536)
 	bsr	unpack_some
 	move.l	d0,set_left
 .unpacked:
@@ -512,7 +515,10 @@ load_sets:
 
 ; the images come without masks: those are what any of the three planes has, three times over. Some of them each time. Changes d0-d7/a0-a5
 make_masks:
-	move.l	unpack_now,d7
+	bsr	spare_time
+	move.w	d0,d7
+	beq	.all_done
+	mulu	unpack_now+2,d7
 	lsr.l	#1,d7				; d7 = how many words this time, or a few more
 	move.l	masks_at(pc),a4
 .entry:
@@ -708,6 +714,7 @@ mix_colours:
 	rts
 EXTRA		equ	64				; in patterns: a picture from the first of the two that are for more memory,
 HUGE		equ	128				; or from the second
+FADE_LATEST	equ	10
 SKY_BEHIND	equ	(HORIZON-FLOOR_FIRST-BACKDROP_LINES)*2	; the sky's first line with the picture in it
 
 ; a0 = SCREEN_COLOURS. Changes a0
@@ -793,6 +800,11 @@ change_colours:
 .fading:
 	sub.w	d5,fade_wait
 	bgt	.done
+	tst.w	buffers_ready			; a good time for it? If not it can wait a little
+	bne	.now
+	cmp.w	#-FADE_LATEST,fade_wait
+	bgt	.done
+.now:
 	move.w	fade_time,fade_wait
 	move.w	d0,-(sp)
 	move.l	fade_to,a0
@@ -963,6 +975,9 @@ place_scenery:
 	move.w	place,d1
 	add.w	d1,d1
 	move.w	thin(pc,d1.w),d1
+	tst.w	tiers_wanted			; with chip memory only the display takes time from the CPU as well: two less
+	bne	.all_of_it
+	or.w	#%1000001000000,d1
 .all_of_it:
 	moveq	#SCENERY-1,d2
 	add.w	#Z_GONE,d4

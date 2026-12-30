@@ -314,31 +314,35 @@ wreck_ready:
 	move.w	le_words(a1),d1
 	move.w	le_height(a1),d3
 	add.w	d1,d1				; bytes from one plane to the next
+	movem.l	d4-d5/a3-a5,-(sp)
+	lea	(a0,d1.w),a1			; a0, a1, a3 = the three planes,
+	lea	(a1,d1.w),a3
+	lea	(a2,d1.w),a4			; a2, a4, a5 = and those of the mask
+	lea	(a4,d1.w),a5
+	move.w	d1,d4
+	lsr.w	#1,d4
+	subq.w	#1,d4
+	add.w	d1,d1				; past the other two planes
 	bra.s	.next_line
 .line:
-	move.w	d1,d2
-	lsr.w	#1,d2
-	subq.w	#1,d2
+	move.w	d4,d2
 .word:
-	move.w	(a0),d0
-	or.w	(a0,d1.w),d0
-	add.w	d1,a0
-	or.w	(a0,d1.w),d0
-	sub.w	d1,a0
-	addq.l	#2,a0
-	move.w	d0,(a2)
-	move.w	d0,(a2,d1.w)
-	add.w	d1,a2
-	move.w	d0,(a2,d1.w)
-	sub.w	d1,a2
-	addq.l	#2,a2
+	move.w	(a0)+,d0
+	or.w	(a1)+,d0
+	or.w	(a3)+,d0
+	move.w	d0,(a2)+
+	move.w	d0,(a4)+
+	move.w	d0,(a5)+
 	dbra	d2,.word
-	add.w	d1,a0				; past the other two planes
 	add.w	d1,a0
+	add.w	d1,a1
+	add.w	d1,a3
 	add.w	d1,a2
-	add.w	d1,a2
+	add.w	d1,a4
+	add.w	d1,a5
 .next_line:
 	dbra	d3,.line
+	movem.l	(sp)+,d4-d5/a3-a5
 .same:
 	lea	wreck_entry,a0
 	rts

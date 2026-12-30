@@ -210,9 +210,8 @@ start_clear:
 	bsr.s	clear_step
 	move.w	#$c000,INTENA(a6)
 	rts
-; start the next blit, or finish. Called by the interrupt. Changes d0/a0/a6
+; start the next blit, or finish. Called by the interrupt. in: a6 = CUSTOM. Changes d0/a0
 clear_step:
-	lea	CUSTOM,a6
 	WAITBLIT				; the interrupt is requested a moment before the last word is written, and the vertical
 						; blank's may be looking just then
 	move.l	clear_at(pc),a0

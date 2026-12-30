@@ -118,6 +118,27 @@ next_buffer:
 	movem.l	d0-d2,back_buffer
 	rts
 
+; work that can wait: is this a good time for it? It is if the update before this one is still waiting to be shown, so that there is more than a fiftieth of a second for this one. If not, it is put off, but not
+; more than WAIT_MOST times altogether, and made up for later. out: d0.w = how many shares of it to do now: 0 to 2. Changes nothing else
+WAIT_MOST	equ	12
+spare_time:
+	moveq	#1,d0
+	tst.w	buffers_ready
+	beq.s	.hurry
+	tst.w	put_off
+	beq.s	.done
+	subq.w	#1,put_off
+	moveq	#2,d0
+.done:
+	rts
+.hurry:
+	cmp.w	#WAIT_MOST,put_off
+	bge.s	.done
+	addq.w	#1,put_off
+	moveq	#0,d0
+	rts
+put_off:	dc.w	0
+
 ; d0.w = the number, * 12, of the buffer after d0. out: a0 = its entry
 after_buffer:
 	add.w	#12,d0
@@ -135,16 +156,23 @@ buffer_c:	dc.l	screen_c,clear_list_c,copper_c
 ; waits for SWITCH_LINE and then goes to the list in COP2LC. So there is time to choose one, and the CPU never has to restart the copper. Doing that
 ; while the blitter is working can send its blit to a wrong address
 vblank_irq:
-	movem.l	d0-d5/a0/a6,-(sp)
-	btst	#6,CUSTOM+INTREQR+1		; a blit has finished,
+	movem.l	d0/a0/a6,-(sp)			; (it comes a dozen times in each update, nearly always for a blit)
+	lea	CUSTOM,a6
+	move.w	INTREQR(a6),d0
+	btst	#6,d0				; a blit has finished,
 	beq.s	.no_blit
 	tst.b	clearing			; and it was one of those that clear the back buffer
 	beq.s	.no_blit
-	move.w	#$0040,CUSTOM+INTREQ
-	bsr	clear_step
+	move.w	#$0040,INTREQ(a6)
+	bsr	clear_step			; (changes d0)
+	move.w	INTREQR(a6),d0
 .no_blit:
-	btst	#5,CUSTOM+INTREQR+1
-	beq.s	.done
+	btst	#5,d0
+	bne.s	.vblank
+	movem.l	(sp)+,d0/a0/a6
+	rte
+.vblank:
+	movem.l	d1-d5,-(sp)
 	move.w	#$0020,CUSTOM+INTREQ
 	move.w	#$0020,CUSTOM+INTREQ		; twice, for a fast processor
 	addq.w	#1,vblank_count
@@ -166,8 +194,8 @@ vblank_irq:
 	ifd	MUSIC
 	bsr	music_tick
 	endc
-.done:
-	movem.l	(sp)+,d0-d5/a0/a6
+	movem.l	(sp)+,d1-d5
+	movem.l	(sp)+,d0/a0/a6
 	rte
 
 front_copper:	dc.l	0				; only while starting

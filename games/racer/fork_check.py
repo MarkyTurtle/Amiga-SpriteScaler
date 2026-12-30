@@ -83,11 +83,11 @@ class Blitter:
     def w16(self, a, v):
         g = self.g; r = a & 0x1fe; g[r] = v
         if r != 0x58: return
-        words, lines = v & 63, v >> 6; mode = g[0x40]; to = g[0x54] << 16 | g[0x56]; mod = (g[0x66] + 32768 & 65535) - 32768; assert mode in (0x3fa, 0x30a, 0x1ff), hex(mode)
+        words, lines = v & 63, v >> 6; mode = g[0x40]; to = g[0x54] << 16 | g[0x56]; mod = (g[0x66] + 32768 & 65535) - 32768; assert mode in (0x3fa, 0x30a, 0x1ff, 0x100), hex(mode)
         for k in range(lines):
             for w in range(words):
                 a = 0xffff & (g[0x44] if w == 0 else 0xffff) & (g[0x46] if w == words - 1 else 0xffff); at = to + 2 * w
-                mem.w16(at, 0xffff if mode == 0x1ff else mem.r16(at) | a if mode == 0x3fa else mem.r16(at) & ~a)
+                mem.w16(at, 0xffff if mode == 0x1ff else 0 if mode == 0x100 else mem.r16(at) | a if mode == 0x3fa else mem.r16(at) & ~a)
             to += words * 2 + mod
 chips = Blitter(); call('fill_ready', A6=0xdff000); boxes = 0
 for over in (0, 255):
