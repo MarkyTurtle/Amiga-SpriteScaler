@@ -301,6 +301,9 @@ off what is on the disk, 115K, and each set is loaded that much sooner.
 Seven colours are few, and flat areas with a black line around them look like a cartoon. So the pictures are rendered with light, shade and the shadow of things on themselves, kept that way, and only given the seven colours when each size is made
 (`engine/tools/tones.py`). Between two colours that are not far apart there is a third, a checkerboard of both. There are no outlines, only edges that are darker away from the sun. Small sizes have no checkerboards: far away they would flicker.
 
+Where it rains or snows (`MIST` in `make_stages.py`) there is mist. The road, the hills and the lower sky go over to the haze earlier, and as a size stands for a distance, the smaller a picture is the more of the haze's colour is mixed in before it gets
+its seven colours. All of that happens on the PC, so it costs the game nothing.
+
 ### The route map
 
 The places are a tree (`TREE` in `make_stages.py`), and `make_map.py` makes a picture of it from the horizon, colours and scenery of each: 320 x 256 in 5 planes, with 22 colours of its own for each row of the tree. After a
@@ -322,7 +325,7 @@ A set can have a second set of colours, for everything on the screen, and the ga
   all rectangles, filled by the blitter one plane at a time. Through the far end the road beyond can be seen: from the horizon down to where the end stands, the copper list gets the outside's colours, as on a bridge, and two rectangles
   are the walls beside the opening. The ground is colour 0, and so is the
   border of the screen. To keep the border as dark as the tunnel, the copper changes colour 0 twice on those lines, at the right edge of the picture and at the left. That is a wait and a move more than there is room for, so the moves have
-  another order there, and colour 9 stays the same (`tunnel_daylight`).
+  another order there, and colour 9 stays the same (`tunnel_daylight`). The road in the tunnel is seen through its mouth in the same way, the other way round, as soon as the rock covers the rest of those lines (`mouth_open`). It gets clearer as the bike comes nearer.
 
 ### Bridges
 

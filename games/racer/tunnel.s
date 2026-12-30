@@ -27,6 +27,8 @@ FACE_NEAR	equ	2200				; and for all the steps of the mountain,
 LAMPS_SEEN	equ	1800				; and the first lamps in the mouth
 END_ASIDE	equ	60				; the far end is seen when it is no more than so many pixels to the side
 NEAREST		equ	72				; what is nearer is not drawn
+INSIDE_SEEN	equ	2000				; from here on the road can be seen through the mouth, more and more of it,
+INSIDE_FACE	equ	1270				; if the rock covers the rest of those lines: it is at least so wide on each side
 
 	rsreset
 tn_place	rs.w	1
@@ -103,6 +105,18 @@ tunnel_update:
 .how_far:
 	cmp.l	#Z_FAR,d0
 	bge	.none
+	move.w	d0,view_far
+	bsr	mouth_open			; and the bikes on the road in there
+	beq	.none
+	move.l	tunnel_z(pc),d0
+	move.w	#INSIDE_SEEN,d1
+	sub.w	d0,d1
+	add.w	d1,d1
+	add.w	d1,d0
+	cmp.w	#Z_FAR,d0
+	ble	.not_so_far
+	move.w	#Z_FAR,d0
+.not_so_far:
 	move.w	d0,view_far
 .none:
 	clr.w	look_time			; at once, in and out
@@ -235,7 +249,16 @@ draw_tunnel:
 	bra	.stone
 .stones_done:
 	lea	mouth(pc),a3
-	moveq	#4-1,d7
+	movem.w	(a3)+,d0-d4			; the dark, but not over the road
+	bsr	world_box
+	bsr	mouth_open
+	beq	.all_dark
+	cmp.w	#DAYLIGHT_LINE,d3
+	ble	.all_dark
+	move.w	#DAYLIGHT_LINE,d3
+.all_dark:
+	bsr	fill_box
+	moveq	#3-1,d7
 .part:
 	movem.w	(a3)+,d0-d4
 	bsr	world_fill
@@ -419,6 +442,40 @@ end_in_sight:
 	moveq	#1,d0
 	rts
 
+; can the road be seen through the mouth? The set must have its colours for it, and the rock must reach both edges of the screen. out: Z set if not. Changes nothing else
+mouth_open:
+	movem.l	d0-d2,-(sp)
+	moveq	#0,d2
+	cmp.w	#1,tunnel_on
+	bne	.known
+	cmp.l	#INSIDE_SEEN,tunnel_z
+	bge	.known
+	move.w	place,d0
+	cmp.w	set_loaded,d0
+	bne	.known
+	cmp.w	colours_shown,d0
+	bne	.known
+	move.w	fade_step,d0
+	or.w	look_shown,d0
+	or.w	hill,d0
+	bne	.known
+	move.w	#INSIDE_FACE,d0
+	move.w	camera_x,d1			; what is to the left of the bike, and to the right. The nearer side counts
+	bpl	.right
+	neg.w	d1
+.right:
+	sub.w	d1,d0
+	move.l	tunnel_z(pc),d1
+	mulu	#(SCREEN_W/2+16)*256/256,d1	; (16: the road bends a little)
+	lsr.l	#8,d1
+	cmp.w	d1,d0
+	ble	.known
+	moveq	#1,d2
+.known:
+	tst.w	d2
+	movem.l	(sp)+,d0-d2
+	rts
+
 ; the road beyond the far end has the colours that it has outside, from the horizon to where the end stands. Called when a new copper list is complete. Changes d0-d5/d7/a0-a3
 ;
 ; The ground is colour 0, and so is the border of the screen, which should stay as dark as the tunnel. So on these lines colour 0 changes twice: to the tunnel's at the right edge of the picture,
@@ -430,9 +487,11 @@ end_in_sight:
 ;	fc_colour0	BPLCON1
 ;	fc_colour10, 11	as always
 ;	fc_second	a wait for the left edge. There is no second road here
-;	fc_colour9	colour 0, the outside's. Colour 9 itself is set once, on the first of them in place of colour 11
+;	fc_colour9	colour 0, the other one. Colour 9 itself is set once, on the first of them in place of colour 11
 ;
 ; The line after the last has colour 0 first, too, for the right edge of the last.
+;
+; The road in the tunnel, seen through its mouth, is the same the other way round: the tunnel's colours between the edges, and the outside's in the border.
 ;
 ; floor.s does not know: it goes on writing the values where they were, each time, and they are moved afterwards.
 DAYLIGHT_LINE	equ	HORIZON+FIRST_ROW
@@ -443,13 +502,41 @@ tunnel_daylight:
 	move.l	back_copper,a0
 	lea	copper_head_end-copper_head(a0),a0
 	moveq	#0,d7				; d7 = lines
+	bsr	mouth_open
+	beq	.not_the_mouth
+	move.l	tunnel_z(pc),d0
+	bsr	tunnel_scale
+	move.w	ground(pc),d7
+	move.l	#INSIDE_SEEN,d0			; clearer and clearer, and at the mouth as it is in there
+	sub.l	tunnel_z(pc),d0
+	lsr.w	#6,d0
+	move.l	tunnel_z(pc),d1
+	sub.w	#TUNNEL_SWITCH,d1
+	lsr.w	#5,d1
+	cmp.w	d1,d0
+	ble	.not_near
+	move.w	d1,d0
+.not_near:
+	cmp.w	#CLEARER,d0
+	ble	.not_clear
+	moveq	#CLEARER,d0
+.not_clear:
+	move.w	d0,clearer
+	lea	set_area,a1
+	add.l	set_look(a1),a1
+	move.l	a1,far_colours
+	bra	.lines
+.not_the_mouth:
 	cmp.w	#2,tunnel_on
 	bne	.known
 	tst.w	look_shown
 	beq	.known
 	bsr	end_in_sight
 	bne	.known
+	move.w	#CLEARER,clearer
+	move.l	#colours_new,far_colours
 	move.w	end_ground(pc),d7
+.lines:
 	sub.w	#DAYLIGHT_LINE,d7
 	bpl	.some
 	moveq	#0,d7
@@ -486,11 +573,17 @@ tunnel_daylight:
 	subq.w	#2,d7
 	bmi	.done
 	move.l	a0,-(sp)
-	lea	colours_new+sc_road+(FIRST_ROW+CLEARER)*FAR_COLOURS,a1
+	move.w	clearer(pc),d3
+	move.w	d3,d0
+	lsl.w	#4,d0				; (FAR_COLOURS)
+	move.l	far_colours(pc),a1
+	lea	sc_road+FIRST_ROW*FAR_COLOURS(a1),a1
+	add.w	d0,a1
 	move.l	road_floor+fl_rows,a2
 	lea	FIRST_ROW*4(a2),a2
 	move.w	camera_z,d2
-	moveq	#FAR_ROWS-FIRST_ROW-CLEARER,d3	; rows with colours of their own
+	neg.w	d3
+	add.w	#FAR_ROWS-FIRST_ROW,d3		; rows with colours of their own
 	move.w	#((DAYLIGHT_LINE+$2c)<<8)|LEFT_EDGE,d4
 .row:
 	move.w	(a2),d0
@@ -522,7 +615,8 @@ tunnel_daylight:
 	move.w	#COLOR00+9*2,fc_colour9(a0)
 	move.l	(sp)+,a0
 	move.w	#COLOR00+9*2,fc_colour11(a0)
-	move.w	colours_new+sc_road+FAR_ROWS*FAR_COLOURS+2,fc_colour11+2(a0)
+	move.l	far_colours(pc),a1
+	move.w	sc_road+FAR_ROWS*FAR_COLOURS+2(a1),fc_colour11+2(a0)
 .done:
 	rts
 .right_edge:
@@ -795,6 +889,8 @@ fill_ready:
 	move.w	#$ffff,BLTADAT(a6)
 	rts
 
+clearer:	dc.w	0				; what is seen of the road through the mouth or the far end: from which row its colours are,
+far_colours:	dc.l	colours_new			; and of which colours
 end_ground:	dc.w	0				; the line where the far end stands
 row_bottom:	dc.w	0
 row_lines:	dc.w	0,0				; top and bottom of the row

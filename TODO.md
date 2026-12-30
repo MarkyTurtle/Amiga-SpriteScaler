@@ -31,7 +31,7 @@ Kept up to date as the project goes on.
 - [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
 - [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second in most stages, 38 to 46 in Japan's avenue
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 115K of the disk is free, and they load three to five times sooner
+- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 118K of the disk is free, and they load three to five times sooner
 - [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
 - [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
 - [ ] A sixth row: six more places, about 240K packed as they are now, and 115K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
@@ -41,6 +41,8 @@ Kept up to date as the project goes on.
 - [x] Egypt, Norway under northern lights, volcanoes, the jungle, London and New England in autumn
 - [ ] More themes: Monaco harbour, Route 66, the Australian outback, Venice, Hong Kong, a moon base
 - [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
+- [x] Mist where it rains or snows: over the road, the hills and the sky, and what stands beside the road is paler the further away it is (`MIST`)
+- [ ] The same for the rivals, the signs before bends and the banners: they are shared by all stages
 - [ ] Spray from the wheels in the rain
 - [x] On AGA machines, sprites 64 pixels wide: one pair for the bike, and four for rain, snow and sand over the whole screen (`wide.s`)
 - [x] Weather that changes within a stage: a sandstorm in the desert, with side wind and drifts on the road. A stage can have a second set of colours, changed to slowly or at once
@@ -91,7 +93,7 @@ Kept up to date as the project goes on.
 - [ ] Clouds that drift on their own
 - [x] The racer's first sounds: starting lights, a crowd, fireworks and a fanfare
 - [x] A ProTracker module player, on two channels
-- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 3.4K are left on a 512K A500
+- [x] Music for the racer: bass, drums and a piano on two channels (`make_music.py`). 3.1K are left on a 512K A500
 - [x] The racer: engines, tyres, crashes, bumps, grass, checkpoints
 - [ ] Music and sounds for the shooter
 - [ ] Different music for each stage or for the title: needs memory
@@ -103,7 +105,7 @@ Kept up to date as the project goes on.
 - [x] Fire is the throttle and a second button the brake; the mouse; START GAME and OPTIONS on the title (`controls.s`)
 - [ ] More options: sound, how quick the mouse is, a choice of buttons. And keep them on the disk with the high scores
 - [ ] The real logo again: `LOGO_NOW` in `make_panel.py`
-- [x] The road beyond a tunnel can be seen through its far end
+- [x] The road beyond a tunnel can be seen through its far end, and the road in it through its mouth
 - [x] The road in one pass, from rows straight to lines, and a horizon 4 lines lower. Over a race an A500 with chip memory only misses 633 updates instead of 1745 (about 700 with the new panel, and 640 since the tunnels are drawn faster)
 - [x] A little less scenery on slow machines in the snow, on the beach, in the city, twilight and most of the newer places (`thin` in `stages.s`)
 - [x] Bending, hilly road, steering, speed, scenery beside the road

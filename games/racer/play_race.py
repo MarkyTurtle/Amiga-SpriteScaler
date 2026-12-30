@@ -83,8 +83,8 @@ class Chips(Drive):
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + os.path.getsize(os.path.join(os.path.dirname(sys.argv[3]), 'player.spr'))     # (the last of what is loaded at the start)
 route = os.environ.get('ROUTE', 'LRLR-'); second = range(4)          # left or right at each fork, in every second race. Then H for the side road from the last stage, or - for the finish. Between them, the routes in build.sh go everywhere
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; turned = set(); masked = set(); excused = False; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; need = {'plain': 2, 'fast': 1, 'expanded': 1}[machine]; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
-equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE)$', open(sys.argv[3]).read(), re.M))
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; turned = set(); masked = set(); excused = False; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; mouths = set(); looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; need = {'plain': 2, 'fast': 1, 'expanded': 1}[machine]; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
+equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE|set_look)$', open(sys.argv[3]).read(), re.M))
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
@@ -169,6 +169,7 @@ try:
             if phase == 2:                                              # the other colours come and go with what they are for
                 if get('bridge_on') and mem.r32s(label['bridge_z']) < 0: bridges.add(get('place')); assert get('hill') == 0 and abs(get('camera_x')) <= 200, 'off the bridge'
                 on, storm, look = get('tunnel_on'), mem.r8(label['storm_on']), get('look_shown'); looks.add((get('place'), 'tunnel' if on == 2 else 'storm' if storm else None, look)); strange = strange + 1 if look != get('look_wanted') else 0
+                if on == 1 and mem.r32(label['far_colours']) == area + mem.r32(area + equ['set_look']) and mem.r32s(label['tunnel_z']) < 1000: mouths.add(get('place'))          # the road in there can be seen
                 flashes += mem.r8(label['flash_on']) > 0; assert not mem.r8(label['flash_on']) or get('place') == 16, 'lightning somewhere else'
                 assert strange < 150 and not (look and get('place') != get('set_loaded')), 'the wrong colours'
                 assert on != 2 or abs(get('camera_x')) <= 200, 'through the wall'; snowed = snowed + 1 if on == 2 and get('weather') else 0; assert snowed < 10, 'snow in the tunnel'          # (it stops in the same update, but a little later)
@@ -206,6 +207,7 @@ if races > 1:
     assert machine != 'plain' or {(1, True), (1, False)} <= menu, 'the options do not work: %s' % menu
     assert typed and not unsaved(), 'no name was entered, or it was not saved: %s %s' % (typed, saved)
     most = {'plain': 0, 'expanded': 1, 'fast': 2}[machine]; assert all((p, most) in tiers for p in ways if p != 6) and max(t for _, t in tiers) == most, 'not the scenery for this machine: %s' % sorted(tiers)
+    assert {2, 4, 9} & set(ways) <= mouths <= {2, 4, 9}, 'the road cannot be seen through the mouth of a tunnel: %s' % mouths
     if {2, 4, 9} & set(ways): assert (walls == 2 or excused) and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
     assert machine != 'fast' or {w for w, r in falls if r and w}, 'no rain or snow in the wide sprites'
     assert (mem.r32(label['turned_rivals']) != 0) == (machine != 'plain') and (machine == 'plain' or len(turned) == 2), 'the rivals are not seen from the side: %s' % turned

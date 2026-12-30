@@ -24,6 +24,9 @@ SKY_COLOURS = 130                                # not less than there can be li
 FADE = 4
 WEATHER = {'snow', 'japan', 'jungle', 'london', 'volcano', 'desert', 'twilight'}                      # these leave WEATHER_SIZE at the end of the memory for a set, for weather.s
 WEATHER_SIZE = 12800
+# where it rains or snows it is misty: how much. The haze reaches further down the road, and further up the sky; the hills are pale; and so is what stands beside the road, the further away the more
+MIST = {'snow': 1, 'jungle': 1, 'london': 1, 'volcano': 0.8, 'twilight': 0.6}
+MIST_REACH, MIST_FROM, MIST_DEPTH = 18, 380, 1300         # lines more of the road; from how far away, and the distance over which most of what is left of a thing's own colours goes
 
 #       half the width of what can be hit, and the column of the image that stands at its place, if not the middle
 IMAGES = {'tree': (11, None), 'tower': (22, None), 'rock': (28, None), 'windmill': (17, None), 'sheep': (30, None),
@@ -99,7 +102,7 @@ STAGES = [
     dict(palette='jungle', backdrop='canopy', haze=0xacb, sky=[(41, 0x476), (60, 0x698), (80, 0x8ba), (100, 0xacb)], top=(0x133, 0x244, 0x254), grass=(0x263, 0x152), kerb=(0xe52, 0xeec), tarmac=(0x875, 0x764), lane=None,
          scenery=[('plant', -250), ('kapok', 270), ('junglepalm', -245), ('stonehead', 250), ('plant', 260), ('kapok', -290), ('toucan', 245), ('plant', -330), ('junglepalm', 380), ('plant', 255)],
          scenery2=[('stonehead', -250), ('plant', 250), ('junglepalm', 260), ('toucan', -245), ('kapok', -300), ('plant', 330), ('stonehead', 255), ('junglepalm', -245), ('plant', -262)]),
-    dict(palette='london', backdrop='thames', water=(0x346, 0x235), haze=0x966, sky=[(41, 0x224), (60, 0x446), (80, 0x757), (100, 0xa76)], top=(0x112, 0x113, 0x223), grass=(0x455, 0x344), kerb=(0xd22, 0xddd), tarmac=(0x556, 0x445), lane=0xeee,
+    dict(palette='london', backdrop='thames', water=(0x346, 0x235), haze=0x877, sky=[(41, 0x224), (60, 0x446), (80, 0x757), (100, 0xa76)], top=(0x112, 0x113, 0x223), grass=(0x455, 0x344), kerb=(0xd22, 0xddd), tarmac=(0x556, 0x445), lane=0xeee,
          scenery=[('terrace', -290), ('streetlamp', 222), ('bus', 295), ('streetlamp', -222), ('terrace', 290), ('guard', -230), ('streetlamp', 222), ('bus', -300), ('terrace', 420), ('streetlamp', -222)],
          scenery2=[('phonebox', -228), ('terrace', 290), ('streetlamp', -222), ('cab', 285), ('guard', 230), ('streetlamp', 222), ('terrace', -290), ('phonebox', 228), ('bus', -300), ('streetlamp', -222)]),
     dict(palette='autumn', backdrop='foliage', haze=0xedb, sky=[(41, 0x37b), (60, 0x6ac), (80, 0xace), (100, 0xeda)], top=(0x147, 0x258, 0x269), grass=(0x9a4, 0x883), kerb=(0xc32, 0xfed), tarmac=(0x766, 0x655), lane=0xfc4,
@@ -143,10 +146,12 @@ def with_more(items, more, every, first, start):
 def colours(stage, look=None):
     """The colours of the whole screen: 1 to 7, three at the top of the sky, the sky, the backdrop's, the road's."""
     if look: stage = {**stage, **look}
-    mf.HAZE_LINES = stage.get('reach', 22); mf.HAZE, mf.SKY, mf.GRASS, (mf.RED, mf.WHITE), mf.TARMAC, mf.LANE = (stage[k] for k in ('haze', 'sky', 'grass', 'kerb', 'tarmac', 'lane'))
+    mist = 0 if look else MIST.get(stage['palette'], 0); mf.HAZE_LINES = stage.get('reach', 22) + round(MIST_REACH * mist); mf.HAZE, mf.SKY, mf.GRASS, (mf.RED, mf.WHITE), mf.TARMAC, mf.LANE = (stage[k] for k in ('haze', 'sky', 'grass', 'kerb', 'tarmac', 'lane'))
     picture, shades = make_backdrop.BACKDROPS[stage['backdrop']](512, mf.BACKDROP_LINES, mf.rgb(stage['haze']))
-    back = [[mf.word(c) for c in line] for line in shades]
+    lost = lambda c, share: mf.rgb(c) * (1 - share) + mf.rgb(stage['haze']) * share if share else mf.rgb(c)
+    back = [[mf.word(lost(mf.word(c), mist * (0.35 + 0.35 * i / mf.BACKDROP_LINES))) for c in line] for i, line in enumerate(shades)]; shades = [[mf.rgb(int(c)) for c in line] for line in back]
     sky = [mf.sky(mf.FLOOR_FIRST + i) for i in range(SKY_COLOURS)]
+    if mist: sky = [mf.word(lost(int(c), mist * 0.75 * np.clip(1 - (mf.HORIZON - mf.FLOOR_FIRST - i) / 60, 0, 1))) for i, c in enumerate(sky)]
     if look: shades = [[mf.rgb(c) * (1 - look['hide']) + mf.rgb(int(sky[mf.HORIZON - mf.BACKDROP_LINES - mf.FLOOR_FIRST + i])) * look['hide'] for c in line] for i, line in enumerate(back)]
     road = [mf.road_colours(i) for i in range(mf.FAR_ROWS + 3)]; assert all(c[1] == c[5] for c in road)
     return picture, [np.array([int(c, 16) for c in (look['palette'] if look else PALETTES[stage['palette']][1:])] + list(stage['top'])), np.array(sky), np.array([mf.word(c) for line in shades for c in line]), np.array(road).ravel()]
@@ -159,8 +164,12 @@ def water(stage):
 MIXED = 0.12                                      # a picture smaller than this part of the whole has no mixed colours: far away they would only flicker
 class Toned:
     """A picture with all of its shades: tones.py. shape is what it is at full size, which may be smaller than what is on the disk."""
+    mist, haze = 0, None                         # of the stage that pictures are being made for
     def __init__(self, rgb, kind, palette, shape=None): self.rgb, self.kind, self.palette, self.shape = rgb, kind, palette, shape or kind.shape
-    def at(self, w, h): return tones.indexed(*tones.smaller(self.rgb, self.kind, w, h), self.palette, mixed=w * h > MIXED * self.kind.size)
+    def at(self, w, h):
+        rgb, kind = tones.smaller(self.rgb, self.kind, w, h); away = ml.Z_NEAR * self.shape[0] / h; lost = self.mist * (1 - np.exp(-max(0, away - MIST_FROM) / MIST_DEPTH))
+        if lost: rgb = rgb * (1 - lost) + self.haze * lost; kind = np.where((kind > 0) & (lost > 0.3), tones.FREE, kind)          # (what is painted loses its colour as well)
+        return tones.indexed(rgb, kind, self.palette, mixed=w * h > MIXED * self.kind.size)
 def at(master, w, h): return master.at(w, h) if isinstance(master, Toned) else ml.scale(master, w, h)
 def shades_of(name): return np.array([scenery_colour(c) for c in PALETTES[name]])
 def lit_block(a, palette, across):
@@ -246,7 +255,7 @@ def main(build):
             lines[q] = '\tdc.w\t%d,%d\n\tdc.l\t%d,%d,%d' % (FIRST_TRACK + first, tracks, to, to + at - first * TRACK, size)
         print('disk: %d things in %d bytes, %d of them gaps' % (len(stored), len(out), waste), file=sys.stderr); return bytes(out), lines
     for n, stage in enumerate(STAGES):
-        picture, new = looks[n]
+        picture, new = looks[n]; Toned.mist, Toned.haze = MIST.get(stage['palette'], 0), np.array([stage['haze'] >> s & 15 for s in (8, 4, 0)]) / 15
         early = b''.join(c.astype('>u2').tobytes() for c in new) + b''.join(mf.pack(row, 2) for row in picture)
         kit = KITS[stage['palette']]() if stage['palette'] in KITS else None
         for k in np.arange(1, 0.7, -0.01):          # everything beside the road a little smaller, until it fits
