@@ -340,7 +340,7 @@ Images come in steps, so if the places did too, the whole thing would jump from 
 
 The racer's landmarks and gateways are made that way (`games/racer/blocks.py`). Each place has a kit of two to four blocks, such as a piece of tower, a piece of wall and a roof, from which both are built. A kit takes 8K to 24K. One landmark as a single picture took 45K to 58K.
 
-A gateway has to open up as it comes over the player, but images do not grow any more when they are nearer than `Z_NEAR`. For the last few updates its legs move apart, and what is across the road rises over the screen, as closely packed as before: a block that leaves at one side comes in at the other. Gateways are half as high as they were at first, only just higher than the camera, and stand in rows of three: each has 13 to 24 parts.
+A gateway has to open up as it comes over the player, but images do not grow any more when they are nearer than `Z_NEAR`. For the last few updates its legs move apart, and what is across the road rises over the screen, as closely packed as before: a block that leaves at one side comes in at the other. Gateways are half as high as they were at first, only just higher than the camera, and stand in rows of three, or of ten and more in some stages (`over_at`). While a long row goes by there is only a third of the scenery, and no landmarks. Close by, a gateway covers more of the screen than anything else, so its blocks have no mask if they have no holes: `draw_solid` moves three words for each word of the picture, not four, and what cannot be seen is left out (`blocks.py`).
 
 ![Gateways](../docs/gateways.png)
 

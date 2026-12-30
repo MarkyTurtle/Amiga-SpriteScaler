@@ -152,9 +152,10 @@ def image(name, k):
 class Pictures:
     """Images and the LADDER_ENTRYs for them. Addresses in the entries are from the start of the set."""
     def __init__(self): self.gfx, self.entries, self.count, self.parts, self.lists = b'', [], 0, [], b''
-    def add(self, img, hotx, hoty):
-        h, w = img.shape; planes, mask = ml.convert(img); at = len(self.gfx); self.gfx += planes + mask
-        return (at, at + len(planes), (w + 15) // 16, h, hotx, hoty, (w + 15) // 16 * 2 * ml.PLANES, w, *ml.solid_rect(img != 0), 0, 0)
+    def add(self, img, hotx, hoty, solid=False):
+        """solid: without a mask, if it has no holes. That is drawn faster."""
+        h, w = img.shape; planes, mask = ml.convert(img); at = len(self.gfx); solid = solid and (img != 0).all(); self.gfx += planes + mask * (not solid)
+        return (at, 0 if solid else at + len(planes), (w + 15) // 16, h, hotx, hoty, (w + 15) // 16 * 2 * ml.PLANES, w, *ml.solid_rect(img != 0), 0, 0)
     def put(self, entry): self.entries.append(entry)
     def ladder(self, name, master, stands, how=None):
         """how: None: scenery. 'far' and 'near': see extras."""
@@ -171,7 +172,7 @@ class Pictures:
         first = len(self.entries); before = len(self.gfx); used = [n for n in kit if any(n == p for l, _ in layouts for p, _, _ in l)]; at_block = {n: first + (len(layouts) + q) * ml.STEPS for q, n in enumerate(used)}
         up = lambda n, size: max(1, int(np.ceil(n * size - 1e-6)))
         for l, over in layouts:
-            across = [p for p in l if over and p[0] in ACROSS]; l = across + [p for p in l if p not in across]; wide = max([x + kit[n].shape[1] - 2 for n, x, _ in across if n == 'lintel'], default=0) - min([x for n, x, _ in across if n == 'lintel'], default=0); assert not over or wide >= 320 + max(kit[n].shape[1] for n, _, _ in across), wide
+            across = [p for p in l if over and p[0] in ACROSS]; l = across + [p for p in l if p not in across]; wide = max([x + kit[n].shape[1] - 2 for n, x, _ in across if n == 'beam'], default=0) - min([x for n, x, _ in across if n == 'beam'], default=0); assert not over or wide >= 320 + max(kit[n].shape[1] for n, _, _ in across), wide
             at = len(self.lists); self.lists += struct.pack('>3h', len(l) - 1, len(across) if over else -1, wide)
             for n, x, y in l: self.lists += struct.pack('>3h', x + kit[n].shape[1] // 2, -(y + (kit[n].shape[0] + 1) // 2), (at_block[n] - len(self.entries)) * ml.ENTRY_SIZE)
             for step in range(ml.STEPS): self.put((-1 - at, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
@@ -182,7 +183,7 @@ class Pictures:
                 made = {}
                 for step in range(ml.STEPS):
                     k = shared[max(0, step - 1)]            # never smaller than it should be: see compose.s
-                    if k not in made: size = 2 ** (-k / ml.STEPS_PER_OCTAVE); img = ml.scale(kit[n], up(kit[n].shape[1], size), up(kit[n].shape[0], size)); made[k] = self.add(img, img.shape[1] // 2, img.shape[0] // 2)
+                    if k not in made: size = 2 ** (-k / ml.STEPS_PER_OCTAVE); img = ml.scale(kit[n], up(kit[n].shape[1], size), up(kit[n].shape[0], size)); made[k] = self.add(img, img.shape[1] // 2, img.shape[0] // 2, True)
                     self.put(made[k])
             if len(self.gfx) - before <= room: best = (share, self.gfx, self.entries[first + len(layouts) * ml.STEPS:])
             elif share is None: raise SystemExit('too many blocks: %d bytes' % (len(self.gfx) - before))
@@ -193,7 +194,7 @@ class Pictures:
         before = len(self.gfx)
         for img, x, y in ml.frames(sheet_, wide): self.put(self.add(img, x, y))
         self.parts.append('%s %d' % (name, len(self.gfx) - before))
-    def pack(self, at_gfx, at_lists): return b''.join(struct.pack('>2L12H', at_lists - 1 - e[0] if e[0] < 0 else e[0] + at_gfx, 0 if e[0] < 0 else e[1] + at_gfx, *e[2:]) for e in self.entries)
+    def pack(self, at_gfx, at_lists): return b''.join(struct.pack('>2L12H', at_lists - 1 - e[0] if e[0] < 0 else e[0] + at_gfx, 0 if e[0] < 0 or not e[1] else e[1] + at_gfx, *e[2:]) for e in self.entries)
 
 def main(build):
     lines = max(next(i for i, row in enumerate(mf.hill_map(hill)) if row is not None) for hill in mf.HILLS) - (mf.MAX_HORIZON - mf.HORIZON)

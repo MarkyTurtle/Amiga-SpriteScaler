@@ -14,7 +14,7 @@ Kept up to date as the project goes on.
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and if the machine is fast too a large landmark, and gateways
 - [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
-- [ ] Rows of gateways on an A1200 without fast memory: 40 to 48 frames a second while three of them are in sight, and 50 elsewhere
+- [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second in most stages, 38 to 46 in Japan's avenue
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 124K of the disk is free, and they load three to five times sooner
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more

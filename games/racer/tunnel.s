@@ -647,6 +647,7 @@ fill_box:
 	lea	first_masks,a0
 	moveq	#15,d0
 	and.w	d0,d6
+	add.w	d6,d6				; (two words for each: fork.s)
 	add.w	d6,d6
 	move.w	(a0,d6.w),d6
 	and.w	d0,d1

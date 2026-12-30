@@ -8,7 +8,7 @@ import machine68k as mk
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../tools'))
 import make_ladder as ml
 
-CODE, SCREEN, LIST, STACK, END = 0x10000, 0x60000, 0x70000, 0x7f000, 0x500
+CODE, SCREEN, LIST, STACK, END, SOLID = 0x10000, 0x60000, 0x70000, 0x7f000, 0x500, 0x74000          # SOLID: an image without a mask
 W, H, PLANES = 320, 256, ml.PLANES
 PLANE_ROW, SCREEN_ROW = 42, 42 * PLANES
 SIZE = SCREEN_ROW * H
@@ -54,7 +54,7 @@ class Blitter:
                 p = [q + 2 * u for q, u in zip(p, use)]
             p = [q + m * u for q, m, u in zip(p, mod, use)]
         self.blits += 1
-        self.slots += w * h * {0b1111: 4, 0b0001: 2}[int(''.join(map(str, use)), 2)]
+        self.slots += w * h * {0b1111: 4, 0b0111: 3, 0b0001: 2}[int(''.join(map(str, use)), 2)]
 
 def main(binary, *paths):
     m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem = m.cpu, m.mem
@@ -88,17 +88,18 @@ def main(binary, *paths):
     for frame in range(60):
         want = np.zeros((H, W), int); at = LIST
         jobs = []
-        for _ in range(12):
-            i, s = rng.integers(3), rng.integers(ml.STEPS)
+        solid = np.asarray(rng.integers(1, 1 << PLANES, (rng.integers(1, 60), rng.integers(1, 90))), np.uint8); planes = ml.convert(solid)[0]; h, w = solid.shape; row = (w + 15) // 16; mem.w_block(SOLID, struct.pack('>2L12h', SOLID + 64, 0, row, h, 0, 0, row * 2 * PLANES, w, 0, 0, 0, 0, 0, 0) + bytes(32) + planes); images[3:] = [[solid] * ml.STEPS]
+        for _ in range(16):
+            i, s = rng.integers(4), rng.integers(ml.STEPS)
             h, w = images[i][s].shape
             jobs.append((i, s, int(rng.integers(-w - 20, W + 20)), int(rng.integers(-h - 5, H + 5))))
         # corners and exact edges, where clipping goes wrong
-        i, s = frame % 3, frame * 7 % ml.STEPS; h, w = images[i][s].shape
-        jobs += [(i, s, x, y) for x in (-w, 1 - w, -16, -1, 0, W - w, W - 1, W) for y in (1 - h, H - h, H - 1)][frame % 4::4]
+        i, s = frame % 4, frame * 7 % ml.STEPS; h, w = images[i][s].shape
+        jobs += [(i, s, x, y) for x in (-w, 1 - w, -16, -1, 0, W - w, W - 1, W) for y in (1 - h, H - h, H - 1)][frame // 4 % 4::4]
         for i, s, x, y in jobs:
             img = images[i][s]; h, w = img.shape
             bottom = H if rng.random() < .6 else int(rng.integers(-3, H + 1)); mem.w16(clip, bottom & 0xffff)
-            call(CODE, D0=x, D1=y, A0=ladders[i] + s*ml.ENTRY_SIZE, A1=SCREEN, A4=at)
+            call(CODE, D0=x, D1=y, A0=SOLID if i == 3 else ladders[i] + s*ml.ENTRY_SIZE, A1=SCREEN, A4=at)
             now = cpu.r_reg(R.A4); assert now - at in (0, 8); at = now
             y0, y1, x0, x1 = max(y, 0), min(y + h, bottom), max(x, 0), min(x + w, W)
             if y1 > y0 and x1 > x0:

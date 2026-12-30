@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fork_check.py racer.hunks main.lst: both roads of a fork are where they should be.
+"""fork_check.py racer.hunks main.lst: both roads of a fork are where they should be, and the rectangles of tunnels and bridges.
 
 Runs draw_second_road and floor_update on an emulated 68000 for a few hundred places before and after a split, and compares every line with the shape worked out here: two roads that bend away from
 each other from the fork on, by SPLIT_BEND * d * d / z. An edge may be up to EDGE pixels from where it should be."""
@@ -75,3 +75,29 @@ for z, cx, side, kerb in cases:
             if min(abs(row - lanes), abs(row - fork)) > 2 or row < mf.FAR_ROWS - 2: assert c11 & 0xfff == colour(row, 4 * odd + (3 if lane or odd else 2)), 'lane lines: ' + name + str(row)
         at += 42 + ((modulo + 32768 & 65535) - 32768)
 print('fork: both roads right in %d places; at most %d cycles for one and %d for the other' % (len(cases), *most))
+
+# what tunnels and bridges are made of: rectangles by the blitter, of any size, with their edges at any pixel. The edges' masks are the same as for the road
+class Blitter:
+    def __init__(self):
+        self.g = {}; mem.set_special_range_read_funcs(0xdf0000, 1, lambda a: 0, lambda a: 0, lambda a: 0); mem.set_special_range_write_funcs(0xdf0000, 1, lambda a, v: None, self.w16, lambda a, v: (self.w16(a, v >> 16), self.w16(a + 2, v & 0xffff)))
+    def w16(self, a, v):
+        g = self.g; r = a & 0x1fe; g[r] = v
+        if r != 0x58: return
+        words, lines = v & 63, v >> 6; mode = g[0x40]; to = g[0x54] << 16 | g[0x56]; mod = (g[0x66] + 32768 & 65535) - 32768; assert mode in (0x3fa, 0x30a, 0x1ff), hex(mode)
+        for k in range(lines):
+            for w in range(words):
+                a = 0xffff & (g[0x44] if w == 0 else 0xffff) & (g[0x46] if w == words - 1 else 0xffff); at = to + 2 * w
+                mem.w16(at, 0xffff if mode == 0x1ff else mem.r16(at) | a if mode == 0x3fa else mem.r16(at) & ~a)
+            to += words * 2 + mod
+chips = Blitter(); call('fill_ready', A6=0xdff000); boxes = 0
+for over in (0, 255):
+    mem.w8(label['over_light'], over)
+    for k in range(400):
+        left, top, planes = rnd.randrange(-60, 330), rnd.randrange(-20, 250), rnd.randrange(1, 8); right, bottom = left + rnd.choice((rnd.randrange(1, 40), rnd.randrange(1, 360))), top + rnd.choice((rnd.randrange(1, 14), rnd.randrange(1, 90)))
+        was = bytes(rnd.randrange(256) for _ in range(3 * PLANE)) * 256; mem.w_block(SCREEN, was); call('fill_box', D0=left & 0xffff, D1=right & 0xffff, D2=top & 0xffff, D3=bottom & 0xffff, D4=planes, A1=SCREEN, A6=0xdff000)
+        want = np.unpackbits(np.frombuffer(was, np.uint8)).reshape(256, 3, PLANE * 8).copy(); area = np.s_[max(0, top):max(0, bottom), max(0, left) + 16:max(0, min(320, right)) + 16]
+        for p in range(3):
+            if planes >> p & 1: want[area[0], p, area[1]] = 1
+            elif over: want[area[0], p, area[1]] = 0
+        assert (np.unpackbits(np.frombuffer(bytes(mem.r_block(SCREEN, 256 * 3 * PLANE)), np.uint8)).reshape(want.shape) == want).all(), 'a rectangle from %d, %d to %d, %d, planes %d, over %d' % (left, top, right, bottom, planes, over); boxes += 1
+print('rectangles of tunnels and bridges: %d right' % boxes)

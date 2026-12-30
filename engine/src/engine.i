@@ -42,7 +42,7 @@ SCREEN_SIZE	equ	SCREEN_ROW*SCREEN_H
 ; one size of one image; made by engine/tools/make_ladder.py
 	rsreset
 le_image	rs.l	1	; interleaved planes, chip memory
-le_mask		rs.l	1	; the mask, repeated for each plane
+le_mask		rs.l	1	; the mask, repeated for each plane, or 0: the image fills its rectangle
 le_words	rs.w	1	; width of a stored row in words
 le_height	rs.w	1	; lines
 le_hotx		rs.w	1	; the point placed at the object's position: middle of the base

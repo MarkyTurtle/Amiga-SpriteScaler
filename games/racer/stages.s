@@ -240,6 +240,7 @@ stages_update:
 	sf	no_scenery
 	bsr	tunnel_update
 	bsr	bridge_update
+	bsr	over_update
 	bsr	storm_update
 	bsr	fog_update
 	bsr	load_sets
@@ -412,7 +413,10 @@ load_sets:
 	add.l	set_ladders(a0),a0
 .address:
 	add.l	d1,le_image(a0)
+	tst.l	le_mask(a0)
+	beq	.no_mask
 	add.l	d1,le_mask(a0)
+.no_mask:
 	lea	LADDER_ENTRY(a0),a0
 	dbra	d0,.address
 	move.l	loading_to,a0
@@ -714,8 +718,11 @@ new_scenery:
 .there:
 	cmp.w	#HUGE,4(a2)			; a landmark: only if the machine is fast
 	blt	.this_one
+	tst.b	half_scenery			; and there is room for it beside the gateways
+	bne	.no_landmark
 	tst.b	big_things
 	bne	.this_one
+.no_landmark:
 	addq.l	#8,a2
 	move.l	a2,pattern_at
 	bra	new_scenery
@@ -778,9 +785,14 @@ place_scenery:
 .outside:
 	lea	objects,a0
 	lea	hit_half,a1
-	moveq	#0,d1				; on a slow machine some places have a little less of it
+	moveq	#0,d1				; on a slow machine some places have a little less of it,
 	tst.b	big_things
-	bne	.all_of_it
+	beq	.slow
+	tst.b	half_scenery
+	beq	.all_of_it
+	move.w	#%1101101101101,d1		; and a fast one has only a third while a long row of gateways goes by
+	bra	.all_of_it
+.slow:
 	move.w	place,d1
 	add.w	d1,d1
 	move.w	thin(pc,d1.w),d1

@@ -75,7 +75,7 @@ class Chips(Drive):
         assert k is not None and mod >= 0, name + 'outside the screens'
         assert self.shown != coppers[k], name + 'on the screen that is being shown'
         first = (to - screens[k] + SPARE) // 2; places = first + np.arange(lines)[:, None] * (words + mod // 2) + np.arange(words); self.dirty[k][places] = bool(g[0x40] & 0x0e00) if g[0x40] & 0xfff != 0x30a else self.dirty[k][places]          # what is drawn has to be cleared again
-        self.running = True; time = words * lines * (8 if g[0x40] & 0x0e00 else 4); self.busy = self.now + time
+        self.running = True; time = words * lines * max(4, 2 * bin(g[0x40] & 0xf00).count('1')); self.busy = self.now + time
         if g[0x40] & 0x0e00: self.now = self.busy                          # it leaves the CPU nothing
         self.blits += 1
 

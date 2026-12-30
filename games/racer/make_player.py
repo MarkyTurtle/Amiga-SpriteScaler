@@ -142,6 +142,15 @@ def draw(job):
     if k in ('KNOCK', 'KNOCKED', 'FOOT'): return render(figure, 128, H, 64, H - 1.2, scale=0.82, pitch=9, fine=FINE)
     return render(figure, 128, 128, 64, 100, scale=0.82 if kind == 'crash' else 0.76, pitch=14 if kind == 'crash' else 18, fine=FINE)
 
+def closed(img, dark=1):
+    """Without holes in it, which would show the road through the machine: what cannot be reached from outside gets the darkest colour."""
+    outside = np.pad(np.zeros(img.shape, bool), 1, constant_values=True); empty = np.pad(img == 0, 1, constant_values=True)
+    while True:
+        more = outside.copy(); more[1:] |= outside[:-1]; more[:-1] |= outside[1:]; more[:, 1:] |= outside[:, :-1]; more[:, :-1] |= outside[:, 1:]; more &= empty
+        if (more == outside).all(): break
+        outside = more
+    return np.where((img == 0) & ~outside[1:-1, 1:-1], dark, img)
+
 def puffs():
     """A cloud, thinning out as it grows, for tyre smoke and dust; and a shadow, all in 32 x 24."""
     rng = np.random.default_rng(3); y, x = np.mgrid[0:24, 0:32] + 0.5; out = []; hole = rng.random((24, 32))
@@ -172,6 +181,7 @@ if __name__ == '__main__':
     assert not wrong or 'FINE' in os.environ
     # 13 and 14 are the two shades of the tread, 15 the brake light
     frames, palette = quantise(pictures, 15, ('223', '445', '911'))
+    riding = 2 * STEPS + 1 + 3; frames = [closed(f) if k < riding else f for k, f in enumerate(frames)]          # (the first three of CRASH too)
     sheet(os.path.join(HERE, 'assets/player.png'), frames, palette); on = 'f42'
     json.dump({'anchor': anchors, 'palettes': {'roll': {'13': '445', '14': '223'}, 'brake': {'15': on}, 'brake_roll': {'13': '445', '14': '223', '15': on}}}, open(os.path.join(HERE, 'assets/player.json'), 'w'))
     # the machine in the scenery's colours, but for the greens
@@ -184,6 +194,6 @@ if __name__ == '__main__':
     for rgb, solid in rivals:
         r, g, b = np.moveaxis(rgb, -1, 0); green = (g > r * 1.25) & (g > b * 1.25); red = (r > g * 1.35) & (r > 0.4); d = ((rgb[:, :, None] - pal) ** 2 * [1, 1.25, 0.8]).sum(-1)
         d[..., 0] = 9; d[..., 5:7] += np.where(green, -0.15, 0.5)[..., None]; d[..., 7] += np.where(red, -0.2, 0.4)
-        cells_r.append(np.where(solid, d.argmin(-1), 0))
+        cells_r.append(closed(np.where(solid, d.argmin(-1), 0)))
     sheet(os.path.join(HERE, 'assets/rival.png'), cells_r, SCENERY + ['000'] * 8)
     sheet(os.path.join(HERE, 'assets/wreck.png'), cells, SCENERY + ['000'] * 8); sheet(os.path.join(HERE, 'assets/puff.png'), puffs(), SCENERY + ['000'] * 8)

@@ -9,7 +9,9 @@
 draw_image:
 	move.w	le_height(a0),d3		; d3 = lines to draw
 	move.l	le_image(a0),a2
-	move.l	le_mask(a0),a3
+	move.l	le_mask(a0),d2
+	beq	draw_solid
+	move.l	d2,a3
 
 ; top and bottom
 	tst.w	d1
@@ -100,6 +102,92 @@ draw_image:
 	move.w	d2,BLTCMOD(a6)
 	move.w	d4,BLTBMOD(a6)
 	move.w	d4,BLTAMOD(a6)
+	move.w	d2,BLTDMOD(a6)
+	move.w	d3,BLTSIZE(a6)
+.nothing:
+	rts
+
+; the same for an image without holes, which has no mask: le_mask is 0. The blitter's channel A only holds a word of ones, and its first and last word masks are the image's two edges, so there are
+; three words to move for each word of the picture, not four
+to_here:
+	rept	16
+	dc.w	($ffff<<(15-REPTN))&$ffff
+	endr
+draw_solid:
+	tst.w	d1
+	bpl.s	.top_done
+	add.w	d1,d3
+	ble	.nothing
+	neg.w	d1
+	mulu	le_rowbytes(a0),d1
+	add.l	d1,a2
+	moveq	#0,d1
+.top_done:
+	move.w	clip_bottom,d2
+	sub.w	d1,d2
+	ble	.nothing
+	cmp.w	d2,d3
+	ble.s	.bottom_done
+	move.w	d2,d3
+.bottom_done:
+	moveq	#15,d6
+	and.w	d0,d6				; d6 = shift
+	asr.w	#4,d0				; d0 = word column
+	moveq	#15,d5
+	add.w	d6,d5
+	add.w	le_width(a0),d5
+	moveq	#15,d7
+	and.w	d5,d7				; d7 = the last pixel's place in its word
+	lsr.w	#4,d5				; d5 = words to blit
+	add.w	d7,d7
+	move.w	to_here(pc,d7.w),d7		; and the pixels up to it
+	moveq	#-1,d4
+	lsr.w	d6,d4				; d4 = the pixels from the first on, in its word
+	move.w	#-GUARD_WORDS,d2
+	sub.w	d0,d2
+	ble.s	.left_done
+	sub.w	d2,d5
+	ble	.nothing
+	moveq	#-GUARD_WORDS,d0
+	add.w	d2,d2
+	add.w	d2,a2
+	moveq	#-1,d4
+.left_done:
+	moveq	#SCREEN_WORDS,d2
+	sub.w	d0,d2
+	ble	.nothing
+	cmp.w	d2,d5
+	ble.s	.right_done
+	move.w	d2,d5
+	moveq	#-1,d7
+.right_done:
+	mulu	#SCREEN_ROW,d1
+	add.l	d1,a1
+	add.w	d0,d0
+	lea	GUARD_WORDS*2(a1,d0.w),a1
+	mulu	#PLANES*64,d3
+	add.w	d5,d3				; d3 = BLTSIZE
+	add.w	d5,d5				; d5 = bytes blitted per row
+	move.w	#PLANE_ROW,d2
+	sub.w	d5,d2				; d2 = screen modulo
+	move.w	le_words(a0),d1
+	add.w	d1,d1
+	sub.w	d5,d1				; d1 = image modulo
+	ror.w	#4,d6
+	move.l	a1,(a4)+
+	move.w	d2,(a4)+
+	move.w	d3,(a4)+
+	WAITBLIT
+	move.w	#$07ca,BLTCON0(a6)		; as for the others, without A
+	move.w	d6,BLTCON1(a6)
+	move.w	#$ffff,BLTADAT(a6)
+	move.w	d4,BLTAFWM(a6)
+	move.w	d7,BLTALWM(a6)
+	move.l	a1,BLTCPTH(a6)
+	move.l	a2,BLTBPTH(a6)
+	move.l	a1,BLTDPTH(a6)
+	move.w	d2,BLTCMOD(a6)
+	move.w	d1,BLTBMOD(a6)
 	move.w	d2,BLTDMOD(a6)
 	move.w	d3,BLTSIZE(a6)
 .nothing:
