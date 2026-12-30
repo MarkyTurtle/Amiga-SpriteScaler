@@ -112,11 +112,13 @@ try:
                     m_image, m_mask, m_words, m_lines = struct.unpack('>2L2H', mem.r_block(m_first + 32 * k, 12))
                     if m_mask: m_bits = np.frombuffer(bytes(mem.r_block(m_image, m_words * m_lines * 6)), '>u2').reshape(m_lines, 3, m_words); assert (np.frombuffer(bytes(mem.r_block(m_mask, m_words * m_lines * 6)), '>u2').reshape(m_lines, 3, m_words) == np.bitwise_or.reduce(m_bits, 1)[:, None]).all(), 'the mask of image %d of set %s is wrong' % (k, m_key)
             songs.add((phase, mem.r8(label['music_on']) > 0, mem.r8(label['no_music']) > 0)) if frames % 50 == 0 else None
+            assert phase in (0, 1) or get('player_image') >= 0 or frames - last_end < 60, 'the title in the middle of a race or its end'
             if phase == 2: tiers.add((get('set_loaded'), get('tiers_loaded')))
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
             branch = len(ended) % 2 and phase == 2 and (get('stage') < 4 or get('stage') == 5 and route[4] == 'H') and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600 and not mem.r8(label['fork_passed']); turn = -1 if not branch else get('fork_side') if get('stage') == 5 else 1 if route[get('stage')] == 'R' else -1
             side = 0 if not branch else 90 * turn if get('split_shown') or turn == get('fork_side') else 0; aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
             chips.joy = bits(left, up) << 8 | bits(right, down); chips.button_2 = chips.left = chips.right = False
+            if phase == 5 and mem.r8(label['use_mouse']): chips.left, chips.fire = chips.fire, False          # (the button he rides with: the other one would be a new press for the title, which skips the map)
             if phase == 2: ridden.add(mem.r8(label['use_mouse']) > 0)
             if phase == 2 and machine == 'expanded': chips.joy = bits(left, 0) << 8 | bits(right, 0); chips.fire, chips.button_2 = bool(up), bool(down)          # the buttons
             if phase == 2 and mem.r8(label['use_mouse']):

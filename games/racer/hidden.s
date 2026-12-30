@@ -19,6 +19,7 @@ DRAGON_GOES	equ	320				; and flies away
 DRAGON_X	equ	-44
 DRAGON_BACK	equ	44				; how high its back is
 JUMP_UP		equ	30
+AWAY		equ	SCREEN_W+32			; player_x when he is gone: beyond the right edge. Not -1 as his image, as that brings up the title
 
 ; in: a0 = OBJECT, d4.w as in place_line, d7.w = ceremony_time, from JUMPS on. Changes d0-d7/a0-a1
 hidden_ending:
@@ -28,6 +29,7 @@ hidden_ending:
 	move.w	#STAND,player_image		; --- the ghosts
 	move.w	#SCREEN_W/2+BESIDE_BIKE,d2	; d2, d3 = where he is
 	move.w	#RIDER_LINE,d3
+	moveq	#0,d5				; d5.b = has he gone?
 	move.w	d7,d0
 	sub.w	#GHOSTS_LIFT,d0
 	ble	.standing
@@ -39,7 +41,7 @@ hidden_ending:
 	cmp.w	#GHOSTS_GO-GHOSTS_LIFT,d0
 	ble	.lifted
 	move.w	#GHOSTS_GO-GHOSTS_LIFT,d0
-	move.w	#-1,player_image		; and gone
+	st	d5				; and gone
 .lifted:
 	move.w	d0,d1
 	muls	#LIFT_TOP-RIDER_LINE,d1
@@ -50,6 +52,10 @@ hidden_ending:
 	add.w	d0,d2
 .standing:
 	move.w	d2,player_x
+	tst.b	d5
+	beq	.there
+	move.w	#AWAY,player_x
+.there:
 	move.w	d3,player_y
 	sub.w	#SCREEN_W/2,d2			; from here on as for objects
 	neg.w	d3
@@ -194,6 +200,8 @@ dragon_ending:
 	cmp.w	#DRAGON_GOES,d7
 	blt	.seen
 .gone:
-	move.w	#-1,player_image
+	move.w	#STAND,player_image
+	move.w	#LIFT_TOP,player_y
+	move.w	#AWAY,player_x
 .seen:
 	rts
