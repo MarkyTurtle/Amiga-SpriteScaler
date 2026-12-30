@@ -82,7 +82,7 @@ class Chips(Drive):
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + os.path.getsize(os.path.join(os.path.dirname(sys.argv[3]), 'player.spr'))     # (the last of what is loaded at the start)
 route = os.environ.get('ROUTE', 'LRLR'); second = range(4)          # left or right at each fork, in every second race. Between them, the routes in build.sh go everywhere
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 8], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 12, 5]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
-get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); idle = 0; unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
+get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); idle = 0; act = None; need = {'plain': 2, 'fast': 1}.get(machine, 0); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
@@ -101,13 +101,16 @@ try:
             if phase == 2 and mem.r8(label['use_mouse']):
                 want = max(-1000, min(1000, get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side))); chips.joy = 0; chips.left, chips.right = bool(up), bool(down); chips.mouse = chips.mouse + max(-60, min(60, round((want - get('steer_to')) / 16))) & 255
             if phase == 0: chips.joy = 0
-            if phase == 0 and machine == 'fast': chips.fire, chips.left = False, chips.fire and get('entry_row') < 0 and not unsaved()          # he starts with the mouse, and so he rides with it
             idle = idle + 1 if phase == 0 and get('entry_row') < 0 and not mem.r8(label['map_wanted']) and not over and not unsaved() and frames > 400 else 0
-            if phase == 0 and machine == 'plain': chips.fire = False
-            if phase == 0 and machine == 'plain' and idle > 50:          # the options: the clock off and on again, then the last of them
-                step = (idle - 50) // 20 % 40; press = idle % 20 in range(10, 18); chips.fire = press and step in (2, 3, 5)
-                if press and step in (0, 1, 4): chips.joy = bits(0, 1)
-                if step in (2, 3) and not press: menu.add((get('menu_row'), mem.r8(label['cheat']) > 0))
+            if idle: chips.fire = False
+            if idle > 20:          # OPTIONS, and there the clock off and on again, or the mouse; then BACK, and START GAME
+                row, press = get('menu_row'), idle % 20 in range(10, 18)
+                if row >= 0: menu.add((row, mem.r8(label['cheat']) > 0))
+                if idle % 20 == 9:
+                    if row >= 0: act = 'fire' if row == ((1 if machine == 'plain' else 0) if need else 2) else 'down'; need -= act == 'fire' and need > 0
+                    else: act = 'down' if mem.r8(label['title_page']) or get('main_row') != (need > 0) else 'fire'
+                if press and act == 'fire': chips.fire, chips.left = machine != 'fast', machine == 'fast'
+                if press and act == 'down': chips.joy = bits(0, 1)
             if phase == 0 and not over and get('entry_row') >= 0:                    # a name: M, A, R, each letter by the shortest way
                 row = get('entry_row'); at_letter = label['scores'] + 8 * row + get('entry_letter'); want = b'MAR'[min(2, get('entry_letter'))]; have = mem.r8(at_letter); typed.add(len(ended))
                 chips.fire = have == want and frames % 20 < 5; chips.joy = 0 if have == want or not mem.r8(label['entry_ready']) else bits(0, 1) << 8 if have < want else bits(0, 1)

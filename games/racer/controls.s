@@ -4,8 +4,8 @@
 ; joystick	left, right	fire, or up		the second button, or down
 ; mouse		sideways	left button		right button
 ;
-; The mouse holds a position, not a direction: as far as it has been moved from the middle, so far the rider leans. On the title both work, whichever is chosen: the mouse's right button brings the options,
-; and in them, or for a name, a push of the mouse is as good as one of the joystick. A race that is started with the mouse's button is ridden with the mouse.
+; The mouse holds a position, not a direction: as far as it has been moved from the middle, so far the rider leans. On the title both work, whichever is chosen: a push of the mouse is as good as one of the
+; joystick. The bike is ridden with the joystick unless the options say otherwise.
 
 MOUSE_SHIFT	equ	4				; what the mouse does for the lean: 64 of its steps are all of it
 MOUSE_PUSH	equ	40				; steps that are one push of the joystick, on the title
@@ -13,7 +13,7 @@ MENU_ROWS	equ	3
 MENU_TIME	equ	20*50				; how long the options stay if nothing happens
 ROW_CONTROL	equ	0
 ROW_TIME	equ	1
-ROW_START	equ	2
+ROW_BACK	equ	2
 
 ; in: a6 = CUSTOM. out: as read_joystick: d0.w = -1 left, 1 right; d1.w = -1 up or throttle, 1 down or brake; d2.b = not 0 if fire is pressed. Changes d3
 read_controls:
@@ -61,16 +61,6 @@ read_controls:
 	or.w	d1,d3
 	movem.w	(sp)+,d3/a0
 	bne.s	.done				; the joystick is being held (movem leaves the flags alone)
-	tst.w	entry_row
-	bpl.s	.listen
-	tst.w	menu_row
-	bpl.s	.listen
-	clr.l	push_x				; (and push_y) nothing to choose: somebody may just have touched it
-	tst.b	mouse_brake
-	beq.s	.done
-	moveq	#-1,d1				; but its right button brings the options
-	rts
-.listen:
 	add.w	push_x(pc),d3
 	move.w	d3,push_x
 	bsr.s	.push
@@ -100,7 +90,8 @@ read_controls:
 	moveq	#-1,d3
 	rts
 
-; the options: up or down on the title brings them. in: d0-d2 as from read_controls, but d2.b only if fire has just been pressed. out: d2.b = not 0: start a race. Changes d1/d3
+; the title: up or down go from START GAME to OPTIONS and back, fire takes the one that is chosen. The options are in the table's place, and the last of them leads back. in: d0-d2 as from
+; read_controls, but d2.b only if fire has just been pressed. out: d2.b = not 0: start a race. Changes d1/d3
 menu_update:
 	move.w	d0,d3
 	or.w	d1,d3
@@ -111,7 +102,18 @@ menu_update:
 	bne.s	.no_push
 	clr.w	menu_time
 	tst.w	menu_row
-	bmi.s	.open
+	bpl.s	.options
+	tst.w	d1
+	beq.s	.held
+	clr.w	title_time			; it stays a while
+	tst.b	title_page
+	bne.s	.to_title			; (from the table a push only brings it)
+	eor.w	#1,main_row
+	bra.s	.held
+.to_title:
+	st	title_wanted
+	bra.s	.held
+.options:
 	tst.w	d1
 	beq.s	.change				; left or right
 	add.w	menu_row(pc),d1
@@ -120,7 +122,6 @@ menu_update:
 .not_first:
 	cmp.w	#MENU_ROWS,d1
 	blt.s	.known
-.open:
 	moveq	#0,d1
 .known:
 	move.w	d1,menu_row
@@ -131,10 +132,10 @@ menu_update:
 	beq.s	.done
 	clr.w	menu_time
 	tst.w	menu_row
-	bmi.s	.at_once
-	cmp.w	#ROW_START,menu_row
-	beq.s	.start
+	bmi.s	.main
 	moveq	#0,d2
+	cmp.w	#ROW_BACK,menu_row
+	beq.s	menu_close
 .change:
 	move.b	d3,menu_ready
 	cmp.w	#ROW_TIME,menu_row
@@ -146,12 +147,19 @@ menu_update:
 	not.b	cheat
 .done:
 	rts
-.at_once:					; fire, without looking at the options
-	tst.b	mouse_fire
-	beq.s	.start
-	st	use_mouse
-.start:
+.main:
+	tst.b	title_page			; with the table it says PRESS FIRE
+	bne.s	.done
+	tst.w	main_row
+	beq.s	.done
+	moveq	#0,d2
+	clr.w	menu_row
+	rts
+; back from the options
+menu_close:
 	move.w	#-1,menu_row
+	clr.w	main_row
+	st	title_wanted
 	rts
 
 ; what the options say, in the table's rows: all of them, and one of the other rows each time. Changes d0-d5/a0-a3
@@ -209,7 +217,7 @@ menu_text:
 	dc.b	'  OPTIONS   '			; (the first and last are spaces: see above)
 	dc.b	'  JOYSTICK  '
 	dc.b	' TIME LIMIT '
-	dc.b	' START RACE '
+	dc.b	'    BACK    '
 	dc.b	'   MOUSE    '
 	dc.b	'  NO LIMIT  '
 
@@ -218,6 +226,8 @@ push_x:		dc.w	0				; how far the mouse has gone since the last push
 push_y:		dc.w	0
 menu_row:	dc.w	-1				; the option that is lit, or -1: they are not there
 menu_time:	dc.w	0				; since something was done with them
+main_row:	dc.w	0				; on the title: 0 = START GAME, 1 = OPTIONS
+title_wanted:	dc.b	0				; not 0: the logo's page has to come back now
 menu_ready:	dc.b	0				; has the joystick been let go?
 mouse_fire:	dc.b	0
 mouse_brake:	dc.b	0

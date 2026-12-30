@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import make_backdrop, make_floor as mf, make_ladder as ml, make_sprites as ms
 from pack import pack
 from make_scenery import PALETTES
-from blocks import KITS
+from blocks import ACROSS, KITS
 
 TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 1536, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'spruce': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.92, 'casino2': 0.92, 'crowd': 0.9, 'crowd2': 0.9}
@@ -166,26 +166,29 @@ class Pictures:
                 size = 2 ** (-k / ml.STEPS_PER_OCTAVE); img = ml.scale(master, max(1, round(W * size)), max(1, round(H * size))); made[k] = self.add(img, round(stands * img.shape[1] / W), img.shape[0])
             self.put(made[k])
         self.parts.append('%s %d' % (name, len(self.gfx) - before))
-    def built(self, kit, layouts, name='blocks'):
-        """Things made of blocks: an entry for each size of each layout, whose list of parts goes to lists; then the blocks. Returns the first entry of each layout."""
+    def built(self, kit, layouts, room, name='blocks'):
+        """Things made of blocks: an entry for each size of each layout, all with one list of parts, in lists; then the blocks. Returns the first entry of each layout, or None if the images take more than room."""
         first = len(self.entries); before = len(self.gfx); used = [n for n in kit if any(n == p for l, _ in layouts for p, _, _ in l)]; at_block = {n: first + (len(layouts) + q) * ml.STEPS for q, n in enumerate(used)}
         up = lambda n, size: max(1, int(np.ceil(n * size - 1e-6)))
         for l, over in layouts:
-            legs = [p for p in l if p[2] < 200 and over]; l = [p for p in l if p not in legs] + legs; made = {}; assert l
-            for step in range(ml.STEPS):
-                k = ml.SAME.get(step, step); size = 2 ** (-k / ml.STEPS_PER_OCTAVE); at = len(self.lists); self.lists += struct.pack('>3h', len(l) - 1, len(legs) - 1 if over else -1, (len(l) - len(legs)) * 6)
-                for n, x, y in l: self.lists += struct.pack('>3h', round(x * size), -round((y + kit[n].shape[0]) * size), (at_block[n] + step - len(self.entries)) * ml.ENTRY_SIZE)
-                same = next((a for a, b in made.items() if self.lists[b[0]:b[1]] == self.lists[at:]), None)          # (sizes that are shared have the same list, as all of it is from the entry on)
-                if same is not None: self.lists = self.lists[:at]; at = made[same][0]
-                else: made[step] = (at, len(self.lists))
-                self.put((-1 - at, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
-        for n in used:
-            made = {}
-            for step in range(ml.STEPS):
-                k = ml.SAME.get(step, step)
-                if k not in made: size = 2 ** (-k / ml.STEPS_PER_OCTAVE); made[k] = self.add(ml.scale(kit[n], up(kit[n].shape[1], size), up(kit[n].shape[0], size)), 0, 0)
-                self.put(made[k])
-        self.parts.append('%s %d' % (name, len(self.gfx) - before)); return [first + q * ml.STEPS for q in range(len(layouts))]
+            across = [p for p in l if over and p[0] in ACROSS]; l = across + [p for p in l if p not in across]; wide = max([x + kit[n].shape[1] - 2 for n, x, _ in across if n == 'lintel'], default=0) - min([x for n, x, _ in across if n == 'lintel'], default=0); assert not over or wide >= 320 + max(kit[n].shape[1] for n, _, _ in across), wide
+            at = len(self.lists); self.lists += struct.pack('>3h', len(l) - 1, len(across) if over else -1, wide)
+            for n, x, y in l: self.lists += struct.pack('>3h', x + kit[n].shape[1] // 2, -(y + (kit[n].shape[0] + 1) // 2), (at_block[n] - len(self.entries)) * ml.ENTRY_SIZE)
+            for step in range(ml.STEPS): self.put((-1 - at, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        spare = room
+        for share in (None, 2, 1):                          # as many sizes as there is room for: like any image, or one for every two steps, or for each
+            shared = {k: ml.SAME.get(k, k) if share is None else k // share * share for k in range(ml.STEPS)}; gfx, entries = self.gfx, self.entries
+            for n in used:
+                made = {}
+                for step in range(ml.STEPS):
+                    k = shared[max(0, step - 1)]            # never smaller than it should be: see compose.s
+                    if k not in made: size = 2 ** (-k / ml.STEPS_PER_OCTAVE); img = ml.scale(kit[n], up(kit[n].shape[1], size), up(kit[n].shape[0], size)); made[k] = self.add(img, img.shape[1] // 2, img.shape[0] // 2)
+                    self.put(made[k])
+            if len(self.gfx) - before <= room: best = (share, self.gfx, self.entries[first + len(layouts) * ml.STEPS:])
+            elif share is None: raise SystemExit('too many blocks: %d bytes' % (len(self.gfx) - before))
+            self.gfx, self.entries = gfx, entries[:first + len(layouts) * ml.STEPS]
+        share, self.gfx, blocks = best; self.entries += blocks
+        self.parts.append('%s %d, %s' % (name, len(self.gfx) - before, {None: 'as few sizes as other things', 2: 'half of the sizes', 1: 'all sizes'}[share])); return [first + q * ml.STEPS for q in range(len(layouts))]
     def frames(self, name, sheet_, wide):
         before = len(self.gfx)
         for img, x, y in ml.frames(sheet_, wide): self.put(self.add(img, x, y))
@@ -233,7 +236,7 @@ def main(build):
         for tier, (more, every, first, base) in enumerate(((MORE.get(stage['palette'], ()), 2, 1, EXTRA), ((('blocks', LANDMARK_HALF[stage['palette']]),) if kit else (), 17, 5, HUGE))):
             if not more: extra.append((tier, '\tdc.w\t0,0\n\tdc.l\t0,0,0')); continue
             pictures = Pictures(); over = 0
-            if tier: _, over = pictures.built(kit[0], [(kit[2], False), (kit[1], True)]); number['blocks'] = HUGE; half['blocks'] = more[0][1]
+            if tier: _, over = pictures.built(kit[0], [(kit[2], False), (kit[1], True)], HUGE_SIZE - 1400 - (2 + len(kit[0])) * ml.STEPS * ml.ENTRY_SIZE); number['blocks'] = HUGE; half['blocks'] = more[0][1]
             for q, (i, h) in enumerate(more if not tier else ()):
                 master, _ = ml.load(picture_of(i)); across = np.flatnonzero(master.any(0)); master = master[:, across[0]:across[-1] + 1]; stands = STANDS.get(i, across[0] + master.shape[1] // 2) - across[0]
                 pictures.ladder(i, master, stands); number[i] = base + q; half[i] = h

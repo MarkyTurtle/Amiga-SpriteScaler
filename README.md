@@ -24,15 +24,15 @@ Press fire (or click the mouse), wait for the green lights, then:
 | Throttle. Let go and it rolls on | Fire, or up | Left button |
 | Brake | Second button, or down | Right button |
 
-Push the joystick up on the title, or press the mouse's right button, for the options:
+The title has START GAME and OPTIONS: up and down choose, fire takes it. While the high scores are there, fire starts a race too. The options:
 
 | | |
 |---|---|
-| JOYSTICK or MOUSE | What the bike is ridden with. A race that is started from the title with a click of the mouse uses the mouse |
+| JOYSTICK or MOUSE | What the bike is ridden with. At first the joystick |
 | TIME LIMIT or NO LIMIT | Without a limit the panel says FREE in place of SCORE, there are two dashes for the time, and the score does not count |
-| START RACE | |
+| BACK | To the title |
 
-Up and down choose, and fire, left or right change. The mouse does the same. They last until the machine is turned off.
+Up and down choose, and fire, left or right change. The mouse does the same, with its left button. They last until the machine is turned off.
 
 ![Options](docs/options.png)
 

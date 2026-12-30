@@ -47,6 +47,7 @@ SPLIT_EASE	equ	1500				; and how long it takes to become straight again
 SPLIT_SIGN	equ	1000				; where the signs are, beyond the fork
 SPLIT_SIGN_X	equ	(SPLIT_BEND*(SPLIT_SIGN*SPLIT_SIGN/256))/65536
 ALL_ROWS	equ	SCREEN_H-HORIZON
+KERB_WORDS	equ	((ROAD_EDGE-125)*ALL_ROWS/ROAD_HEIGHT+15)/16	; how far a kerb can go beyond the word where the tarmac ends
 Z_ONE		equ	256				; distance of the row ROAD_HEIGHT below the horizon: Z_NEAR in make_floor.py
 FIRST_ROW	equ	4				; lines below the horizon
 ROAD_LEFT	equ	512-SCREEN_W/2			; fl_left, looking straight ahead
@@ -781,7 +782,7 @@ ROAD_LINES	macro
 	bra	.finished
 
 .nothing\@:
-	add.w	#16,d1				; there may still have been a kerb
+	add.w	#KERB_WORDS*16,d1		; there may still have been a kerb
 	cmp.w	d0,d1
 	ble.s	.not_seen\@
 	FROM_LEFT	d0
@@ -920,13 +921,14 @@ draw_second_road:
 	move.w	most_word(pc),d0		; what to clear before this buffer is used again
 	bmi.s	.none
 	move.w	least_word(pc),d1
-	subq.w	#1,d1				; the kerbs can be in the next words
+	subq.w	#KERB_WORDS,d1			; the kerbs can be in the next words
 	bpl.s	.least
 	moveq	#0,d1
 .least:
+	addq.w	#KERB_WORDS,d0
 	cmp.w	#SCREEN_WORDS-1,d0
-	bge.s	.most
-	addq.w	#1,d0
+	ble.s	.most
+	moveq	#SCREEN_WORDS-1,d0
 .most:
 	sub.w	d1,d0
 	addq.w	#1,d0				; d0 = words
@@ -952,7 +954,7 @@ last_masks:					; from the first pixel of a word to this one
 	endr
 first_masks:					; and from this one to the end, of two words. The first word is right for one
 	rept	32
-	dc.l	$ffffffff>>REPTN
+	dc.l	((1<<(31-REPTN))-1)|(1<<(31-REPTN))		; (>> would copy the sign)
 	endr
 	dc.l	0
 ; for each line, half the width of the tarmac, and with its kerb, and the distance, as in the floor's rows

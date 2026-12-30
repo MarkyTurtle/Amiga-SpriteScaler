@@ -135,7 +135,8 @@ else it takes nearly twice as long. The road is the largest single cost.
 
 Where the road divides, the other one is drawn on the front playfield, before the objects, by the CPU: on flat ground it is a triangle, so each line only needs to know where its middle is. The copper gives one of the front's
 colours the first road's tarmac on every line, so that they look like one piece. There are two kinds. In a split the road opens down the middle and both halves bend away; then the
-rows of the back playfield are moved too, which takes the older way in two steps (`.divided` in `floor.s`). At a branch the road goes straight on:
+rows of the back playfield beyond the fork have a bend and a shift of their own. `floor_update` does its rows in three parts for that: as far as there are lane lines beyond the fork, the rest beyond it, and those before it (`.divided` in `floor.s`).
+The CPU draws the second road line by line with everything in registers: first the two kerbs, each with one or two long words from a table of masks, then the wide part. At a branch the road goes straight on:
 
 ![Branch](../docs/branch.png)
 
@@ -333,12 +334,13 @@ needs an empty screen to start from. Worth measuring, but it only wins with heav
 
 ## Structures (`compose.s`)
 
-Something large can be a list of parts, each an image and a place. It has a `LADDER_ENTRY` for each size like an image, so an object can be either, and it is sorted as one. The places are worked out on the PC for every size, together with the sizes of
-the parts, each rounded up: so there is never a gap.
+Something large can be a list of parts, each an image and a place. It has a `LADDER_ENTRY` for each size like an image, so an object can be either, and it is sorted as one.
+
+Images come in steps, so if the places did too, the whole thing would jump from size to size. They are worked out for the exact distance instead, two multiplications for each part. Each part's image is the next size up from what it should be, never a smaller one, and is drawn around its middle. So neighbours always overlap, now more, now less. When a part changes its size, its edge moves a pixel or two over or under the next part, and the whole grows as smoothly as the road. The blocks also come in more sizes than other images, as many as there is memory for.
 
 The racer's landmarks and gateways are made that way (`games/racer/blocks.py`). Each place has a kit of two to four blocks, such as a piece of tower, a piece of wall and a roof, from which both are built. A kit takes 8K to 24K. One landmark as a single picture took 45K to 58K.
 
-A gateway has to open up as it comes over the player, but images do not grow any more when they are nearer than `Z_NEAR`. It is so high that by then all but its legs is above the screen, and only those are drawn, further and further apart.
+A gateway has to open up as it comes over the player, but images do not grow any more when they are nearer than `Z_NEAR`. For the last few updates its legs move apart, and what is across the road rises over the screen, as closely packed as before: a block that leaves at one side comes in at the other. Gateways are half as high as they were at first, only just higher than the camera, and stand in rows of three: each has 13 to 24 parts.
 
 ![Gateways](../docs/gateways.png)
 

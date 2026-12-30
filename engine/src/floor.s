@@ -470,6 +470,7 @@ floor_update:
 	bge.s	.all_beyond
 	move.w	row_now(pc),d0
 	bsr	split_end
+	move.w	d4,bend_now
 .all_beyond:
 	moveq	#FAR_ROWS,d7
 	bsr	far_part			; and the one before it
@@ -515,13 +516,10 @@ floor_update:
 	subq.w	#1,d0
 	bne.s	.lanes_right
 	move.w	lane_even(pc),lane_even_kept
-	move.w	lane_odd(pc),lane_odd_kept
-	move.w	a5,lane_even			; tarmac
-	move.w	a6,lane_odd
+	move.w	a5,lane_even			; tarmac. (In odd bands colour 11 is the kerbs', and there are no lane lines)
 	bra.s	.lanes_right
 .before_fork:
 	move.w	lane_even_kept(pc),lane_even
-	move.w	lane_odd_kept(pc),lane_odd
 	cmp.w	#FAR_ROWS,fork_row
 	blt.s	.lanes_right			; (that was in the far rows)
 	moveq	#(FLOOR_ROWS-FAR_ROWS)/4,d0
@@ -529,6 +527,7 @@ floor_update:
 	add.w	d0,d0
 	add.w	d0,d0
 	add.w	#FAR_ROWS,d0
+	move.w	bend_now(pc),d4
 	bsr	split_end
 	move.w	d4,bend_now
 	muls	(a1),d4
@@ -556,7 +555,6 @@ lanes_differ:	dc.w	0
 	ifd	SECOND_ROAD
 parts_left:	dc.w	0
 lane_even_kept:	dc.w	0
-lane_odd_kept:	dc.w	0
 row_now:	dc.w	0
 palette_road:	dc.l	0
 

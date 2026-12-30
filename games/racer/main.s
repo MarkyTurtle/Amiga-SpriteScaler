@@ -28,7 +28,7 @@ NO_CHECKER	equ	1
 OWN_HUD		equ	1				; panel.s
 PANEL_LINE	equ	232				; from this screen line on, below the bike, it has the sprites again
 DISK_WRITES	equ	1				; scores.s
-EXTRA_CLEARS	equ	40				; tunnel.s, and the parts of what compose.s draws
+EXTRA_CLEARS	equ	92				; tunnel.s, and the parts of what compose.s draws
 
 	include	"engine.s"
 

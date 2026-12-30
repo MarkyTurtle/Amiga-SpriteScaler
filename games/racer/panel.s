@@ -647,6 +647,9 @@ title_pages:
 	move.w	d0,title_hidden
 	bne	.done
 	not.b	title_page
+	beq	.logo_now
+	clr.w	main_row
+.logo_now:
 	clr.w	title_time
 	bra	show_page
 .shown:
@@ -663,12 +666,19 @@ title_pages:
 	add.w	d0,menu_time
 	cmp.w	#MENU_TIME,menu_time
 	blt	.menu_stays
-	move.w	#-1,menu_row
+	bsr	menu_close
+	bra	.no_menu
 .menu_stays:
 	tst.b	title_page
 	bne	.done
 	bra	.change
 .no_menu:
+	tst.b	title_wanted
+	beq	.by_turns
+	sf	title_wanted
+	tst.b	title_page
+	bne	.change
+.by_turns:
 	move.w	ticks,d0
 	add.w	title_time(pc),d0
 	move.w	d0,title_time
@@ -790,14 +800,26 @@ show_words:
 	bne	.nothing
 	tst.b	title_page
 	bne	show_scores
-	lea	text_options(pc),a0
-	btst	#6,vblank_count+1
-	bne	.off
-	lea	text_press(pc),a0
-.off:
+	lea	text_start(pc),a0
 	moveq	#0,d0
-	bsr	title_print
-	lea	text_machine,a0		; and how the last race ended, or before the first what this runs on
+	bsr	.choice
+	lea	text_options(pc),a0
+	moveq	#1,d0
+.choice:					; the one that is chosen has a dash at each side
+	moveq	#' ',d1
+	cmp.w	main_row,d0
+	bne	.other
+	moveq	#'-',d1
+.other:
+	move.b	d1,(a0)
+	move.b	d1,11(a0)
+	bra	title_print
+.nothing:
+	rts
+
+; how the last race ended, or before the first what this runs on. out: a0 = text. Changes d0-d2
+result_text:
+	lea	text_machine,a0		
 	move.w	result,d0
 	beq	.row
 	lea	text_reached(pc),a0
@@ -823,9 +845,6 @@ show_words:
 	bsr	put_number
 	lea	text_finished(pc),a0
 .row:
-	moveq	#1,d0
-	bra	title_print
-.nothing:
 	rts
 
 ; twelve letters. in: a0 = text, d0.w = row. Changes d0-d5/a0-a3
@@ -976,6 +995,9 @@ show_scores:
 	lea	text_record(pc),a0
 	bra	.print_below
 .press:
+	bsr	result_text
+	btst	#6,vblank_count+1
+	bne	.print_below
 	lea	text_press(pc),a0
 .print_below:
 	moveq	#TITLE_ROWS-1,d0
@@ -1223,7 +1245,8 @@ text_number:	dc.b	'000000'
 text_split_time: dc.b	'0:00.0'
 text_none:	dc.b	'            '
 text_press:	dc.b	' PRESS FIRE '
-text_options:	dc.b	'UP - OPTIONS'
+text_start:	dc.b	' START GAME '			; (the first and last are spaces: see show_words)
+text_options:	dc.b	'  OPTIONS   '
 title_page:	dc.b	0				; not 0: the table
 text_scores:	dc.b	'HIGH SCORES '
 text_enter:	dc.b	'ENTER A NAME'

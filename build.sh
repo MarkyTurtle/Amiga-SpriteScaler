@@ -66,6 +66,7 @@ END
     fi
     python3 $TOOLS/build_disk.py build/boot.bin "$out/$game.bin" $at "$out/$TITLE.adf" $sets
     python3 engine/tests/test_boot.py "$out/$TITLE.adf" "$out/$game.hunks"
+    if [ -f "games/$game/fork_check.py" ]; then python3 "games/$game/fork_check.py" "$out/$game.hunks" "$out/main.lst"; fi
     if [ -f "games/$game/play_race.py" ]; then
         riders=                 # five ways through the tree, which between them go everywhere. All at once
         for way in plain:LLLL expanded:RRRR fast:LRLR plain:RRLR expanded:LLRL; do

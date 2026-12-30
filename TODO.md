@@ -5,8 +5,8 @@ Kept up to date as the project goes on.
 ## Next
 
 1. [ ] **Racer: music**. 20K of memory are free for it on a plain A500, and 48K on one with other memory too
-2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only the racer is late for 660 to 760 updates in a race of 12,500: 94%
-   are on time. 85 of them are at the start line. The others: 20 to 40 at each fork, London and the jungle (200 each), the valley and Japan (130 to 190), the city, twilight and the snow (110 to 140), a bridge (50). From one run to the next it varies by 50 or so
+2. [ ] **Steady 50 frames a second on an A500**. The shooter is there; on an emulated A500 with chip memory only the racer is late for 600 to 750 updates in a race of 12,500: 94%
+   are on time. 85 of them are at the start line. The others: 15 to 25 at each fork (that was 30 to 50), London and the jungle (200 each), the valley and Japan (130 to 190), the city, twilight and the snow (110 to 140), a bridge (50). From one run to the next it varies by 50 or so
 3. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places and the finish, by playing them
 
 ## Ideas for the racer, not decided yet
@@ -14,6 +14,7 @@ Kept up to date as the project goes on.
 - [x] With other memory (a 512K expansion, say) code, tables and variables move there, and 70K of chip memory is spare. With 1M of chip memory 512K is (`spare_chip`)
 - [x] More scenery in each stage where there is memory for it, and if the machine is fast too a large landmark, and gateways
 - [ ] Bigger music: about 48K of chip memory is left on an A500 with a 512K expansion, now that it does not load the blocks for gateways, and 12K on a fast machine with as much, and more than 400K with 1M of chip memory
+- [ ] Rows of gateways on an A1200 without fast memory: 40 to 48 frames a second while three of them are in sight, and 50 elsewhere
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 23K on the disk instead of 50K to 84K. 124K of the disk is free, and they load three to five times sooner
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
@@ -67,7 +68,7 @@ Kept up to date as the project goes on.
 - [x] Faster floor: both bands in the bitmap, so that few colours change
 - [ ] Sky colours that follow the horizon. On a steep climb the pale far ground meets dark sky
 - [ ] Culling (`cull.s`): 16 x 16 cell grid, near-to-far pass, skip what is hidden
-- [x] Structures (`compose.s`): things made of several cached images, each used many times. The racer's gateways and landmarks
+- [x] Structures (`compose.s`): things made of several cached images, each used many times, that grow smoothly although images come in steps. The racer's gateways and landmarks
 - [ ] Rotation (`rotate.s`): exact positions, images at 16 angles
 - [ ] Run-time cache (`cache.s`): sizes and angles made when needed, for sets too big to hold
 - [x] Racer: a name and a logo, Into the Red, in sprites over the road; a panel with score, large timer, split, power band, digital speed and stage, with copper colours. Score and split, with the words above them, are in the letters of the high scores
@@ -85,7 +86,7 @@ Kept up to date as the project goes on.
 ## Racer
 
 - [x] A mode without a time limit: one of the options
-- [x] Fire is the throttle and a second button the brake; the mouse; options on the title (`controls.s`)
+- [x] Fire is the throttle and a second button the brake; the mouse; START GAME and OPTIONS on the title (`controls.s`)
 - [ ] More options: sound, how quick the mouse is, a choice of buttons. And keep them on the disk with the high scores
 - [ ] The real logo again: `LOGO_NOW` in `make_panel.py`
 - [x] The road beyond a tunnel can be seen through its far end
