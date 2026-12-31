@@ -49,6 +49,8 @@ find_spare_memory:
 	move.l	d0,more_area
 	add.l	#MORE_SIZE,d0
 	move.l	d0,huge_area
+	move.l	#UNPACK,unpack_now
+	move.b	rich_now,big_things		; with time for them every machine has the large things
 	moveq	#0,d1
 	move.l	spare_chip+4,d0
 	subq.l	#8,d0
@@ -61,6 +63,7 @@ find_spare_memory:
 	bge	.not_fast
 .fast:
 	move.l	#UNPACK*4,unpack_now
+	st	fast_machine
 	st	big_things
 .not_fast:
 	tst.b	big_things			; what a slow machine would not draw it need not load
@@ -126,6 +129,8 @@ stages_reset:
 	bsr	reset_objects
 	bsr	pattern_start
 ; fill the road, if the scenery is there
+	bsr	rich_objects
+	moveq	#0,d3
 	lea	objects,a0
 	lea	hit_half,a1
 	moveq	#SCENERY-1,d2
@@ -140,6 +145,16 @@ stages_reset:
 	lea	OBJECT(a0),a0
 	addq.l	#2,a1
 	dbra	d2,.object
+	lea	objects+OBJECT*EXTRA_AT,a0
+	lea	hit_half+HITS*2,a1
+	cmp.w	#-2,d3				; and the extra ones, the second time
+	beq	.filled
+	moveq	#-2,d3
+	move.w	extras_used,d2
+	beq	.filled
+	subq.w	#1,d2
+	bra	.object
+.filled:
 	rts
 
 ; everything there is to do each time. in: d4.w = distance the player has gone, d5.w = in how many fiftieths. a6 = CUSTOM
@@ -267,6 +282,7 @@ stages_update:
 	bpl	.memory_known
 	bsr	find_spare_memory
 .memory_known:
+	bsr	rich_update
 	bsr	fork_update
 	bsr	find_road_x
 	bsr	split_update
@@ -351,6 +367,7 @@ load_sets:
 	move.w	d2,set_loading
 	move.w	#-1,set_loaded
 	sf	colours_here
+	bsr	rich_objects
 	lea	objects,a0
 	lea	hit_half,a1
 	moveq	#SCENERY-1,d0
@@ -1087,7 +1104,23 @@ place_scenery:
 	addq.l	#2,a1
 	lea	OBJECT(a0),a0
 	dbra	d2,.object
+	cmp.w	#EXTRAS_OUT,d1			; and the extra ones, the second time. They leave room for a long row of gateways
+	beq	.all
+	tst.w	extras_used
+	beq	.all
+	tst.b	half_scenery
+	beq	.more
+	moveq	#0,d3
+.more:
+	move.w	#EXTRAS_OUT,d1
+	lea	objects+OBJECT*EXTRA_AT,a0
+	lea	hit_half+HITS*2,a1
+	move.w	extras_used,d2
+	subq.w	#1,d2
+	bra	.object
+.all:
 	rts
+EXTRAS_OUT	equ	$4000				; (a bit that no object has)
 ; for each place a bit for each of the SCENERY objects that stays empty: where an A500 cannot keep up with all of them
 thin:	dc.w	0,0,%0010010010010,%0001000100010,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0010010010010,%0001000100010,%0001000100010,%0000100001000,0
 
@@ -1109,6 +1142,13 @@ move_scenery:
 	addq.l	#2,a1
 	lea	OBJECT(a0),a0
 	dbra	d1,.object
+	lea	objects+OBJECT*EXTRA_AT,a0
+	cmp.l	#moves+SCENERY*2,a1
+	bne	.done
+	lea	moves+HITS*2(pc),a1
+	move.w	extras_used,d1
+	subq.w	#1,d1
+	bpl	.object
 .done:
 	rts
 
@@ -1141,15 +1181,17 @@ look_wanted:	dc.w	0				; 1: the set's other colours, set_look
 look_shown:	dc.w	0				; what there is, or is on the way
 look_time:	dc.w	0				; how slowly to change to what is wanted. 0: at once
 fade_look:	dc.b	0
-big_things:	dc.b	0				; is the machine fast enough for landmarks?
+big_things:	dc.b	0				; is there time for landmarks?
+fast_machine:	dc.b	0				; there always is
+	even
 no_scenery:	dc.b	0				; nothing new beside the road for now
 	even
 colours_here:	dc.b	0
 colours_ours:	dc.b	0
 second_half:	dc.b	0
 	even
-hit_half:	dcb.w	HITS,-1			; half the width of what can be hit of each object,
-moves:		dcb.w	SCENERY,0			; and how far from its picture the other one is, if it has two
+hit_half:	dcb.w	HITS+EXTRAS,-1		; half the width of what can be hit of each object. The extra ones come after HITS,
+moves:		dcb.w	HITS+EXTRAS,0			; and how far from its picture the other one is, if it has two
 move_wait:	dc.w	0
 palette_at:	dc.l	palette+2			; the seven colours in use
 

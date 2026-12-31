@@ -21,6 +21,13 @@ place_over:
 	sub.l	d1,d0				; d0 = how far to the first of them
 	move.w	(a3)+,d3
 	move.w	(a3)+,over_space+2
+	tst.b	fast_machine
+	beq	.one
+	tst.b	rich_now
+	beq	.one
+	mulu	over_space+2(pc),d3		; as long a row, but closer together
+	divu	#RICH_SPACE,d3
+	move.w	#RICH_SPACE,over_space+2
 .one:
 	cmp.l	#Z_FAR,d0
 	bge	.none

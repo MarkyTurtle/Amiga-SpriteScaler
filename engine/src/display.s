@@ -187,6 +187,12 @@ vblank_irq:
 	move.w	#$0020,CUSTOM+INTREQ
 	move.w	#$0020,CUSTOM+INTREQ		; twice, for a fast processor
 	addq.w	#1,vblank_count
+	ifd	HOLD_FRAMES
+	addq.w	#1,frame_held
+	move.w	frame_least(pc),d0		; the one that is shown stays for so long at least. To the game it is as if there was nothing new
+	cmp.w	frame_held(pc),d0
+	bgt.s	.late
+	endc
 	tst.w	buffers_ready
 	beq.s	.late
 	move.l	CUSTOM+VPOSR,d0			; a big blit can hold the CPU up for longer than that: next time, then
@@ -194,6 +200,9 @@ vblank_irq:
 	cmp.l	#(SWITCH_LINE-1)<<8,d0
 	bcc.s	.late
 	subq.w	#1,buffers_ready
+	ifd	HOLD_FRAMES
+	clr.w	frame_held
+	endc
 	move.w	front_number,d0
 	bsr	after_buffer
 	move.w	d0,front_number
@@ -218,3 +227,7 @@ back_number:	dc.w	12
 buffers_ready:	dc.w	0				; drawn, but not shown yet
 vblanks_late:	dc.w	0				; when there was nothing new to show
 vblank_count:	dc.w	0
+	ifd	HOLD_FRAMES
+frame_least:	dc.w	1				; a game can set this: 2 for a steady 25 pictures a second
+frame_held:	dc.w	0
+	endc

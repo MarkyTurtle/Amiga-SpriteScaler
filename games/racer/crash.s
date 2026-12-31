@@ -79,6 +79,13 @@ crash_check:
 	addq.l	#2,a1
 	lea	OBJECT(a0),a0
 	dbra	d2,.object
+	cmp.l	#hit_half+HITS*2,a1		; and the extra ones
+	bne.s	.none
+	lea	objects+OBJECT*EXTRA_AT,a0
+	move.w	extras_used,d2
+	subq.w	#1,d2
+	bpl.s	.object
+.none:
 	rts
 
 ; Changes d0/a0

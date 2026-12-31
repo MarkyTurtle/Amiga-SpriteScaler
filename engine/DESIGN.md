@@ -313,6 +313,11 @@ The rivals are in memory all the time and are shown in every stage's colours, wh
 Where it rains or snows (`MIST` in `make_stages.py`) there is mist. The road, the hills and the lower sky go over to the haze earlier, and as a size stands for a distance, the smaller a picture is the more of the haze's colour is mixed in before it gets
 its seven colours. All of that happens on the PC, so it costs the game nothing.
 
+### 25 pictures a second (`games/racer/rich.s`)
+
+The vertical blank shows a new picture only if the last has been there for `frame_least` fiftieths. To the game a picture that is held is like one that was late: it goes on by two fiftieths in the next update, so the race is the same. The extra scenery is
+at the end of the list of objects, and `objects_used` says whether the loops go that far, so it costs nothing at 50. When the option changes, `find_spare_memory` decides again what fits, and if that is something else the stage is loaded again.
+
 ### The route map
 
 The places are a tree (`TREE` in `make_stages.py`), and `make_map.py` makes a picture of it from the horizon, colours and scenery of each: 320 x 256 in 5 planes, with 22 colours of its own for each row of the tree. After a

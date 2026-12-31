@@ -32,8 +32,8 @@ The title has START GAME and OPTIONS: up and down choose, fire takes it. While t
 | FIRE GAS, FIRE BRAKE or AUTO GAS | With the joystick: fire is the throttle and the second button the brake; the other way round; or the throttle is always open and any button brakes, for a joystick with one |
 | MOUSE SLOW, MID or FAST | With the mouse, in the same row: how far it has to be moved |
 | TIME LIMIT or NO LIMIT | Without a limit the panel says FREE in place of SCORE, there are two dashes for the time, and the score does not count |
-| MUSIC ON or MUSIC OFF | During the race. There is none on the title |
-| SOUND ON or SOUND OFF | Everything but the music |
+| ALL SOUND, NO MUSIC, MUSIC ONLY or NO SOUND | There is music only during the race |
+| 50HZ FAST or 25HZ RICH | Rich: half as many pictures a second, and much more on each of them. See below |
 | FLASHES ON or NO FLASHES | The lightning in the hidden stage in the night. Without flashes there is only the thunder |
 | BACK | To the title |
 
@@ -132,6 +132,10 @@ With the AGA chips the rain, the snow and the sand are all over the screen, and 
 (The short run to the finish has neither gateways nor landmarks.) The gateways are built from small blocks that are used many times. The landmarks are turned to the road. This is all of them:
 
 ![Landmarks](docs/landmarks.png)
+
+With **25HZ RICH** in the options there is twice the time for each picture, and it goes into what there is to see: twice as many things beside the road on an A500, three times on a fast machine, gateways that stand closer together there, and with 512K of other memory gateways and landmarks on an A500 as well (in place of the rivals from the side). The race itself is the same. An A500 with chip memory only and an A1200 keep to 25 pictures throughout; an A500 with more memory drops to 16 or so in long rows of gateways.
+
+![25HZ RICH](docs/rich.png)
 
 The number after FPS is an average of the last 32 updates.
 

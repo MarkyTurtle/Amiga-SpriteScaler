@@ -11,8 +11,11 @@
 LEANS	equ	4
 SCENERY	equ	16
 HITS	equ	SCENERY
+EXTRAS	equ	1				; (not in use here)
+EXTRA_AT	equ	SCENERY
 	include	"crash.s"
 speed:		dc.w	0
+extras_used:	dc.w	0
 bend:		dc.w	0
 camera_x:	dc.w	0
 player_image:	dc.w	0
@@ -20,9 +23,9 @@ player_x:	dc.w	0
 player_y:	dc.w	0
 player_colours:	dc.l	0
 player_palette:
-objects:	ds.b	OBJECT*SCENERY
+objects:	ds.b	OBJECT*(SCENERY+EXTRAS)
 overlays:	ds.b	OVERLAY*OVERLAYS
-hit_half:	ds.w	SCENERY
+hit_half:	ds.w	SCENERY+EXTRAS
 wreck_frames:	ds.b	LADDER_ENTRY*16
 wreck_entry:	ds.b	LADDER_ENTRY
 wreck_mask:	ds.w	WRECK_WORDS*WRECK_LINES*PLANES

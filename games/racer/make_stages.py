@@ -18,7 +18,7 @@ from make_scenery import PALETTES, SCENERY, SIDES, colour as scenery_colour
 import make_places                               # (it adds to SIDES)
 from blocks import ACROSS, KITS, depth
 
-TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 6144, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
+TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 7680, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'bigwheel': 0.85, 'helter': 0.92, 'ad_agnus': 0.9, 'ad_blitto': 0.9, 'ad_paula': 0.9, 'ad_denise': 0.9, 'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'spruce': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.84, 'casino2': 0.84, 'block': 0.94, 'crowd': 0.9, 'crowd2': 0.9, 'crowdr': 0.9, 'crowdr2': 0.9}
 SKY_COLOURS = 130                                # not less than there can be lines of sky from FLOOR_FIRST, over the steepest brow: the build checks. An even number
 FADE = 4

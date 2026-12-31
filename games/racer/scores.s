@@ -297,7 +297,7 @@ score_sum:
 
 disk_id:	dc.b	'INTO THE RED, SCORES IN TRACK 29'	; make_stages.py has the same
 DISK_ID		equ	*-disk_id
-score_mark:	dc.b	'RED2'
+score_mark:	dc.b	'RED3'
 ; until the disk has been read. In the same order as on it
 scores:	dc.b	'ACE',0
 	dc.l	140000
@@ -314,8 +314,8 @@ options:					; straight after the scores. The first six are in the order of the 
 use_mouse:	dc.b	0
 buttons:	dc.b	0				; 0: fire is the throttle, 1: the brake, 2: the throttle is always open
 cheat:		dc.b	0				; no time limit
-no_music:	dc.b	0
-no_sound:	dc.b	0
+sounds:		dc.b	0				; bit 0: no music, bit 1: no other sounds
+rich:		dc.b	0				; 25 pictures a second, with more on them: rich.s
 no_flashes:	dc.b	0				; of lightning
 mouse_speed:	dc.b	1				; 0 to 2
 	dc.b	0

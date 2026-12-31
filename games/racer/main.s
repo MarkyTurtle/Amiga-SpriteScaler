@@ -6,7 +6,12 @@ SCENERY		equ	13
 RIVALS		equ	8				; the most at once: see rivals.s
 FLAGS		equ	9				; banners, and signs before bends: LINE_OBJECTS in ceremony.s
 HITS		equ	SCENERY+FLAGS			; what the bike can run into, if hit_half says so
-OBJECTS		equ	SCENERY+FLAGS+RIVALS
+EXTRAS		equ	26				; more scenery, only at 25 updates a second: rich.s
+EXTRAS_SLOW	equ	13				; and that many on a slow machine
+EXTRA_AT	equ	SCENERY+FLAGS+RIVALS
+OBJECTS		equ	EXTRA_AT+EXTRAS
+OBJECTS_VARY	equ	1				; objects.s
+HOLD_FRAMES	equ	1				; display.s
 NO_IMAGE_COUNT	equ	1
 SPACES		equ	16				; places for scenery along the road, not all used
 MAX_SPEED	equ	44			; distance per 1/50 second
@@ -404,6 +409,7 @@ wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 	include	"over.s"
 	include	"ceremony.s"
 	include	"hidden.s"
+	include	"rich.s"
 	include	"sound.s"
 	include	"scores.s"
 
@@ -430,5 +436,13 @@ objects:
 	endr
 	rept	FLAGS+RIVALS			; stages.s and rivals.s
 	dc.w	0,0,Z_FAR-1
+	dc.l	0
+	endr
+	rept	EXTRAS_SLOW			; half way between the others,
+	dc.w	0,0,Z_GONE+(Z_FAR-Z_GONE)*(2*REPTN+1)/(2*SPACES)
+	dc.l	0
+	endr
+	rept	EXTRAS-EXTRAS_SLOW		; and between those
+	dc.w	0,0,Z_GONE+(Z_FAR-Z_GONE)*(4*REPTN+1)/(4*SPACES)
 	dc.l	0
 	endr

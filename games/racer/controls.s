@@ -191,7 +191,7 @@ menu_update:
 	moveq	#0,d2
 	clr.w	menu_row
 	rts
-option_values:	dc.b	2,3,2,2,2,2,3			; how many of each there are
+option_values:	dc.b	2,3,2,4,2,2,3			; how many of each there are
 	even
 
 ; back from the options, which go to the disk if they are not what is there. Changes d1/a0
@@ -239,7 +239,7 @@ show_menu:
 	move.w	(sp)+,d0
 	dbra	d0,.option
 	rts
-menu_first:	dc.b	1,3,6,8,10,12,14		; the first of its texts
+menu_first:	dc.b	1,3,6,8,12,14,16		; the first of its texts
 	even
 menu_text:
 	dc.b	'    BACK    '			; (the first and last are spaces: see above)
@@ -250,10 +250,12 @@ menu_text:
 	dc.b	'  AUTO GAS  '
 	dc.b	' TIME LIMIT '
 	dc.b	'  NO LIMIT  '
-	dc.b	'  MUSIC ON  '
-	dc.b	' MUSIC OFF  '
-	dc.b	'  SOUND ON  '
-	dc.b	' SOUND OFF  '
+	dc.b	' ALL SOUND  '
+	dc.b	'  NO MUSIC  '
+	dc.b	' MUSIC ONLY '
+	dc.b	'  NO SOUND  '
+	dc.b	' 50HZ FAST  '
+	dc.b	' 25HZ RICH  '
 	dc.b	' FLASHES ON '
 	dc.b	' NO FLASHES '
 	dc.b	' MOUSE SLOW '

@@ -24,12 +24,22 @@ reset_objects:
 	dbra	d0,.object
 	rts
 
+; how many of them there are. A game with OBJECTS_VARY can do without the last ones: objects_used says how many it has. out: \1.w = objects - \2
+COUNT_OBJECTS	macro
+	ifd	OBJECTS_VARY
+	move.w	objects_used,\1
+	subq.w	#\2,\1
+	else
+	moveq	#OBJECTS-\2,\1
+	endc
+	endm
+
 ; move everything towards the camera; what passes it goes to the back. Changes d0-d3/a0
 move_objects:
 	move.w	distance,d0
 	lea	objects+ob_z,a0
 	moveq	#OBJECT,d3
-	moveq	#OBJECTS-1,d2
+	COUNT_OBJECTS	d2,1
 .object:
 	move.w	(a0),d1
 	sub.w	d0,d1
@@ -50,7 +60,7 @@ sort_objects:
 	lea	draw_order,a0
 	move.l	(a0)+,a2
 	move.w	ob_z(a2),d1			; d1 = distance of the one before
-	moveq	#OBJECTS-2,d3
+	COUNT_OBJECTS	d3,2
 .next:
 	move.l	(a0)+,a2
 	move.w	ob_z(a2),d0
@@ -84,7 +94,7 @@ draw_objects:
 	move.l	a1,-(sp)
 	move.l	a4,-(sp)
 	lea	draw_order,a5
-	moveq	#OBJECTS-1,d0
+	COUNT_OBJECTS	d0,1
 .object:
 	move.l	(a5)+,a1
 	move.l	ob_ladder(a1),d1

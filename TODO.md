@@ -7,7 +7,9 @@ Kept up to date as the project goes on.
 1. [ ] **Steady 50 frames a second on an A500**. The shooter is there. A race of six stages is about 12,000 updates. On an emulated A500 with chip memory only 560 of them are late, 80 at the start line and 70 at the
    finish, where nothing moves; with 512K of other memory 210, and 60 of those at the start line; on an A1200 120. What is left on an A500: bridges (20 to 50 each), forks, rain, and the start of a stage. Setting up
    the road takes 30,000 of the 140,000 cycles there are, which is the most of anything
-2. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
+2. [x] **25HZ RICH**, an option: half as many pictures and much more on them (`rich.s`). An A500 with chip memory only keeps to 25 throughout
+3. [ ] **The ideas below**, one after another. First hazards and spray, then weather to suit each place and an echo in the tunnels, race positions and best times, other bridges
+4. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
 
 ## Last, when the rest is done
 
@@ -25,6 +27,7 @@ Kept up to date as the project goes on.
 - [ ] The same for rivals that lean
 - [x] Perspective for landmarks and gateways too
 - [x] Rivals far away go over into the mist, where there is any and memory for it (`misty_rivals`)
+- [ ] Long rows of gateways at 25HZ RICH on an A500 with other memory: 16 to 19 pictures a second
 - [ ] Rivals from the side on a fast machine with only 512K of other memory: the landmarks have taken the room for them
 - [x] The same shading for the rivals, the podium, the official and the crowds, who are turned to the road as well
 - [x] Music during the race only, and an option without it

@@ -88,7 +88,7 @@ waves:
 
 ; music from the beginning. d0.w = its volume. Changes d0/a0
 play_music:
-	tst.b	no_music			; one of the options
+	btst	#0,sounds			; one of the options
 	bne.s	.none
 	move.w	d0,-(sp)
 	bsr	music_start
@@ -110,7 +110,7 @@ end_music:
 
 ; one note, like brass. d0.w = channel, 0 to 2, d1.w = period, d2.w = volume, d3.w = how fast it dies away. a6 = CUSTOM. Changes d0/d2/a0-a1
 sound_play:
-	tst.b	no_sound
+	btst	#1,sounds
 	bne.s	.quiet
 	lea	voices(pc),a0
 	lsl.w	#2,d0
@@ -158,7 +158,7 @@ sound_update:
 	clr.w	music_volume
 	bsr	end_music
 .music_done:
-	tst.b	no_sound			; one of the options
+	btst	#1,sounds			; one of the options
 	beq.s	.sounds
 	clr.w	fx_rank
 	clr.l	music_at
