@@ -25,6 +25,11 @@ while after they reach full size, until they are off the screen.
 
 Making sizes on the PC also allows a better picture than dropping lines: each pixel takes the commonest colour under it.
 
+Steps that share a picture (`SHARED`) save half of the memory, but are jumps of up to 30%. `draw_tiled` cuts such a picture into up to 3 x 2 tiles (3 x 4 on a fast machine) at whole words of the picture, and places each for the exact scale. That takes the CPU 5,000
+cycles, against 700 for one blit, and the blitter about as long as before, as the thing is smaller than its picture. An A500 with 512K would drop 370 more frames in a race for it, so `tiles_update` allows it only if no update of the last second has been without a picture in reserve: that costs about 80.
+
+With spare chip memory `finer.s` in the racer makes the missing sizes. Two lines or columns beside each other are left out at a time, so that a checkerboard of two colours stays one. In size order of the jumps they take away, 48K is enough for all but the two largest steps of most things.
+
 ## Drawing
 
 The screen and the images are interleaved, and the mask is repeated for each plane, so an image is one blit whatever its

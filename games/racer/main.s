@@ -397,6 +397,7 @@ wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 	include	"rivals.s"
 	include	"stages.i"
 	include	"stages.s"
+	include	"finer.s"
 	include	"fork.s"
 	include	"map.s"
 	include	"weather.s"
@@ -417,8 +418,7 @@ wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 ; what is made anew each time it is needed, above the game
 title_sprites	equ	ABOVE_GAME			; panel.s and crash.s: never at the same time
 wreck_mask	equ	ABOVE_GAME
-score_sector	equ	ABOVE_GAME+TITLE_SIZE*HUD_SPRITES
-	ifgt	TITLE_SIZE*HUD_SPRITES+512-ABOVE_GAME_SIZE
+	ifgt	TITLE_SIZE*HUD_SPRITES-ABOVE_GAME_SIZE
 	fail	"too much above the game"
 	endc
 	ifgt	WRECK_WORDS*WRECK_LINES*PLANES*2-TITLE_SIZE*HUD_SPRITES

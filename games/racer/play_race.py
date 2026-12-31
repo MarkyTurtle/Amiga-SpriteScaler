@@ -89,8 +89,30 @@ gfx, gfx_end = label['player_gfx'], label['player_gfx'] + os.path.getsize(os.pat
 route = os.environ.get('ROUTE', 'LRLR-'); second = range(4)          # left or right at each fork, in every second race. Then H for the side road from the last stage, or - for the finish. Between them, the routes in build.sh go everywhere
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
 get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; turned = set(); masked = set(); excused = False; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; mouths = set(); looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; rich = machine == 'expanded' and route[0] == 'L'; need = {'plain': [1, 1, 2, 2], 'fast': [0, 1], 'expanded': [1, 3, 3, 3] + [4] * rich}[machine];          # rich: 25 pictures a second and more on them (rich.s)
-wanted = {'plain': bytes([0, 2, 0, 0, 0, 0, 1, 0]), 'fast': bytes([1, 0, 0, 0, 0, 0, 2, 0]), 'expanded': bytes([0, 1, 0, 3, rich, 0, 1, 0])}[machine]; kept = 0; gates_at = []; slipped = set(); aimed = {}; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
+wanted = {'plain': bytes([0, 2, 0, 0, 0, 0, 1, 0]), 'fast': bytes([1, 0, 0, 0, 0, 0, 2, 0]), 'expanded': bytes([0, 1, 0, 3, rich, 0, 1, 0])}[machine]; kept = 0; gates_at = []; slipped = set(); aimed = {}; finer = {}; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
 equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE|set_look|SET_SIZE|WEATHER_SIZE)$', open(sys.argv[3]).read(), re.M))
+def picture(at):
+    """what a LADDER_ENTRY shows: its colours, 0 where the mask has a hole. The mask must be what any plane has."""
+    image, mask, words, high, hot_x, hot_y, row, wide = struct.unpack('>2L6H', mem.r_block(at, 20)); raw = np.frombuffer(bytes(mem.r_block(image, row * high)), np.uint8).reshape(high, 3, words * 2)
+    if mask: assert (np.frombuffer(bytes(mem.r_block(mask, row * high)), np.uint8).reshape(high, 3, words * 2) == np.bitwise_or.reduce(raw, 1)[:, None]).all(), 'a mask that is not that of its picture'
+    bits = np.unpackbits(raw, axis=2); assert not bits[:, :, wide:].any(), 'something beyond the edge of a picture'; return sum(bits[:, p, :wide].astype(int) << p for p in range(3))
+def staying(n, now):
+    """which lines of n stay if so many are to be left: as fine_runs"""
+    go = n - now; two = n >= 48; parts = (go + 1) // 2 if two else go; stay = np.ones(n, bool)
+    for k in range(parts): c = (2 * k + 1) * n // (2 * parts); size = min(2 if two else 1, go); stay[c:c + size] = False; go -= size
+    return stay
+def check_finer():
+    """The sizes that finer.s has made: each must be the larger picture with lines and columns left out. Returns how many there are."""
+    low, high = mem.r32(label['fine_area']), mem.r32(label['fine_end']); n = 0; assert mem.r32(label['fine_free']) <= high <= mem.r32(label['spare_chip']) + mem.r32(label['spare_chip'] + 4), 'more memory than there is'
+    for tier in range(min(1, get('tiers_loaded')) + 1):
+        base = (area, mem.r32(label['more_area']))[tier]; first = base + mem.r32(base + 8)
+        for q in range(mem.r8(label['fine_order'] + 30 + 3 * get('set_loaded') + tier)):
+            for step in range(25):
+                at = first + (25 * q + step) * 32; image = mem.r32(at)
+                if low <= image < high:
+                    k = next(k for k in range(step - 1, -1, -1) if not low <= mem.r32(first + (25 * q + k) * 32) < high); large, small = picture(first + (25 * q + k) * 32), picture(at); H, W = large.shape; h, w = small.shape; n += 1
+                    assert abs(w - W * 2 ** ((k - step) / 8)) < 1 and abs(h - H * 2 ** ((k - step) / 8)) < 1 and (small == large[staying(H, h)][:, staying(W, w)]).all(), 'size %d of thing %d in place %d is not right' % (step, q, get('set_loaded'))
+    return n
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)
 try:
     while len(ended) < races or get('phase') == 0 and (frames < last_end + 20 or unsaved()) and frames < last_end + 3000:
@@ -131,6 +153,7 @@ try:
                         if 150 < z < 500: aimed[this] = z; mem.w32(label['across'], hx * 256 & 0xffffffff); mem.w16(label['camera_x'], hx & 0xffff)
                     if this in aimed and push and get('bump_time') and abs(mem.r16s(label['bump_push'])) == push: slipped.add(this)
             if len(ended) % 2 and phase == 2 and get('place') in aimed and get('crash') and get('place') in (12, 17): slipped.add(get('place'))
+            if mem.r8(label['fine_done']) and get('set_loaded') >= 0 and (get('set_loaded'), get('tiers_loaded')) not in finer: finer[get('set_loaded'), get('tiers_loaded')] = check_finer()
             songs.add((phase, mem.r8(label['music_on']) > 0, mem.r8(label['sounds']) & 1 > 0)) if frames % 50 == 0 else None
             assert phase in (0, 1) or get('player_image') >= 0 or frames - last_end < 60, 'the title in the middle of a race or its end'
             if phase == 2: tiers.add((get('set_loaded'), get('tiers_loaded')))
@@ -251,4 +274,5 @@ if races > 1:
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     if machine == 'expanded': assert all(c != 3 and c != 2 for ph, c, p in chips.heard if ph), 'sounds although he wants none: %s' % sorted(chips.heard)
     notes = {(c, p) for ph, c, p in chips.heard if ph == 5 and c < 3}; assert machine == 'expanded' or len(notes) > 10 and any(c == 3 for ph, c, p in chips.heard if ph == 5) and any(ph == 2 for ph, c, p in chips.heard), 'no fanfare, no fireworks or no starting signal: %s' % sorted(chips.heard)
+if machine != 'plain': print('sizes in between, by place and part:', finer); assert finer and (rich or min(finer.values()) > 20), 'no sizes in between'
 print('race on a%s machine: %s; %d seconds, stages %s, places %s, best score %d, %d blits' % ({'plain': ' plain', 'expanded': 'n expanded', 'fast': ' fast'}[machine], ', '.join(ended), frames // 50, ' '.join(str(s + 1) for s in stages), ' '.join(map(str, ways)), most_points, chips.blits))

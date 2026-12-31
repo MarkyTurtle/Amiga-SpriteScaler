@@ -13,6 +13,8 @@
 	dc.l	FLOOR_STATE_END,checker_stages			; +68
 	bra.w	clear_step			; +76
 	dc.l	clearing			; +80
+	bra.w	draw_tiled			; +84
+	dc.l	tiles_fine			; +88
 	include	"draw.s"
 	include	"backdrop.s"
 	include	"floor.s"

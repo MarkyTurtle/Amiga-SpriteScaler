@@ -79,6 +79,14 @@ BootEntry:
         bne.b   .memnext
         movem.l $14(a2),d1-d2                   ; mh_Lower, mh_Upper
         sub.l   d1,d2
+        lea     16(a0),a1                       ; all of its kind: $C00000 to $DFFFFF is as slow as chip memory,
+        move.l  d1,d3
+        swap    d3
+        sub.w   #$c0,d3
+        cmp.w   #$20,d3
+        bcs.b   .slow
+        addq.l  #4,a1                           ; and the rest is fast
+.slow:  add.l   d2,(a1)
         cmp.l   12(a0),d2
         bls.b   .memnext
         movem.l d1-d2,8(a0)
@@ -143,8 +151,8 @@ Loader:
         bcc.b   .zero
 .more:  dbra    d5,.file
         movea.l FILE_TABLE+12,a0                ; tell the game about the machine
-        movem.l BootDrive(pc),d0-d3
-        movem.l d0-d3,(a0)
+        movem.l BootDrive(pc),d0-d5
+        movem.l d0-d5,(a0)
         lea     STACK,a7
         movea.l FILE_TABLE+8,a0                 ; the entry: jmp (a0), a0 = it
         jmp     (a0)
@@ -178,6 +186,7 @@ LoadOnce:
 BootDrive:      dc.l    0                       ; 0-3
                 dc.l    0                       ; bytes of chip memory; its first byte is exec's AttnFlags
                 dc.l    0,0                     ; the largest piece of other memory: address, bytes
+                dc.l    0,0                     ; all of the slow memory, and of the fast
 
 ; the 4489_byteloader (byteloader.i): d0 = offset on the disk, d1 = length,
 ; d2 = drive, a0 = destination, a1 = MFM buffer -> d0 = 0 if it worked; uses

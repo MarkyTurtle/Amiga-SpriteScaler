@@ -71,6 +71,7 @@ drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus
 | The kind of each fork | `fork_kinds` in `fork.s` |
 | Where the bridges are, and what their towers and cables look like | `bridges` in `bridge.s`, and `BRIDGE_6_AT` and so on in `track.s` |
 | The name and the logo | `LOGOS` in `make_panel.py`, and `LOGO_NOW` says which one is used. `word` draws the letters: two lines, each up to 96 pixels wide. It only knows the letters of these names. `python3 games/racer/make_panel.py /tmp out.png` shows them, with all the digits |
+| How large things grow | `TILED_STEPS` in `make_stages.py`: up to which size they are drawn in tiles. `fine_order` in `finer.s`: which sizes in between are made first, `FINE_WORK` how fast |
 | What lies on the road | `hazard_at` in `hazards.s`: distance from the start of the stage and x of each. `make_hazards.py` draws them, run by hand |
 | The names in the first table of scores | `scores` in `scores.s` |
 | The picture while it loads | `make_loading.py`: `python3 games/racer/make_loading.py out.png` draws it again and shows it. It has the logo that `LOGO_NOW` says. Another game can have one too: `assets/loading.png` and `loading.json`, see `make_loading_file.py` |

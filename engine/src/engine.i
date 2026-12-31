@@ -59,7 +59,7 @@ le_solid_y	rs.w	1
 le_solid_w	rs.w	1
 le_solid_h	rs.w	1
 le_closer	rs.w	1	; bytes of entries before this image's size 0: larger ones, for nearer than Z_NEAR
-		rs.w	1
+le_tiled	rs.w	1	; not 0: draw it in tiles, exactly as large as it should be. The scale it was made for, * 16384: draw_tiled
 LADDER_ENTRY	rs.b	0
 
 HUD_SPRITES	equ	6			; hardware sprites that are free: see hud.s and player.s

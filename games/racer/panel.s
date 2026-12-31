@@ -51,11 +51,11 @@ ti_word1	rs.l	1+LOGO_1_LINES
 ti_word2	rs.l	1+LOGO_2_LINES
 ti_row1		rs.l	1+8
 ti_row2		rs.l	1+8
-ti_end		rs.l	1
-TITLE_SIZE	rs.b	0
-; the same memory with the table of scores in it, which is smaller: make_panel.py checks
-TITLE_ROWS	equ	7				; of text: a heading, the scores, and one below
+; the same memory with rows of text in it, which take more
+TABLE_ROWS	equ	7				; the table: a heading, the scores, and one below. Or the options,
+TITLE_ROWS	equ	TABLE_ROWS+3			; and under those what the game has found out about the machine
 TITLE_ROW	equ	4*(1+8)				; bytes a row in each sprite
+TITLE_SIZE	equ	TITLE_ROWS*TITLE_ROW+4
 LOGO_TIME	equ	10*50				; how long each is there
 TABLE_TIME	equ	8*50
 
@@ -936,7 +936,7 @@ show_scores:
 .no_entry:
 	move.w	table_turn(pc),d0
 	addq.w	#1,d0
-	cmp.w	#TITLE_ROWS-1,d0
+	cmp.w	#TABLE_ROWS-1,d0
 	blt	.turn
 	moveq	#-1,d0
 .turn:
@@ -996,7 +996,7 @@ show_scores:
 	bne	.print_below
 	lea	text_press(pc),a0
 .print_below:
-	moveq	#TITLE_ROWS-1,d0
+	moveq	#TABLE_ROWS-1,d0
 	bra	title_print
 
 ; how is it going with the disk? out: Z not set: a0 = what to say about it

@@ -128,15 +128,15 @@ LOGO = LOGOS[LOGO_NOW][1]
 
 def logo_lines(first, words, rows):
     """The face's colour on every line of the title, by line from the first."""
-    out = ['$fff'] * (rows[-1] + 8 - first)
+    out = ['$fff'] * (TABLE[-1] + 8 - first)
     for at, colours in ((words[0], LOGO[0]), (words[1], LOGO[1]), (rows[0], fade((0, 'ffc'), (7, 'fc2'))), (rows[1], fade((0, 'ff8'), (7, 'fa2')))): out[at - first:at - first + len(colours)] = colours
     return out
 
 TITLE_AT = 78                                   # the first line of the logo, and of the table
-TABLE = [TITLE_AT] + [TITLE_AT + 14 + 11 * n for n in range(5)] + [TITLE_AT + 72]          # the lines of the table's rows
+TABLE = [TITLE_AT] + [TITLE_AT + 14 + 11 * n for n in range(5)] + [TITLE_AT + 72] + [TITLE_AT + 90 + 11 * n for n in range(3)]          # the lines of the table's rows, and of three more under the options
 def table_lines():
     out = ['$fff'] * (TABLE[-1] + 8 - TABLE[0])
-    for at, a, b in zip(TABLE, ('ff8', 'ffc', 'fff', 'fdb', 'bdf', 'bdf', 'ffc'), ('f60', 'fb0', 'abd', 'e85', '7bf', '7bf', 'fc2')): out[at - TABLE[0]:at - TABLE[0] + 8] = fade((0, a), (7, b))
+    for at, a, b in zip(TABLE, ('ff8', 'ffc', 'fff', 'fdb', 'bdf', 'bdf', 'ffc') + ('dfd',) * 3, ('f60', 'fb0', 'abd', 'e85', '7bf', '7bf', 'fc2') + ('5c7',) * 3): out[at - TABLE[0]:at - TABLE[0] + 8] = fade((0, a), (7, b))
     return out
 
 # the bottom panel: colours 17 to 27 to begin with, then one change on each of its lines
@@ -176,7 +176,7 @@ def main(build, preview=None):
     out += ['small_letters:'] + ['\tdc.b\t' + letter_bytes(chr(c)) for c in range(32, 91)]
     dc = lambda name, l: out.extend([name + ':', '\tdc.w\t' + ','.join(l)])
     dc('timer_normal', GOLD); dc('timer_late', LATE); dc('timer_at', ['ch_timer%d-copper_head+2' % n for n in range(TIMER_LINES)])
-    rows = dict(first=TITLE_AT, words=(TITLE_AT, TITLE_AT + 17), rows=(TITLE_AT + 60, TITLE_AT + 72)); dc('logo_colours', logo_lines(**rows)); dc('table_colours', table_lines()); assert len(table_lines()) == len(logo_lines(**rows)) and TABLE[0] == rows['first'] and len(TABLE) * 9 + 1 <= sum(LOGO_LINES) + 21; dc('table_lines', ['%d+$2c' % n for n in TABLE])
+    rows = dict(first=TITLE_AT, words=(TITLE_AT, TITLE_AT + 17), rows=(TITLE_AT + 60, TITLE_AT + 72)); dc('logo_colours', logo_lines(**rows)); dc('table_colours', table_lines()); assert len(table_lines()) == len(logo_lines(**rows)) and TABLE[0] == rows['first']; dc('table_lines', ['%d+$2c' % n for n in TABLE])
     out += ['TITLE_FIRST\tequ\t%d' % rows['first'], 'LOGO_2\tequ\t%d' % rows['words'][1], 'LOGO_1_X\tequ\t%d' % LOGOS[LOGO_NOW][2][0], 'LOGO_2_X\tequ\t%d' % LOGOS[LOGO_NOW][2][1], 'TITLE_ROW_1\tequ\t%d' % rows['rows'][0], 'TITLE_ROW_2\tequ\t%d' % rows['rows'][1], 'TITLE_COLOURS\tequ\t%d' % len(logo_lines(**rows))]
     dc('dash_colours', [x for r, c in DASH.items() for x in ('COLOR00+%d' % (r * 2), c)]); dc('dash_moves', [x for r, c in DASH_MOVES for x in ('COLOR00+%d' % (r * 2), c)])
     out += ['DASH_COLOURS\tequ\t%d' % len(DASH), 'DASH_MOVES\tequ\t%d' % len(DASH_MOVES), '']

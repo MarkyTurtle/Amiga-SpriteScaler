@@ -78,6 +78,11 @@ Mountains, cities and clouds use the road's own two planes, above the road. It i
 Scaling a picture with the blitter takes about six times as long as drawing it. So nothing is scaled in the game. The PC makes up to 25 sizes of each picture, 9% apart, and a table turns distance into size. An object costs two multiplications to place, and two more to follow the road.
 Sizes that go past in a few frames share a picture, which halves the memory.
 
+On its own that would make large things grow in jumps of up to 30%. There are two answers:
+
+* **Tiles** (`draw_tiled` in `engine/src/draw.s`): the picture is cut into three columns and two or four rows, and each tile is put where it belongs at the exact distance. The outline is always right, and what is lost at the joints is a few pixels. It takes the CPU seven times as long as one picture, so a slow machine only does it while it is ahead of the display (`tiles_update`).
+* **Sizes in between** (`games/racer/finer.s`): with chip memory to spare, the game makes a picture for each size that has none, from the next larger one, by leaving out lines and columns. A few lines in each frame, only when a finished picture is waiting. After some seconds a stage has up to 170 more of them. An A1200 also draws those in tiles, so everything has exactly the right size. Its landmarks get a piece for every size too.
+
 The pictures are rendered with light and shade and get their seven colours only when each size is made (`tones.py`), with a checkerboard between two that are close. All stages use the seven in the same roles, so one rival suits every palette.
 
 ## Drawing
@@ -203,7 +208,7 @@ The game looks at the machine when it starts: how much chip and other memory, wh
 | | |
 |---|---|
 | 512K | The whole race. In a few places a little less scenery at a time |
-| 512K and 512K other | More kinds of scenery, rivals seen from the side |
+| 512K and 512K other | More kinds of scenery, more sizes of it, rivals seen from the side |
 | Fast processor | Gateways, landmarks and spray in the rain as well. With 25HZ RICH an A500 has spray too |
 | AGA | The picture is fetched 32 pixels at a time, which leaves the blitter about 30,000 more cycles in each frame. Sprites 64 pixels wide |
 

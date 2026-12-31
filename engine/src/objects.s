@@ -168,6 +168,21 @@ draw_objects:
 	bsr	draw_parts
 	bra.s	.hidden
 .one_image:
+	tst.w	le_tiled(a0)
+	beq.s	.as_it_is
+	tst.b	tiles_on
+	beq.s	.as_it_is
+	move.l	-4(a5),a2
+	move.w	ob_z(a2),d2
+	sub.w	#Z_GONE,d2
+	lsr.w	#Z_SHIFT,d2
+	add.w	d2,d2
+	add.w	d2,d2
+	lea	depth_table,a2
+	move.w	2(a2,d2.w),d2
+	bsr	draw_tiled
+	bra.s	.hidden
+.as_it_is:
 	bsr	draw_image
 .hidden:
 	move.w	(sp)+,d0

@@ -11,7 +11,7 @@ from pack import pack
 
 CODE, DATA, BSS, RELOC32, END, HEADER = 0x3e9, 0x3ea, 0x3eb, 0x3ec, 0x3f2, 0x3f3
 TOP = 0x7bf00                           # the boot block's file table and loader are above
-PARAMETERS = 20                         # in unpack_boot.s
+PARAMETERS = 28                         # in unpack_boot.s
 Hunk = namedtuple('Hunk', 'kind body relocs chip')
 KIND = {CODE: 'code', DATA: 'data', BSS: 'empty'}
 

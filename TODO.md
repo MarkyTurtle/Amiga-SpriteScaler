@@ -8,8 +8,9 @@ Kept up to date as the project goes on.
    finish, where nothing moves; with 512K of other memory 210, and 60 of those at the start line; on an A1200 120. What is left on an A500: bridges (20 to 50 each), forks, rain, and the start of a stage. Setting up
    the road takes 30,000 of the 140,000 cycles there are, which is the most of anything
 2. [x] **25HZ RICH**, an option: half as many pictures and much more on them (`rich.s`). An A500 with chip memory only keeps to 25 throughout
-3. [ ] **The ideas below**, one after another. Hazards, spray and the echo in tunnels are done. Next weather to suit each place, race positions and best times, other bridges
-4. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
+3. [x] **Large things grow smoothly**: tiles (`draw_tiled`), and more sizes made in spare chip memory (`finer.s`)
+4. [ ] **The ideas below**, one after another. Hazards, spray and the echo in tunnels are done. Next weather to suit each place, race positions and best times, other bridges
+5. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
 
 ## Last, when the rest is done
 

@@ -15,6 +15,8 @@ chip_memory:	dc.l	0			; bytes. (Its first byte is processor for a moment)
 other_memory:	dc.l	0,0			; the largest piece of any other kind: address, bytes. 0 if none
 spare_chip:	dc.l	0,0			; chip memory that nothing is in: address, bytes. 0 on a machine with 512K and no more
 
+other_sizes:	dc.l	0,0			; bytes of slow memory ($C00000 to $DFFFFF) and of fast, as Kickstart found them: only to be shown
+
 processor:	dc.b	0			; exec's AttnFlags: bit 0: at least a 68010, 1: 68020, 2: 68030, 3: 68040, 7: 68060
 aga:		dc.b	0			; not 0: it has the AGA chips
 machine_time:	dc.w	0			; the smaller, the faster: see below

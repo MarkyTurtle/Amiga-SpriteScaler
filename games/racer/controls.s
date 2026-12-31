@@ -10,7 +10,7 @@
 ; joystick. The bike is ridden with the joystick unless the options say otherwise.
 
 MOUSE_PUSH	equ	40				; steps that are one push of the joystick, on the title
-MENU_ROWS	equ	7				; as many as the table has: TITLE_ROWS
+MENU_ROWS	equ	7				; as many as the table has: TABLE_ROWS
 MENU_TIME	equ	20*50				; how long the options stay if nothing happens
 ROW_BUTTONS	equ	1				; the rows are in the order of the options in scores.s, but this one is MOUSE_ROW instead for who rides with the mouse
 ROW_BACK	equ	6
@@ -211,6 +211,72 @@ option_row:
 .same:
 	rts
 
+; what this machine is. Three rows: processor and chips, chip memory, and the other kinds of memory by turns. Changes d0-d5/a0-a3
+show_machine:
+	lea	text_machine,a0			; (map.s: from there the processor)
+	lea	text_cpu(pc),a1
+	move.l	(a0),(a1)
+	move.b	4(a0),4(a1)
+	move.l	#'AGA ',d0
+	tst.b	aga
+	bne.s	.chips
+	move.l	#'ECS ',d0
+	btst	#5,VPOSR(a6)			; which Agnus?
+	bne.s	.chips
+	move.l	#'OCS ',d0
+.chips:
+	lsr.l	#8,d0
+	move.b	d0,11(a1)
+	lsr.w	#8,d0
+	move.b	d0,10(a1)
+	swap	d0
+	move.b	d0,9(a1)
+	move.l	a1,a0
+	moveq	#TABLE_ROWS,d0
+	bsr	title_print
+	lea	text_chip(pc),a0
+	move.l	chip_memory,d2
+	moveq	#TABLE_ROWS+1,d0
+	bsr.s	.memory
+	movem.l	other_sizes,d2-d3
+	lea	text_slow(pc),a0
+	tst.l	d2
+	beq.s	.fast
+	tst.l	d3
+	beq.s	.the_other
+	btst	#6,vblank_count+1
+	beq.s	.the_other
+.fast:
+	lea	text_fast(pc),a0
+	move.l	d3,d2
+.the_other:
+	moveq	#TABLE_ROWS+2,d0
+.memory:						; a0 = text, d2.l = bytes, d0.w = row
+	add.l	#$ffff,d2			; (Kickstart keeps a little of it for itself)
+	clr.w	d2
+	moveq	#10,d3
+	lsr.l	d3,d2				; in K
+	lea	11(a0),a1
+	moveq	#6-1,d3
+.digit:
+	divu	#10,d2				; (up to 640M)
+	swap	d2
+	add.b	#'0',d2
+	move.b	d2,-(a1)
+	clr.w	d2
+	swap	d2
+	bne.s	.next
+	subq.w	#1,d3				; no zeros in front
+	bmi.s	.written
+.blank:
+	move.b	#' ',-(a1)
+	dbra	d3,.blank
+	bra.s	.written
+.next:
+	dbra	d3,.digit
+.written:
+	bra	title_print
+
 ; what the options say, in all of the table's rows. Changes d0-d5/a0-a3
 show_menu:
 	moveq	#MENU_ROWS-1,d0
@@ -220,7 +286,7 @@ show_menu:
 	move.w	d0,d1
 	cmp.w	#ROW_BACK,d0
 	beq.s	.known
-	bsr.s	option_row
+	bsr	option_row
 	lea	options,a0
 	move.b	(a0,d1.w),d2
 	add.b	menu_first(pc,d1.w),d2
@@ -238,7 +304,7 @@ show_menu:
 	bsr	title_print
 	move.w	(sp)+,d0
 	dbra	d0,.option
-	rts
+	bra	show_machine
 menu_first:	dc.b	1,3,6,8,12,14,16		; the first of its texts
 	even
 menu_text:
@@ -261,6 +327,10 @@ menu_text:
 	dc.b	' MOUSE SLOW '
 	dc.b	' MOUSE MID  '
 	dc.b	' MOUSE FAST '
+text_cpu:	dc.b	'68000    OCS'
+text_chip:	dc.b	'CHIP       K'
+text_slow:	dc.b	'SLOW       K'
+text_fast:	dc.b	'FAST       K'
 
 steer_to:	dc.w	0				; the lean that the mouse asks for
 push_x:		dc.w	0				; how far the mouse has gone since the last push

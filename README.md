@@ -28,7 +28,7 @@ through it, but there is nothing to shoot yet.
 * **The road is drawn by the copper**: on each line it picks a row of a picture made in advance. Hills and bends cost no blitter time, and nothing has to be cleared
 * **Two roads at once** at a fork: one by the copper, the other by the CPU in the front playfield, in colours that the copper matches on each line
 * **Stages are loaded from the floppy disk while you ride.** Tracks are read, decoded, unpacked over themselves and given their masks a little in each frame, and the bike never stops
-* **Scaled scenery without scaling**: up to 25 sizes of everything, made in advance, one blit each
+* **Scaled scenery without scaling**: up to 25 sizes of everything, made in advance, one blit each. Large things are drawn in tiles that are placed for the exact distance, so they grow without jumps, and with chip memory to spare the game makes the sizes in between itself while you ride
 * **Dual playfield and three screens**, of which only what was drawn is cleared, by a chain of blitter interrupts
 * **Six hardware sprites used six times over**: panels, timer, the bike in 15 colours, and the weather above it
 * Horizon, fog, daylight at the end of a tunnel and the water under a bridge are nothing but colour changes by the copper
@@ -65,6 +65,8 @@ The title has START GAME and OPTIONS: up and down choose, fire takes it. While t
 | 50HZ FAST or 25HZ RICH | Rich: half as many pictures a second, and much more on each of them. See below |
 | FLASHES ON or NO FLASHES | The lightning in the hidden stage in the night. Without flashes there is only the thunder |
 | BACK | To the title |
+
+Under them is what the game has found: the processor, the chips (OCS, ECS or AGA), chip memory, and slow memory ($C00000) or fast. If there are both, they take turns.
 
 Up and down choose, and fire, left or right change. The mouse does the same, with its left button. They are kept on the disk with the high scores, if it is not write-protected: after BACK the title says SAVED or NOT SAVED!
 
@@ -158,7 +160,7 @@ The game looks at what there is, and shows more on a bigger machine. The title s
 | | Scenery | Gateways | Landmarks | Speed |
 |---|---|---|---|---|
 | 512K of chip memory only | Two sets in each stage. A little less at a time where it would be too slow | | | 50 frames a second mostly, with dips |
-| And 512K of other memory | Two more kinds of things in each stage | | | The same, or a little better |
+| And 512K of other memory | Two more kinds of things in each stage, and nearly twice as many sizes of all of them | | | The same, or a little better |
 | A fast processor and enough memory, such as an A1200 | All of it | In every stage | In every stage | 50 frames a second, now and then a little less at gateways |
 
 With the AGA chips the rain, the snow and the sand are all over the screen, and not only above the bike.

@@ -126,8 +126,9 @@ def boot(adf, hunks, unit, chip, slow_end):
     if moves: home = other[0]; p = link(hunks, address, home)
     spare = max([(0, 0)] + [(p.movable, address)] * moves + [(chip - 0x80000, 0x80000)] * (chip > 0x80000))
     got = bytearray(mem.r_block(home, p.movable))
+    slow = slow_end - 0xc00020 if slow_end else 0; assert struct.unpack_from('>2L', got, 28) == (slow + 0x10000, 0), 'the amounts of slow and fast memory: %s' % (struct.unpack_from('>2L', got, 28),)
     assert struct.unpack_from('>6L', got, 4) == (unit, chip | flags << 24, *other, spare[1], spare[0]), 'boot_info'
-    got[4:28] = p.contents[4:28]
+    got[4:36] = p.contents[4:36]
     assert bytes(got) + bytes(mem.r_block(address + p.movable, len(p.contents) - p.movable)) == p.contents, 'the game is not as assembled'
     assert not any(mem.r_block(p.empty, p.size)), 'the empty part is not'
     assert cpu.r_sr() & 0x2700 == 0x2700

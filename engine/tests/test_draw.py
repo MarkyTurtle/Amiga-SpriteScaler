@@ -114,6 +114,29 @@ def main(binary, *paths):
             call(CODE + 76); steps += 1; assert steps < 100
         raw = bytes(mem.r_block(SCREEN, SIZE))
         assert not any(raw), 'start_clear left something behind'
+    # and in tiles, at any size below their own
+    tiled = 0; cut = lambda n, r: n * r * 2 >> 16
+    for frame in range(60):
+        want = np.zeros((H, W), int); at = LIST; mem.w8(struct.unpack('>L', code[88:92])[0], frame & 1)
+        for _ in range(12):
+            i, s = rng.integers(3), rng.integers(ml.STEPS); img = images[i][s]; h, w = img.shape; entry = ladders[i] + s * ml.ENTRY_SIZE; own = round(16384 * 2 ** (-s / 8)); mem.w16(entry + 30, own); scale = int(own * rng.uniform(0.7, 1.02)); x, y = int(rng.integers(-w - 20, W + 20)), int(rng.integers(-h - 5, H + 5))
+            bottom = H if rng.random() < .6 else int(rng.integers(-3, H + 1)); mem.w16(clip, bottom & 0xffff); call(CODE + 84, D0=x, D1=y, D2=scale, A0=entry, A1=SCREEN, A4=at); now = cpu.r_reg(R.A4); assert now - at in (0, 8); at = now
+            words = (w + 15) // 16; hot_x, hot_y = mem.r16(entry + 12), mem.r16(entry + 14)
+            if scale >= own: rows, columns = [(0, y, h)], [(0, w, x)]
+            else:
+                r = (scale << 15) // own; left, right = x + hot_x - cut(hot_x, r), x + hot_x + cut(w - hot_x, r); top = y + hot_y - cut(hot_y, r); high = y + hot_y + cut(h - hot_y, r) - top; n = 4 if high >= 40 and frame & 1 else 2; a = (words + 1) // 3
+                rows = [(h * k // n, top + high * k // n, high * (k + 1) // n - high * k // n) for k in range(n)]; rows[-1] = (h - rows[-1][2], *rows[-1][1:])
+                columns = [(0, w, (left + right - w) >> 1)] if words == 1 else [(0, a * 16, left)] + ([(a * 16, (words - 2 * a) * 16, left + cut(words * 8, r) - (words - 2 * a) * 8)] if words > 2 * a else []) + [((words - a) * 16, w - (words - a) * 16, right - w + (words - a) * 16)]
+                tiled += 1
+            for sx, wide, dx in columns:
+                for sy, dy, lines in rows:
+                    y0, y1, x0, x1 = max(dy, 0), min(dy + lines, bottom), max(dx, 0), min(dx + wide, W)
+                    if y1 > y0 and x1 > x0: part = img[sy + y0 - dy:sy + y1 - dy, sx + x0 - dx:sx + x1 - dx]; t = want[y0:y1, x0:x1]; t[part > 0] = part[part > 0]
+            assert (screen() == want).all(), 'image %d size %d in tiles at %d,%d, %.2f of it' % (i, s, x, y, scale / own)
+        mem.w32(at, 0); mem.w32(at + 4, 0); call(CODE + 4, A4=LIST); steps = 0
+        while mem.r8(clearing): call(CODE + 76); steps += 1; assert steps < 100
+        assert not any(bytes(mem.r_block(SCREEN, SIZE))), 'start_clear left something behind'
+    print('in tiles: %d, every pixel right' % tiled)
     print('drawing: %d images on or off the edges, every pixel right; %d screens cleared' % (cases, 60))
 
 if __name__ == '__main__': main(*sys.argv[1:])

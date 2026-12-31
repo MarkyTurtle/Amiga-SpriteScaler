@@ -16,7 +16,7 @@ ABOVE		equ	$7bf00				; between the game and the boot block's file table
 	org	0
 unpack_boot:
 	bra.w	start_here
-info:		ds.l	4				; from the boot block: drive, chip memory, largest piece of other memory and its size
+info:		ds.l	6				; from the boot block: drive, chip memory, largest piece of other memory and its size, how much slow memory in all, and fast
 ; from link.py
 pr_address:	dc.l	0				; of the game,
 pr_length:	dc.l	0				; and how long it is without the empty part, but with the list of addresses
@@ -77,6 +77,8 @@ start_here:
 	rts
 .has_other:
 .no_other:
+	movem.l	16(a0),d0-d1
+	movem.l	d0-d1,28(a1)
 	movem.l	(a0),d0-d3
 	movem.l	d0-d3,4(a1)
 	and.l	#$ffffff,d1

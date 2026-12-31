@@ -89,8 +89,22 @@ find_spare_memory:
 	beq	.no_room
 .room:
 	cmp.l	d2,d0
-	blt	.no_room
+	blt	.no_turned
 	move.l	a0,turned_area
+	bra	.used
+.no_turned:
+	sub.l	#TURNED_SIZE,d2
+.used:						; and what is left is for sizes in between: finer.s
+	tst.b	aga
+	beq	.no_wide
+	cmp.l	#MORE_SIZE+HUGE_SIZE+WIDE_SIZE,d2
+	bge	.no_wide
+	move.l	#MORE_SIZE+HUGE_SIZE+WIDE_SIZE,d2
+.no_wide:
+	movem.l	d0-d1/a0,-(sp)
+	move.l	d2,d1
+	bsr	fine_setup
+	movem.l	(sp)+,d0-d1/a0
 .no_room:
 	tst.b	aga				; wide sprites?
 	beq	.old_chips
@@ -302,6 +316,7 @@ stages_update:
 	bsr	storm_update
 	bsr	fog_update
 	bsr	load_sets
+	bsr	fine_update
 	bsr	change_colours
 	bsr	weather_update
 	movem.w	(sp),d4-d5
@@ -384,6 +399,7 @@ load_sets:
 	clr.w	tiers_loaded
 	clr.w	tier_loading
 	clr.l	over_ladder
+	bsr	fine_stop
 	lea	set_places(pc),a1
 	lea	set_area,a2
 .load:

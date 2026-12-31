@@ -339,4 +339,7 @@ scores_read:	dc.b	0
 save_wanted:	dc.b	0
 save_new:	dc.b	0				; has there been something new since the last time it was written?
 	even
-; score_sector is above the game: main.s
+	section	sets,bss
+score_sector:	ds.b	512
+	section	program,code
+;
