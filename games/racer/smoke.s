@@ -74,7 +74,7 @@ smoke_update:
 	bne.s	.no_spray
 	cmp.w	#SPRAY_SPEED,speed
 	blt.s	.no_spray
-	tst.w	tiers_wanted			; (not with chip memory only, where the rain itself is as much as it can do)
+	tst.b	fast_machine			; (an A500 drops one frame in thirty for it, so there it is only for 25HZ RICH, and puddles)
 	bne.s	.spray
 	tst.b	rich_now
 	bne.s	.spray

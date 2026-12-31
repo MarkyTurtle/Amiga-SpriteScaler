@@ -142,7 +142,7 @@ question marks on the route map.
   ![Bridges](docs/bridges.png)
 
 * **On the road:** ice in the snow, the Alps and Norway, oil in the city and wet leaves in autumn, on all of which the bike slides; puddles in the jungle, in London and in the night; and fallen rocks in Petra and between the volcanoes, which are a crash.
-  There is always room to pass. In the rain the wheels throw up spray (not with 512K only, except at 25HZ).
+  There is always room to pass. In the rain the wheels throw up spray (on an A500 only at 25HZ RICH; puddles splash on any machine).
 
   ![Hazards](docs/hazards.png)
 

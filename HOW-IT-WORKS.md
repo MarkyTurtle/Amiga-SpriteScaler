@@ -203,8 +203,8 @@ The game looks at the machine when it starts: how much chip and other memory, wh
 | | |
 |---|---|
 | 512K | The whole race. In a few places a little less scenery at a time |
-| 512K and 512K other | More kinds of scenery, rivals seen from the side, spray in the rain |
-| Fast processor | Gateways and landmarks as well |
+| 512K and 512K other | More kinds of scenery, rivals seen from the side |
+| Fast processor | Gateways, landmarks and spray in the rain as well. With 25HZ RICH an A500 has spray too |
 | AGA | The picture is fetched 32 pixels at a time, which leaves the blitter about 30,000 more cycles in each frame. Sprites 64 pixels wide |
 
 ## Sound
