@@ -97,6 +97,8 @@ disk (or the ADF, in an emulator) must not be write-protected: otherwise it says
 
 ![The last row, and the moon](docs/stages2.png)
 
+![The sea beside the road](docs/coasts.png)
+
 The race is a tree, as in OutRun. It begins at the beach, and from each place there are two ways on, left and right. A race is six stages and the run to the finish, so it goes to six of the twenty-one places. There are thirty-two ways through. The fourth stage is always in the dark: Norway, London, the city or Hong Kong. The names in the game are shorter than some of these: MEADOW, ALPS, H.KONG.
 
 And there is more than the names say. Shortly before the finish a side road leaves the main one, without a word about where it goes. Only who steers over the kerb takes it: to the left for those who came through Venice or Monaco, to the right for the others. It leads to one more stage with a finish of its own: the night after Venice and Monaco, the moon after the jungle and Greece, the lava after Route 66 and the outback. They are the three
