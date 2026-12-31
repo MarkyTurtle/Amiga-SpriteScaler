@@ -116,6 +116,7 @@ stages_reset:
 	bsr	fork_reset
 	move.w	#QUIET,quiet
 	clr.l	travelled
+	clr.l	over_from
 	clr.l	signs_from
 	clr.l	race_time
 	clr.w	message_time
@@ -295,6 +296,9 @@ stages_update:
 	bsr	tunnel_update
 	bsr	bridge_update
 	bsr	over_update
+	movem.w	(sp),d4-d5
+	bsr	hazard_update
+	movem.w	(sp),d4-d5
 	bsr	storm_update
 	bsr	fog_update
 	bsr	load_sets

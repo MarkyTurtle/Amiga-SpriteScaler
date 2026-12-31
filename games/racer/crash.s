@@ -103,6 +103,7 @@ crash_start:
 	clr.w	wreck_height
 	clr.w	wreck_rise
 	clr.w	puff_time
+	clr.w	splash
 	move.w	speed,d0
 	cmp.w	#HIGH_SPEED,d0
 	bge.s	.high

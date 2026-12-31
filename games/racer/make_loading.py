@@ -96,10 +96,11 @@ def logo(a):
     """The words of the game's logo, large."""
     panel.LOGO_WIDE = 300
     if panel.LOGO_NOW == 'red': words = [(panel.word('INTO THE', 24, 5.4, {'I': 5.4, 'N': 19, 'T': 17, 'O': 19, ' ': 6, 'H': 19, 'E': 16}, 2.8), 10, 5), (panel.word('RED', 44, 11.5, dict(R=36, E=32, D=37), 4.5), 24, 32)]
+    elif panel.LOGO_NOW == 'slop': words = [(panel.word('XMAS AI SLOP', 26, 4.8, {'X': 17, 'M': 20, 'A': 16, 'S': 15, ' ': 5, 'I': 4.8, 'L': 13, 'O': 16, 'P': 15.5}, 3), 8, 5), (panel.word('RACER', 40, 9.6, dict(R=34, A=34, C=30, E=30), 4), 20, 33)]
     else: words = [(panel.word('[REDACTED]', 26, 4.6, {'[': 8, ']': 8, 'R': 16, 'E': 14, 'D': 16, 'A': 16, 'C': 14, 'T': 15}, 3.4), 8, 5), (panel.word('RACER', 36, 8.6, dict(R=28, A=28, C=25, E=25), 3.6), 20, 33)]
     for w, x, y in words:
         w = w[:, :W - x]; part = a[y:y + len(w), x:x + w.shape[1]]; solid = w > 0; shade = np.zeros_like(solid); shade[2:, 2:] = solid[:-2, :-2]; part[shade] = EDGE; part[solid] = np.array([0, FACE, EDGE, LIGHT])[w[solid]]
-    if panel.LOGO_NOW != 'red': small(a, 'XMAS LEFTOVERS SLOP', 12, 74, 1)
+    if panel.LOGO_NOW == 'redacted': small(a, 'XMAS LEFTOVERS SLOP', 12, 74, 1)
 def small(a, text, x, y, size=1):
     for ch in text:
         face = np.pad(panel.letter(ch) == 1, 1).repeat(size, 0).repeat(size, 1); edge = np.zeros_like(face)

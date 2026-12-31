@@ -31,6 +31,8 @@ def main():
     BRASS, ENGINE, SCREECH, NOISE = 0, 8, 16, 24                    # places in the table of waves
     fx = [  # wave, period, volume, how fast it fades in 1/256, fiftieths, what is added to the period in each
         script('bump', 3, (NOISE, 300, 44, 900, 10, 12)),
+        script('splash', 4, (NOISE, 170, 52, 620, 14, 16), (NOISE, 420, 26, 480, 12, 12)),
+        script('slide', 4, (SCREECH, 290, 40, 260, 30, 3)),
         script('crash_low', 5, (NOISE, 420, 60, 700, 8, 30), (NOISE, 700, 30, 500, 14, 10)),
         script('crash_mid', 5, (NOISE, 300, 64, 500, 9, 30), (SCREECH, 340, 46, 260, 42, 6)),
         script('crash_high', 5, (NOISE, 260, 64, 200, 12, 30), (NOISE, 620, 40, 330, 26, 4), (NOISE, 420, 60, 600, 16, 25), (NOISE, 700, 34, 400, 22, 8)),

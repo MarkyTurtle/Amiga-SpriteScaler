@@ -333,6 +333,7 @@ engine_sound:
 	eor.w	#1,engine_shake
 	add.w	engine_shake(pc),d0
 	move.w	d0,AUDPER(a1)
+	move.w	d0,engine_now
 	rts
 ; d0.w = speed, d3.w = the rest of it in 1/256. out: d0.w = period. Changes d1/a0
 engine_period:
@@ -427,6 +428,23 @@ other_sounds:
 	move.w	#GRASS_LOUD,AUDVOL(a1)
 	rts
 .no_grass:
+	cmp.w	#2,tunnel_on			; in a tunnel: the engine's sound again, a little later and not as loud
+	bne.s	.no_echo
+	moveq	#WAVE_ENGINE,d0
+	bsr	set_wave
+	lea	echo(pc),a0
+	move.w	echo_at(pc),d0
+	move.w	(a0,d0.w),d1
+	move.w	engine_now(pc),(a0,d0.w)
+	addq.w	#2,d0
+	and.w	#ECHO*2-1,d0
+	move.w	d0,echo_at
+	move.w	d1,AUDPER(a1)
+	move.w	engine_volume(pc),d0
+	lsr.w	#1,d0
+	move.w	d0,AUDVOL(a1)
+	rts
+.no_echo:
 	move.w	#RIVAL_HEARD,d2			; d2 = how far the nearest rival is, a3 = which
 	sub.l	a3,a3
 	lea	rivals(pc),a2
@@ -496,6 +514,10 @@ tune_wait:	dc.w	0
 crowd_noise:	dc.w	0				; volume, or 0 for none
 engine_volume:	dc.w	0
 engine_shake:	dc.w	0
+engine_now:	dc.w	400				; its period
+ECHO		equ	8				; how many updates later its echo is. A power of 2
+echo:		dcb.w	ECHO,400
+echo_at:	dc.w	0
 screech_shake:	dc.w	0
 fx_rank:	dc.w	0				; 0: nothing happens
 fx_next:	dc.l	0

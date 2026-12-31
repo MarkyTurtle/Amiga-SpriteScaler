@@ -15,6 +15,7 @@ EXTRAS	equ	1				; (not in use here)
 EXTRA_AT	equ	SCENERY
 	include	"crash.s"
 speed:		dc.w	0
+splash:		dc.w	0
 extras_used:	dc.w	0
 bend:		dc.w	0
 camera_x:	dc.w	0

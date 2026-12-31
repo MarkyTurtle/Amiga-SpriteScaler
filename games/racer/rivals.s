@@ -274,6 +274,26 @@ rivals_update:
 	bgt	.all_open
 	move.w	#WORKS_OPEN*16,d1
 .all_open:
+	tst.b	rocks_on			; rocks on the road ahead?
+	beq	.no_rocks
+	move.l	(a2),d0
+	asr.l	#8,d0
+	sub.w	rock_z,d0
+	cmp.w	#-ROCK_WARNING,d0
+	blt	.no_rocks
+	cmp.w	#60,d0
+	bgt	.no_rocks
+	tst.w	rock_x
+	bmi	.at_the_left
+	cmp.w	#ROCK_OPEN*16,d1
+	ble	.no_rocks
+	move.w	#ROCK_OPEN*16,d1
+	bra	.no_rocks
+.at_the_left:
+	cmp.w	#-ROCK_OPEN*16,d1
+	bge	.no_rocks
+	move.w	#-ROCK_OPEN*16,d1
+.no_rocks:
 	move.w	rv_x(a2),d0
 	sub.w	d0,d1
 	cmp.w	#RIVAL_STEERS,d1

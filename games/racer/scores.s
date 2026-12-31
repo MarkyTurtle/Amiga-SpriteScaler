@@ -299,15 +299,15 @@ disk_id:	dc.b	'INTO THE RED, SCORES IN TRACK 29'	; make_stages.py has the same
 DISK_ID		equ	*-disk_id
 score_mark:	dc.b	'RED3'
 ; until the disk has been read. In the same order as on it
-scores:	dc.b	'ACE',0
+scores:	dc.b	'TTE',0
 	dc.l	140000
-	dc.b	'REV',0
+	dc.b	'TTE',0
 	dc.l	110000
-	dc.b	'GAS',0
+	dc.b	'TTE',0
 	dc.l	80000
-	dc.b	'TYR',0
+	dc.b	'TTE',0
 	dc.l	50000
-	dc.b	'MUD',0
+	dc.b	'TTE',0
 	dc.l	25000
 scores_end:
 options:					; straight after the scores. The first six are in the order of the rows of the menu

@@ -13,7 +13,7 @@ place_over:
 	beq	.none
 	bsr	over_rows
 	bne	.none
-	moveq	#OVERS-1,d2
+	move.w	#OVERS-1,over_rows_left
 .next:
 	moveq	#0,d0
 	move.w	(a3)+,d0
@@ -33,6 +33,10 @@ place_over:
 	bge	.none
 	cmp.l	#OVER_LEAST,d0
 	blt	.not_this
+	move.l	travelled,d2			; not one that should have been seen before its pictures were there
+	add.l	d0,d2
+	cmp.l	over_from(pc),d2
+	blt	.not_this
 	tst.w	d7
 	beq	.none
 	move.w	d0,ob_z(a0)
@@ -45,7 +49,8 @@ place_over:
 .not_this:
 	add.l	over_space(pc),d0
 	dbra	d3,.one
-	dbra	d2,.next
+	subq.w	#1,over_rows_left
+	bpl	.next
 .none:
 	rts
 
@@ -53,7 +58,7 @@ place_over:
 over_update:
 	sf	half_scenery
 	tst.l	over_ladder
-	beq	.none
+	beq	.not_there
 	bsr	over_rows
 	bne	.none
 	add.l	#Z_FAR,d1			; what comes into view now
@@ -77,6 +82,11 @@ over_update:
 	dbra	d2,.next
 .none:
 	rts
+.not_there:
+	move.l	travelled,d0			; what comes into view from now on
+	add.l	#Z_FAR,d0
+	move.l	d0,over_from
+	rts
 
 ; the rows of this stage. out: a3 = them, d1.l = how far into the stage the player is. Z clear: they are not known yet. Changes d0/d2
 over_rows:
@@ -95,6 +105,8 @@ over_rows:
 	rts
 
 over_space:	dc.l	0
+over_from:	dc.l	0				; no gateway is nearer to the start of the race than this
+over_rows_left:	dc.w	0
 half_scenery:	dc.b	0
 	even
 over_ladder:	dc.l	0				; the gateway's LADDER_ENTRYs, or 0 if it is not there
@@ -132,7 +144,7 @@ over_at:						; for each place. Not where there is a tunnel, a bridge, cones or 
 	OVER	0,0,0
 	OVER	0,0,0
 	OVER	0,0,0
-	OVER	14000,18,640
+	OVER	17000,13,640			; (they come last from the disk, and this is the second stage)
 	OVER	44000,16,640
 	OVER	58000,14,640
 	OVER	19000,3,960

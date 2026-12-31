@@ -407,6 +407,7 @@ wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 	include	"storm.s"
 	include	"fog.s"
 	include	"over.s"
+	include	"hazards.s"
 	include	"ceremony.s"
 	include	"hidden.s"
 	include	"rich.s"

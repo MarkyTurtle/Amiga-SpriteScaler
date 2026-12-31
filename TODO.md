@@ -8,12 +8,12 @@ Kept up to date as the project goes on.
    finish, where nothing moves; with 512K of other memory 210, and 60 of those at the start line; on an A1200 120. What is left on an A500: bridges (20 to 50 each), forks, rain, and the start of a stage. Setting up
    the road takes 30,000 of the 140,000 cycles there are, which is the most of anything
 2. [x] **25HZ RICH**, an option: half as many pictures and much more on them (`rich.s`). An A500 with chip memory only keeps to 25 throughout
-3. [ ] **The ideas below**, one after another. First hazards and spray, then weather to suit each place and an echo in the tunnels, race positions and best times, other bridges
+3. [ ] **The ideas below**, one after another. Hazards, spray and the echo in tunnels are done. Next weather to suit each place, race positions and best times, other bridges
 4. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
 
 ## Last, when the rest is done
 
-- [ ] The real logo again: `LOGO_NOW` in `make_panel.py`
+- [ ] The real name and logo again, in place of XMAS AI Slop - Racer: `LOGO_NOW` in `make_panel.py`, `make_loading.py` run again, README; and names for the first table of scores in place of TTE (`scores.s`)
 - [ ] **A version for AGA machines** (A1200, A4000), as a disk of its own from the same source: 15 colours for everything in front of the road in place of 7, and twice as many sizes, so that things grow more
       smoothly. Needs four planes in front (`PLANES`), pictures quantised to 15 colours, and more disk or tighter packing
 - [x] A less cartoonish look with 7 colours: light and shade, mixed colours and no outlines (`tones.py`)
@@ -39,10 +39,10 @@ Kept up to date as the project goes on.
 - [x] The picture fetched 32 pixels at a time on AGA machines (`fetch.s`)
 - [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second, 41 to 44 in Japan's avenue
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
-- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 114K of the disk is free, and they load three to five times sooner
+- [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 140K of the disk is free, and they load three to five times sooner
 - [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
 - [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
-- [ ] A sixth row: six more places, about 240K packed as they are now, and 114K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
+- [ ] A sixth row: six more places, about 240K packed as they are now, and 140K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
@@ -51,7 +51,7 @@ Kept up to date as the project goes on.
 - [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
 - [x] Mist where it rains or snows: over the road, the hills and the sky, and what stands beside the road is paler the further away it is (`MIST`)
 - [ ] The same for the rivals, the signs before bends and the banners: they are shared by all stages
-- [ ] Spray from the wheels in the rain
+- [x] Spray from the wheels in the rain, and from puddles (`smoke.s`)
 - [x] On AGA machines, sprites 64 pixels wide: one pair for the bike, and four for rain, snow and sand over the whole screen (`wide.s`)
 - [x] Weather that changes within a stage: a sandstorm in the desert, with side wind and drifts on the road. A stage can have a second set of colours, changed to slowly or at once
 - [ ] Weather to suit each place. It could come and go within a stage, not only between them:
@@ -62,12 +62,14 @@ Kept up to date as the project goes on.
 - [x] Fog, and a thunderstorm with rain, lightning and thunder, in the hidden stage in the night
 - [x] A setting that turns the lightning's flashes off
 - [x] Roadworks: a lane closed with cones and barriers. The rivals move over
-- [ ] Hazards: oil, puddles, ice, fallen rocks, animals, slow traffic. Rivals have to avoid them too
+- [x] Hazards: oil, puddles, ice, leaves and fallen rocks (`hazards.s`). Rivals ride round the rocks
+- [ ] Hazards that move: animals and slow traffic
+- [ ] A sign before a hazard
 - [x] Bridges over water, with a railing in place of grass: in Rome, Japan, Norway and London, and by the beach
 - [ ] Other kinds of bridge: a causeway just above the water, an iron railway bridge, a wooden one in the jungle
 - [ ] Bridges at 50 frames a second on an A500: 37 to 47 now, for three seconds. A slow machine has plainer towers
 - [x] Tunnels: through a mountain in the snow, and under the city. Riding into the wall beside the mouth is a crash
-- [ ] An echo in the tunnels: the engine's sound again, a little later
+- [x] An echo in the tunnels: the engine's sound again, a little later
 
 ## Engine
 

@@ -1,4 +1,4 @@
-; smoke.s - smoke from the back tyre, when the bike goes round a sharp bend fast and leaning hard into it
+; smoke.s - smoke from the back tyre, when the bike goes round a sharp bend fast and leaning hard into it, and spray in the rain and from puddles
 ;
 ; There are up to two puffs at a time, one starting when the other is half way. Each drifts to the outside of the bend, growing
 ; and thinning out. They are the first two overlays, which a crash uses for other things: it puts an end to the smoke.
@@ -6,6 +6,7 @@
 SMOKE_BEND	equ	1900				; it takes at least this bend,
 SMOKE_SPEED	equ	30				; this speed
 SMOKE_LEAN	equ	LEANS*256*3/4			; and this lean into the bend
+SPRAY_SPEED	equ	34				; in the rain, from this speed on
 SMOKE_FRAME	equ	4				; there are four of them in puff.png, each for so many fiftieths
 SMOKE_TIME	equ	SMOKE_FRAME*4
 TYRE		equ	5				; from the middle of the bike to where the smoke starts
@@ -53,6 +54,31 @@ smoke_update:
 	tst.w	d3
 	sne	skids
 	move.w	ticks,d5
+	tst.w	splash				; through a puddle, or fast in the rain: spray, to one side and then the other
+	beq.s	.no_splash
+	sub.w	d5,splash
+	bpl.s	.spray
+	clr.w	splash
+.spray:
+	tst.w	d3
+	bne.s	.no_spray
+	moveq	#1,d3
+	tst.w	smoke_side
+	bmi.s	.no_spray
+	moveq	#-1,d3
+	bra.s	.no_spray
+.no_splash:
+	tst.b	playing
+	beq.s	.no_spray
+	cmp.w	#WEATHER_RAIN,weather
+	bne.s	.no_spray
+	cmp.w	#SPRAY_SPEED,speed
+	blt.s	.no_spray
+	tst.w	tiers_wanted			; (not with chip memory only, where the rain itself is as much as it can do)
+	bne.s	.spray
+	tst.b	rich_now
+	bne.s	.spray
+.no_spray:
 	move.w	smoke_wait(pc),d0
 	sub.w	d5,d0
 	bpl.s	.waiting
@@ -76,6 +102,7 @@ smoke_update:
 	bne.s	.next
 	move.w	#SMOKE_TIME/2,smoke_wait
 	move.w	d3,sm_side(a0)
+	move.w	d3,smoke_side
 	moveq	#0,d0
 .show:
 	move.w	d0,sm_age(a0)
@@ -101,4 +128,5 @@ smoke_update:
 	rts
 
 smoke:		dc.w	SMOKE_TIME,1,SMOKE_TIME,1
+smoke_side:	dc.w	1				; of the last puff
 smoke_wait:	dc.w	0				; until the next puff may start

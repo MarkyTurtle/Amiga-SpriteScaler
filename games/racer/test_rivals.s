@@ -38,6 +38,11 @@ camera_x:	dc.w	0
 crash:		dc.w	0
 rival_other:	ds.w	RIVALS
 works_on:	dc.w	0
+rocks_on:	dc.w	0
+rock_z:		dc.w	0
+rock_x:		dc.w	0
+ROCK_WARNING	equ	1500
+ROCK_OPEN	equ	50
 works_z:	dc.l	0
 WORKS_OPEN	equ	14
 WORKS_WARNING	equ	2700

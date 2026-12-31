@@ -6,13 +6,42 @@ every size of every image is made in advance, and each frame only picks sizes an
 | `games/racer` | `games/shooter` |
 |---|---|
 | ![Racer](docs/racer.png) | ![Shooter](docs/shooter.png) |
-| **Into the Red**: in the style of Pole Position, Hang-On and OutRun | In the style of Space Harrier |
+| **XMAS AI Slop - Racer**: in the style of Pole Position, Hang-On and OutRun | In the style of Space Harrier |
 | Disk: `disk/Racer.adf` | Disk: `disk/Shooter.adf` |
 
 Both start from their own boot block on a PAL Amiga with 512K of chip memory, and take over the whole machine: reset to leave. The racer is a complete race. The shooter is early: one can fly
 through it, but there is nothing to shoot yet.
 
-## The racer: Into the Red
+## What it can do
+
+**The racer**
+
+* Eighteen places from the meadows to a volcano, in a tree with sixteen ways through, as in OutRun. Two of them are hidden behind side roads
+* Hills, bends, forks, tunnels, bridges, gateways to ride under, and up to eight rivals
+* Rain, snow, falling blossom, ash, a sandstorm, fog and a thunderstorm
+* Ice, oil, puddles, wet leaves, fallen rocks, sand and roadworks on the road
+* Joystick or mouse, music and sound effects, high scores and options kept on the disk, a route map after each race
+* **50HZ FAST or 25HZ RICH**: as smooth as possible, or half the pictures with two to three times as much to see. An option, at any time
+
+**How it does it, on an Amiga 500 with 512K**
+
+* **The road is drawn by the copper**: on each line it picks a row of a picture made in advance. Hills and bends cost no blitter time, and nothing has to be cleared
+* **Two roads at once** at a fork: one by the copper, the other by the CPU in the front playfield, in colours that the copper matches on each line
+* **Stages are loaded from the floppy disk while you ride.** Tracks are read, decoded, unpacked over themselves and given their masks a little in each frame, and the bike never stops
+* **Scaled scenery without scaling**: up to 25 sizes of everything, made in advance, one blit each
+* **Dual playfield and three screens**, of which only what was drawn is cleared, by a chain of blitter interrupts
+* **Six hardware sprites used six times over**: panels, timer, the bike in 15 colours, and the weather above it
+* Horizon, fog, daylight at the end of a tunnel and the water under a bridge are nothing but colour changes by the copper
+* Gateways and landmarks larger than any one picture, put together from blocks as they come nearer
+* It looks at the machine and uses what is there: other memory, a faster processor, and on AGA machines faster fetching and sprites 64 pixels wide
+* No operating system: a boot block and disk loader of its own, and the whole race in 512K
+* Each build plays five races by itself and checks them
+
+[How it works](HOW-IT-WORKS.md) explains each of these.
+
+## The racer: XMAS AI Slop - Racer
+
+(That is a joke between friends, for the time being. Its proper name is Into the Red.)
 
 ![Loading](docs/loading.png)
 
@@ -41,7 +70,7 @@ Up and down choose, and fire, left or right change. The mouse does the same, wit
 
 ![Options](docs/options.png)
 
-For the moment the title has a logo of its own: `LOGO_NOW` in `games/racer/make_panel.py` brings the real one back.
+`LOGO_NOW` in `games/racer/make_panel.py` brings the real logo back.
 
 ![The title](docs/title.png)
 
@@ -112,10 +141,15 @@ question marks on the route map.
 
   ![Bridges](docs/bridges.png)
 
+* **On the road:** ice in the snow, the Alps and Norway, oil in the city and wet leaves in autumn, on all of which the bike slides; puddles in the jungle, in London and in the night; and fallen rocks in Petra and between the volcanoes, which are a crash.
+  There is always room to pass. In the rain the wheels throw up spray (not with 512K only, except at 25HZ).
+
+  ![Hazards](docs/hazards.png)
+
 * **Signs** before sharp bends, more of them where the bike has to brake, and a banner at each checkpoint.
 * **The clock.** If it runs out just before the line, the race goes on if the bike still rolls over it.
 * The race is the same every time: everything beside and on the road depends on the distance alone.
-* Sound: engines, tyres, crashes, thunder, the start and a fanfare, on two channels. The other two play a ProTracker module during the race, `games/racer/assets/music.mod`: bass and drums on one, a piano on the other.
+* Sound: engines, with an echo in tunnels, tyres, crashes, thunder, the start and a fanfare, on two channels. The other two play a ProTracker module during the race, `games/racer/assets/music.mod`: bass and drums on one, a piano on the other.
 
 ### Which Amiga
 
@@ -146,9 +180,10 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 
 ## More
 
+* [HOW-IT-WORKS.md](HOW-IT-WORKS.md): a tour of the racer, one part after another
 * [TODO.md](TODO.md): what is next, what has not been tested, ideas
 * [BUILDING.md](BUILDING.md): how to build, change things or start a new game
-* [engine/DESIGN.md](engine/DESIGN.md): how the engine and the racer work, and what it costs
+* [engine/DESIGN.md](engine/DESIGN.md): the reasons, the sums and what it costs
 
 ## What is where
 
@@ -187,7 +222,8 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `stages.s` | From stage to stage: loading, colours, scenery |
 | `fork.s` | Forks, the second road, and which place comes next |
 | `map.s`, `make_map.py` | The route map after a race, and what the title says about the machine |
-| `rivals.s`, `crash.s`, `smoke.s` | The other bikes, crashes, tyre smoke |
+| `rivals.s`, `crash.s`, `smoke.s` | The other bikes, crashes, tyre smoke and spray |
+| `hazards.s`, `make_hazards.py` | Ice, oil, puddles, leaves and rocks on the road |
 | `panel.s`, `make_panel.py` | Score, times and speed, and the logo, in hardware sprites with copper colours |
 | `scores.s` | The best scores: the table, entering a name, saving |
 | `weather.s`, `storm.s`, `fog.s` | Rain, snow and sand in the sprites; the sandstorm; fog and lightning |

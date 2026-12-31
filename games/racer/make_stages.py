@@ -18,7 +18,7 @@ from make_scenery import PALETTES, SCENERY, SIDES, colour as scenery_colour
 import make_places                               # (it adds to SIDES)
 from blocks import ACROSS, KITS, depth
 
-TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 7680, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
+TRACK, SET_SIZE, FIRST_TRACK = 5632, 15 * 5632 - 8960, 30; SCORES = FIRST_TRACK - 1         # SET_SIZE: the memory for one. FIRST_TRACK: leaves room for the game to grow
 RESIZE = {'bigwheel': 0.85, 'helter': 0.92, 'ad_agnus': 0.9, 'ad_blitto': 0.9, 'ad_paula': 0.9, 'ad_denise': 0.9, 'headgear': 0.86, 'headgear2': 0.86, 'fir': 0.86, 'spruce': 0.86, 'flag': 0.9, 'rock': 0.67, 'windmill': 0.86, 'windmill2': 0.86, 'haunted': 0.88, 'haunted2': 0.88, 'casino': 0.84, 'casino2': 0.84, 'block': 0.94, 'crowd': 0.9, 'crowd2': 0.9, 'crowdr': 0.9, 'crowdr2': 0.9}
 SKY_COLOURS = 130                                # not less than there can be lines of sky from FLOOR_FIRST, over the steepest brow: the build checks. An even number
 FADE = 4
@@ -119,6 +119,9 @@ STAGES = [
          scenery2=[('geyser', -240), ('obsidian', 290), ('lavarock', -265), ('dragon', 280), ('deadtree', -250), ('geyser', 245), ('vent', -300), ('dragon', -290), ('lavarock', 260)],
          extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('PARKED', 'parked', 64), ('BURST', 'burst', 62), ('DRAGON', 'dragon', 'there')]),
 ]
+
+# what lies on the road: hazards.s has where
+for place, what in {'snow': 'ice', 'city': 'oil', 'alpine': 'ice', 'norway': 'ice', 'petra': 'rocks', 'jungle': 'puddle', 'london': 'puddle', 'autumn': 'leaves', 'twilight': 'puddle', 'volcano': 'cinders'}.items(): next(s for s in STAGES if s['palette'] == place).setdefault('extras', []).append(('HAZARD', 'haz_' + what, 'far'))
 
 # the race: the first stage, and from each place two ways on, to the one below it on the left or on the right. After the last row all roads lead to the finish. With another row there
 # is another stage. From the finish's stage a side road leads to one of the HIDDEN places: the first is on the left (fork.s)
@@ -284,7 +287,7 @@ def main(build):
         picture, new = looks[n]; Toned.mist, Toned.haze = MIST.get(stage['palette'], 0), np.array([stage['haze'] >> s & 15 for s in (8, 4, 0)]) / 15
         early = b''.join(c.astype('>u2').tobytes() for c in new) + b''.join(mf.pack(row, 2) for row in picture)
         kit = KITS[stage['palette']]() if stage['palette'] in KITS else None
-        for k in np.arange(1, 0.7, -0.01):          # everything beside the road a little smaller, until it fits
+        for k in np.arange(1, 0.66, -0.01):          # everything beside the road a little smaller, until it fits
             used = []; pictures = Pictures(); found = []
             for i, _ in stage['scenery'] + stage['scenery2']:
                 if i not in used: used += [i, i + '2'] if i in MOVING else [i]
@@ -319,7 +322,7 @@ def main(build):
         for tier, (more, every, first, base) in enumerate(((MORE.get(stage['palette'], ()), 2, 1, EXTRA), ((('blocks', round(monument(stage['palette'], 1).shape[1] * 0.46)),) if kit else (), 17, 5, HUGE))):
             if not more: extra.append((tier, '\tdc.w\t0,0\n\tdc.l\t0,0,0')); continue
             lists = [with_more(items, more, every, first, k) for k, items in enumerate(lists)]
-            for least, k in [(None, k) for k in np.arange(1, 0.7, -0.01)] if not tier else [(2, k) for k in np.arange(1, 0.84, -0.01)] + [(None, k) for k in np.arange(1, 0.5, -0.01)]:          # (smaller, until they fit: as above. A gateway should have more sizes than other things, as long as the landmark does not become much smaller for that)
+            for least, k in [(None, k) for k in np.arange(1, 0.66, -0.01)] if not tier else [(2, k) for k in np.arange(1, 0.84, -0.01)] + [(None, k) for k in np.arange(1, 0.5, -0.01)]:          # (smaller, until they fit: as above. A gateway should have more sizes than other things, as long as the landmark does not become much smaller for that)
                 pictures = Pictures(); over = 0
                 if tier:
                     pictures.cut_up('landmark', monument(stage['palette'], k)); number['blocks'] = HUGE; half['blocks'] = more[0][1]

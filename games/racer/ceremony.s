@@ -223,6 +223,9 @@ place_signs:
 	moveq	#LINE_OBJECTS,d7		; d7 = objects left
 	bsr	place_fork_sign
 	bsr	place_drifts
+	tst.w	d7
+	ble	.done
+	bsr	place_hazards
 	bsr	place_over
 	tst.w	d7
 	ble	.done

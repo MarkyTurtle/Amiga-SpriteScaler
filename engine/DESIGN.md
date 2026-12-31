@@ -1,5 +1,7 @@
 # Design
 
+The reasons, the sums and the costs. For a tour of all the parts see [HOW-IT-WORKS.md](../HOW-IT-WORKS.md).
+
 Costs below are DMA slots: a PAL frame has about 71,000, of which the display takes about 25,200
 (3 planes everywhere, 2 more from line 41 down). They are worked out from
 blit sizes, not measured, and leave out the CPU's time to set each blit up (more important for small images).
@@ -355,7 +357,7 @@ Towers are rectangles, as in tunnels. Cables and railings are blitter lines from
 also take away the other planes' bits, or they would change colour there. It all takes less than 2K of code and tables and no images, and a bridge can go wherever the road is flat for long enough. A slow machine draws
 half as many pieces, and nothing far away but the towers.
 
-All of it, the gateways, the signs and the roadworks depend on the distance alone, and keep nothing in memory from one update to the next.
+All of it, the gateways, the signs, the hazards and the roadworks depend on the distance alone, and keep nothing in memory from one update to the next.
 
 ## Hidden images (next)
 

@@ -9,6 +9,13 @@ engine_periods:
 fx_bump:	dc.w	3
 	dc.w	24,300,44,900,10,12
 	dc.w	-1
+fx_splash:	dc.w	4
+	dc.w	24,170,52,620,14,16
+	dc.w	24,420,26,480,12,12
+	dc.w	-1
+fx_slide:	dc.w	4
+	dc.w	16,290,40,260,30,3
+	dc.w	-1
 fx_crash_low:	dc.w	5
 	dc.w	24,420,60,700,8,30
 	dc.w	24,700,30,500,14,10

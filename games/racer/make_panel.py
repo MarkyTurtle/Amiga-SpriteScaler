@@ -87,6 +87,11 @@ def word(text, high, t, wides, gap):
         if ch in 'C[]A': bar(r - t if ch == ']' else l); areas += [box(l, u, r, u + f), box(l, b - f, r, b) if ch != 'A' else box(l, m, r, m + f)]
         if ch == 'A': bar(r - t)
         if ch == 'O': ring(l, u, r, b, False)
+        if ch == 'X': areas += [[(l, u), (l + t * 1.2, u), (r, b), (r - t * 1.2, b)], [(r - t * 1.2, u), (r, u), (l + t * 1.2, b), (l, b)]]
+        if ch == 'M': bar(l); bar(r - t); q = (l + r) / 2; areas += [[(l, u), (l + t * 1.1, u), (q + t * .5, high * .7), (q - t * .5, high * .7)], [(r - t * 1.1, u), (r, u), (q + t * .5, high * .7), (q - t * .5, high * .7)]]
+        if ch == 'S': areas += [box(l, u, r, u + f), box(l, m - f / 2, r, m + f / 2), box(l, b - f, r, b), box(l, u, l + t, m), box(r - t, m, r, b)]
+        if ch == 'L': bar(l); areas.append(box(l, b - f, r, b))
+        if ch == 'P': ring(l, u, r, u + high * .66, True); bar(l)
         if ch == 'D': ring(l, u, r, b, True)
         if ch == 'R': ring(l, u, r, u + high * .62, True); bar(l); areas.append([(l + w * .38, u + high * .55), (l + w * .38 + t * 1.2, u + high * .55), (r + t * .1, b), (r - t * 1.15, b)])
     slant = lambda area: [(px + (high - py) * .28, py) for px, py in area]
@@ -107,13 +112,17 @@ def fade(*stops):
 GOLD = fade((0, 'fff'), (4, 'ff6'), (9, 'f90'), (10, 'a40'), (17, 'fd4')); LATE = fade((0, 'fff'), (4, 'f88'), (9, 'f11'), (10, '900'), (17, 'f55'))
 
 # The logo: two lines, the colours of each line, and how far to the right they are. LOGO_NOW is the one in the game
-LOGO_NOW = 'redacted'
+LOGO_NOW = 'slop'
 def into_the_red(): return word('INTO THE', LOGO_LINES[0], 3.4, {'I': 3.4, 'N': 12, 'T': 10.5, 'O': 12, ' ': 3.5, 'H': 12, 'E': 10}, 1.7), word('RED', LOGO_LINES[1], 8.2, dict(R=26, E=23, D=26.5), 3.2)
 def redacted():
     under = np.hstack([letter(c) for c in 'XMAS LEFTOVERS SLOP']); second = np.zeros((LOGO_LINES[1], LOGO_WIDE), int); second[:22] = word('RACER', 22, 5.4, dict(R=16, A=16, C=14, E=14), 2.2); second[24:, :under.shape[1]] = under
     return word('[REDACTED]', LOGO_LINES[0], 2.5, {'[': 4, ']': 4, 'R': 7.8, 'E': 6.8, 'D': 8, 'A': 8, 'C': 6.8, 'T': 7.5}, 2), second
+def slop():
+    """for the time being: XMAS AI Slop - Racer"""
+    return word('XMAS AI SLOP', LOGO_LINES[0], 2.4, {'X': 7.6, 'M': 9.4, 'A': 7.2, 'S': 6.6, ' ': 1.6, 'I': 2.4, 'L': 5.8, 'O': 7.2, 'P': 7}, 1.5), word('RACER', LOGO_LINES[1], 5.6, dict(R=16, A=16, C=14, E=14), 2.2)
 GOLD_LINE = fade((0, 'fff'), (3, 'ff8'), (7, 'fb0'), (8, 'b50'), (14, 'fe4'))
 LOGOS = {'red': (into_the_red, (GOLD_LINE, fade((0, 'fff'), (4, 'f99'), (9, 'f33'), (16, 'e00'), (17, '700'), (30, 'f44'))), (92, 128)),
+         'slop': (slop, (GOLD_LINE, fade((0, 'fff'), (4, 'f99'), (9, 'f33'), (16, 'e00'), (17, '700'), (30, 'f44'))), (112, 112)),
          'redacted': (redacted, (GOLD_LINE, fade((0, 'fff'), (3, 'f99'), (7, 'f33'), (11, 'e00'), (12, '700'), (22, 'f44')) + ['$fff', '$fff', '$dff', '$bef', '$aef', '$9df', '$8df', '$8df']), (112, 112))}
 LOGO = LOGOS[LOGO_NOW][1]
 
