@@ -1122,7 +1122,7 @@ name_text:	dc.b	'      '
 name_left:	dc.l	place_names
 name_right:	dc.l	name_text
 
-fork_kinds:	dc.w	SPLIT,SPLIT,SPLIT,SPLIT		; in each stage: SPLIT, or 1 or -1 for a branch to the right or left
+fork_kinds:	dc.w	SPLIT,SPLIT,SPLIT,SPLIT,SPLIT		; in each stage: SPLIT, or 1 or -1 for a branch to the right or left
 split_shown:	dc.w	0				; not 0: fork_on, and it is a split
 split_side:	dc.w	0				; the half taken: 1 = right. 0 before that, and when its bend is over
 split_bend:	dc.w	0				; to be added to the track's,

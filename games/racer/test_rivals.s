@@ -20,8 +20,8 @@ set_ladders	equ	8
 MIST_RIVALS_2	equ	0
 MIST_RIVALS_13	equ	0
 MIST_RIVALS_14	equ	0
-MIST_RIVALS_16	equ	0
-MIST_RIVALS_17	equ	0
+MIST_RIVALS_22	equ	0
+MIST_RIVALS_23	equ	0
 	include	"rivals.s"
 crash_start:	move.w	#3,crash
 	rts

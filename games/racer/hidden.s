@@ -103,7 +103,7 @@ hidden_ending:
 	add.w	d3,d1
 	move.w	d1,ob_y(a0)
 	move.w	d6,ob_z(a0)
-	move.l	#set_area+GHOST_16,d0
+	move.l	#set_area+GHOST_22,d0
 	add.l	set_area+set_ladders,d0
 	move.l	d0,ob_ladder(a0)
 	addq.w	#1,d6				; (never two at the same distance)
@@ -154,7 +154,7 @@ dragon_ending:
 	move.w	d3,ob_y(a0)
 	add.w	d4,d6
 	move.w	d6,ob_z(a0)
-	move.l	#set_area+DRAGON_17,d0
+	move.l	#set_area+DRAGON_23,d0
 	add.l	set_area+set_ladders,d0
 	move.l	d0,ob_ladder(a0)
 

@@ -33,11 +33,17 @@ PALETTES = {
     'rome':    ['000', '211', '754', 'ba8', 'fed', '263', '8a4', 'c52'],
     'petra':   ['000', '200', '733', 'b65', 'fca', '354', 'fd7', 'd42'],
     'india':   ['000', '112', '645', 'a88', 'fee', '275', 'fb3', 'e35'],
+    'venice':  ['000', '112', '644', 'b87', 'fed', '265', '6bb', 'd43'],
+    'monaco':  ['000', '112', '456', '9aa', 'fff', '164', 'fc4', 'e33'],
+    'hongkong': ['000', '102', '335', '768', 'dce', '166', 'fd4', 'f35'],
+    'moon':    ['000', '001', '334', '778', 'dde', '258', 'fc3', 'e52'],
+    'route':   ['000', '211', '643', 'b86', 'fed', '267', '6cc', 'e43'],
+    'outback': ['000', '211', '632', 'b64', 'fc9', '463', 'ab5', 'd42'],
 }
 # Everything beside the road is drawn in perspective, from as near as the bike comes to it. And what has a front is turned to the road: which side of it each is for (make_stages.py keeps them there), by how
 # many degrees, and from how close. Signs the most; buildings and cars so that one sees two of their walls. What looks much the same from all around, trees and rocks, can be on both sides
 ROUND, RISE = 130, 36
-CUT = {'church', 'arch', 'icecastle', 'manor', 'skyscraper', 'lighthouse', 'gatehouse', 'pagoda', 'viaduct', 'treasury', 'colosseum', 'mausoleum'}        # blocks.py takes these to pieces, by the pixel: so they are seen straight on
+CUT = {'church', 'arch', 'icecastle', 'manor', 'skyscraper', 'lighthouse', 'gatehouse', 'pagoda', 'viaduct', 'treasury', 'colosseum', 'mausoleum', 'basilica', 'palace', 'twintower', 'rocket', 'doughnut', 'monolith'}        # blocks.py takes these to pieces, by the pixel: so they are seen straight on
 SIGN, HOUSE, CAR = (34, 120), (28, 190), (24, 170)
 SIDES = {**{n: (s, *SIGN) for n, s in (('neon', 1), ('bendsign', -1), ('moosesign', -1), ('araf', -1))},
          **{n: (s, *HOUSE) for n, s in (('cottage', 1), ('cabin', 1), ('casino', 1), ('block', 1), ('slots', -1), ('hut', 1), ('teahouse', 1), ('chalet', -1), ('tent', 1), ('rorbu', 1), ('terrace', -1), ('barn', 1), ('haunted', 1), ('mailbox', -1), ('phonebox', 1), ('icecream', -1), ('ruin', -1), ('windmill', 1), ('sandstone', 1), ('igloo', 1), ('tombs', -1), ('dice', -1), ('castle', 1), ('sphinx', -1), ('obelisk', 1), ('stonehead', -1), ('totem', 1), ('toucan', 1), ('luckycat', -1), ('paperlamps', 1), ('stonelantern', -1), ('obsidian', 1), ('headgear', -1))},

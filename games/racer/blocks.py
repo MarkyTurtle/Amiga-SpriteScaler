@@ -145,7 +145,47 @@ def india():
     dome = cut('mausoleum', m - 24, g - 131, m + 24, g - 60); tower = cut('mausoleum', m + 72 - 6, g - 108, m + 72 + 5, g - 3); wall = filled(cut('mausoleum', m - 40, g - 59, m + 40, g - 7), 4)
     kit = dict(leg=leg, dome=dome[7:-6], tower=tower[:98], mid=wall[:, 22:58], bay=wall[:, 58:])
     return kit, gateway(kit, lintel, top), [('tower', -72, 0), ('tower', 61, 0), ('dome', -24, 51), ('bay', -40, 0), ('bay', 18, 0), ('mid', -18, 0)]
-KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine, egypt, norway, jungle, london, rome, petra, india)}; KITS.update(volcano=desert, autumn=meadow)
+def grid(w, h): return np.mgrid[0:h, 0:w]
+def onion(w, h, body, tip):
+    """A small tower's top, w wide and h high: a dome with a point."""
+    y, x = grid(w, h); a = np.abs(x - (w - 1) / 2) / (w / 2); r = np.interp(y, [0, h * 0.25, h * 0.4, h * 0.62, h * 0.8, h], [0.03, 0.08, 0.5, 0.86, 0.8, 0.62]); out = np.where(a < r, body, 0); out[(a < r) & (a > r - 0.16)] = 1; out[(y < h * 0.27) & (a < r)] = tip; out[(y > h * 0.88) & (a < r)] = 4; return out.astype(np.uint8)
+def venice():
+    """A bridge with a balustrade, between striped poles as thick as houses."""
+    y, x = grid(42, 42); leg = np.where((y + x * 0.5 + 100) % 21 < 10.5, 7, 4).astype(np.uint8); leg[:, 31:][leg[:, 31:] == 4] = 3; leg[:, 0] = leg[:, -1] = 1
+    y, x = grid(62, 32); lintel = band(62, 32, 4); lintel[2:10][(x[2:10] % 7 > 3)] = 1; lintel[2:10][(x[2:10] % 7 == 3)] = 3; lintel[11] = 2; lintel[16:27] = 3; lintel[16:27][(x[16:27] % 31 > 6) & (x[16:27] % 31 < 25) & (np.abs(y[16:27] - 21.5) < 4)] = 5; lintel[16:27][(x[16:27] % 31 > 8) & (x[16:27] % 31 < 23) & (np.abs(y[16:27] - 21.5) < 2.5)] = 6; lintel[-1] = 1
+    kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, onion(38, 40, 6, 7)), [('leg', -20, 0)]
+def monaco():
+    """The finishing line of another race: tyres, chequers and lights."""
+    y, x = grid(44, 42); leg = band(44, 42, 1); row = y // 10; leg[(y % 10 > 1) & (y % 10 < 9)] = np.where(row % 2, 7, 4)[(y % 10 > 1) & (y % 10 < 9)]; leg[(y % 10 > 1) & (x > 33) & (leg == 4)] = 3; leg[(y % 10 == 5)] = 1; leg = edged(leg, 0 + 1)
+    y, x = grid(60, 30); lintel = np.where((x // 6 + y // 6) % 2, 4, 1).astype(np.uint8); lintel[0:3] = 7; lintel[24:27] = 7; lintel[27:] = 2; lintel[-1] = 1
+    y, x = grid(44, 34); top = band(44, 34, 2); top[0] = top[-1] = 1; top[:, 0] = top[:, -1] = 1
+    for k in (0, 1): d = np.hypot(x - 11 - 21 * k, y - 16.5); top[d < 9.6] = 1; top[d < 8] = 7; top[np.hypot(x - 8 - 21 * k, y - 13) < 2.6] = 4
+    kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, top), [('leg', -20, 0)]
+def hongkong():
+    """A gate of red and gold, with a roof that turns up at its ends."""
+    y, x = grid(40, 42); leg = band(40, 42, 7); leg[:, 27:] = 2; leg[:, 28:30] = 7; leg[:, 5:8] = 4; leg[(y < 4) | (np.abs(y - 21) < 3)] = 6; leg[(y == 4) | (y == 18) | (y == 24)] = 1; leg[:, 0] = leg[:, -1] = 1
+    y, x = grid(60, 32); lintel = band(60, 32, 5); lintel[0:13][x[0:13] % 6 == 0] = 1; lintel[0:13][x[0:13] % 6 == 2] = 3; lintel[0:2] = 6; lintel[12:14] = 6; lintel[14:29] = 7; g = (np.sin(x * 1.9 + np.floor(y / 3) * 2.7) > 0.1) & (x % 20 > 4) & (x % 20 < 17) & (y > 16) & (y < 27); lintel[g] = 6; lintel[14] = 1; lintel[29:] = 6; lintel[-1] = 1
+    y, x = grid(56, 36); a = np.abs(x - 27.5); top = np.zeros((36, 56), np.uint8); roof = (y > 6 + (27.5 - a) * 0.0 + np.maximum(0, 20 - a) * 0.0) & (a < 6 + (y - 4) * 0.95) & (y < 24 - np.maximum(0, a - 14) * 0.62); top[roof] = 5; top[roof & (x % 5 == 0)] = 1; top[(y > 21) & (y < 24) & (a < 20)] = 6; top[(y >= 24) & (a < 16)] = 7; top[(y >= 24) & (a < 5)] = 1; top[(y > 2) & (y < 8) & (a < 8)] = 6
+    kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, top), [('leg', -20, 0)]
+def moon():
+    """A frame of steel with lamps on it, for landing under."""
+    y, x = grid(38, 42); leg = band(38, 42, 2); leg[((x + y) % 21 < 3) | ((x - y) % 21 < 3)] = 4; leg[:, :5] = 3; leg[:, -5:] = 3; leg[:, 0] = leg[:, -1] = 1; leg[:, 5] = leg[:, -6] = 1; leg[19:23] = 3
+    y, x = grid(60, 28); lintel = band(60, 28, 2); lintel[((x + y) % 20 < 3) | ((x - y) % 20 < 3)] = 4; lintel[0:4] = 3; lintel[4] = 1; lintel[17] = 1; lintel[18:27] = np.where((x[18:27] + y[18:27]) % 14 < 7, 6, 1); lintel[-1] = 1
+    y, x = grid(34, 36); top = np.zeros((36, 34), np.uint8); d = np.hypot(x - 16.5, y - 14); top[d < 13.5] = 1; top[d < 12] = 6; top[d < 8] = 4; top[(np.abs(x - 16.5) < 5) & (y > 26)] = 3; top[(np.abs(x - 16.5) < 13) & (y > 31)] = 2
+    kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, top), [('leg', -20, 0)]
+def route():
+    """Welcome, in light bulbs."""
+    y, x = grid(40, 42); leg = band(40, 42, 5); leg[:, 28:] = 1; leg[:, 28:30] = 5; leg[(x > 3) & (x < 9)] = 6; leg[(np.abs(x - 19) < 3) & (y % 10 > 2) & (y % 10 < 8)] = 4; leg[:, 0] = leg[:, -1] = 1
+    y, x = grid(62, 32); lintel = band(62, 32, 7); lintel[0:2] = 6; lintel[-3:-1] = 6; lintel[-1] = 1; lintel[(y > 3) & (y < 7) & (x % 6 < 3)] = 4; lintel[(y > 24) & (y < 28) & (x % 6 < 3)] = 4; z = np.abs((x % 31) - 15.5); lintel[(y > 9) & (y < 22) & (np.abs(z - np.abs(y - 15.5)) < 2.4)] = 4; lintel[(np.abs(y - 15.5) < 1.6) & (z > 8)] = 6
+    y, x = grid(44, 38); a, b = np.abs(x - 21.5), np.abs(y - 18.5); s = (a ** 0.55 + b ** 0.55) < 19 ** 0.55; top = np.zeros((38, 44), np.uint8); top[(a + b * 0.0 < 3) & (y > 20)] = 3; top[s] = 6; top[(a ** 0.55 + b ** 0.55) < 13 ** 0.55] = 4
+    kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, top), [('leg', -20, 0)]
+def outback():
+    """Tree trunks, and what is left of a bull."""
+    y, x = grid(40, 42); leg = band(40, 42, 2); leg[(x > 3) & (x < 26)] = 3; leg[(x > 7) & (x < 13)] = 4; leg[(np.sin(x * 1.3 + 1.4 * np.sin(y * 0.3)) > 0.86) | ((y % 21) == 20)] = 2; leg[18:24][np.abs(x[18:24] % 8 - 4) < 3] = 4; leg[:, 0] = leg[:, -1] = 1
+    y, x = grid(62, 26); lintel = band(62, 26, 3); lintel[3:7] = 4; lintel[16:] = 2; lintel[(np.sin(y * 1.5 + 1.2 * np.sin(x * 0.2)) > 0.85)] = 2; lintel[0] = lintel[-1] = 1; lintel[:, 30:32] = 1
+    im = Image.new('L', (52, 40)); d = __import__('PIL.ImageDraw', fromlist=['x']).Draw(im); d.polygon([(18, 10), (34, 10), (32, 24), (28, 37), (24, 37), (20, 24)], 4, 1); d.line((18, 13, 8, 12, 3, 3), 4, 4); d.line((34, 13, 44, 12, 49, 3), 4, 4); d.ellipse((20, 15, 24, 20), 1); d.ellipse((28, 15, 32, 20), 1); d.line((25, 31, 25, 35), 1); d.line((27, 31, 27, 35), 1); top = np.array(im)
+    kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, top), [('leg', -20, 0)]
+KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine, egypt, norway, jungle, london, rome, petra, india, venice, monaco, hongkong, moon, route, outback)}; KITS.update(volcano=desert, autumn=meadow)
 
 def depth(kit, over):
     """What compose.s has to know of a gateway to show the inner sides of its legs, and what is over the road from below: the distance from the middle to the middle of a leg, half of its width, the height of the middle of

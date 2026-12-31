@@ -49,6 +49,10 @@ bridges:
 	dc.l	STAGE_15-BRIDGE_15_AT
 	dc.w	BRIDGE_15_LENGTH
 	dc.l	tower_stone,cable_short
+	dc.w	16					; and in Venice
+	dc.l	STAGE_17-BRIDGE_17_AT
+	dc.w	BRIDGE_17_LENGTH
+	dc.l	tower_white,cable_short
 	dc.w	-1
 
 ; how far is it? Called when travelled is up to date, after tunnel_update. in: d4.w = distance this time. Changes d0-d3/a0

@@ -47,6 +47,9 @@ tunnels:
 	dc.w	9					; and the top of the pass
 	dc.l	STAGE_10-TUNNEL_10_AT,TUNNEL_10_LENGTH,face_mountain
 	dc.w	%100
+	dc.w	17					; and under the hotels by the harbour
+	dc.l	STAGE_18-TUNNEL_18_AT,TUNNEL_18_LENGTH,face_wall
+	dc.w	%010
 	dc.w	-1
 
 signs_from:	dc.l	0				; no signs before a bend are nearer to the start of the race than this

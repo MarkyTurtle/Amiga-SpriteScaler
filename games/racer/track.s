@@ -269,7 +269,7 @@ BRIDGE_6_LENGTH	equ	ROAD_LENGTH-BRIDGE_6_AT-256
 	ROAD	3584,6400,300
 	ROAD	3584,-6400,0
 	ROAD	3840,0,-208
-	ROAD	5120,0,0
+	ROAD	10240,0,0
 	STAGE_END	STAGE_6
 track_6:
 ; along the beach to the fair, a side road that few will see in time, and the run to the finish. The people are there as soon as they are loaded, and again after the fork
@@ -463,6 +463,133 @@ track_15:
 	ROAD	10240,0,0
 	STAGE_END	STAGE_16
 track_16:
+; Venice: over one bridge after another, between houses, always bending
+	ROAD	5120,0,0
+	ROAD	3840,4200,0
+	ROAD	2560,-2600,0
+	ROAD	3072,-5200,0
+	ROAD	3840,0,592
+	ROAD	3584,5600,300
+	ROAD	2560,0,0
+	ROAD	3584,-4600,-60
+	ROAD	3840,3200,592
+	ROAD	6656,0,0
+BRIDGE_17_AT	equ	ROAD_LENGTH-128
+	ROAD	6272,900,0
+BRIDGE_17_LENGTH	equ	ROAD_LENGTH-BRIDGE_17_AT-256
+	ROAD	3072,-5800,0
+	ROAD	2560,0,0
+	ROAD	3072,5800,0
+	ROAD	3840,-2400,592
+	ROAD	3584,4600,200
+	ROAD	3072,-6000,0
+	ROAD	3840,0,592
+	ROAD	3584,5200,0
+	ROAD	10240,0,0
+	STAGE_END	STAGE_17
+track_17:
+; Monaco: up from the harbour, round the slowest bend of all, down again, and through the tunnel
+	ROAD	5120,0,0
+	ROAD	3840,4800,-208
+	ROAD	5120,-1800,-208
+	ROAD	3072,5600,0
+	ROAD	3840,0,592
+	ROAD	3072,-6400,300
+	ROAD	2560,6400,200
+	ROAD	3072,-4800,0
+	ROAD	4608,0,0
+TUNNEL_18_AT	equ	ROAD_LENGTH-128
+	ROAD	5120,1800,0
+	ROAD	3072,0,0
+TUNNEL_18_LENGTH	equ	ROAD_LENGTH-TUNNEL_18_AT
+	ROAD	4096,0,0
+	ROAD	3584,-6200,0
+	ROAD	2560,5800,0
+	ROAD	3072,-3600,0
+	ROAD	3840,5200,-100
+	ROAD	3584,-5600,300
+	ROAD	3072,6300,0
+	ROAD	10240,0,0
+	STAGE_END	STAGE_18
+track_18:
+; Hong Kong: up and down between the towers, with corners where one does not expect them
+	ROAD	5120,0,0
+	ROAD	3584,-4600,0
+	ROAD	2560,0,-208
+	ROAD	3072,5600,-208
+	ROAD	3840,0,592
+	ROAD	3584,-5800,592
+	ROAD	3072,3400,0
+	ROAD	5120,0,0
+	ROAD	2560,6200,0
+	ROAD	2560,-6200,0
+	ROAD	3840,0,-208
+	ROAD	3584,4800,592
+	ROAD	5120,-1600,200
+	ROAD	3072,-6000,0
+	ROAD	3072,5200,-208
+	ROAD	3840,0,592
+	ROAD	3584,-5600,400
+	ROAD	10240,0,0
+	STAGE_END	STAGE_19
+track_19:
+; the moon: one crater rim after another, taken in the air
+	ROAD	5120,0,0
+	ROAD	5120,2200,592
+	ROAD	3840,0,-208
+	ROAD	3840,-4400,592
+	ROAD	3840,0,-208
+	ROAD	5120,5200,592
+	ROAD	3840,-3000,-208
+	ROAD	3840,0,592
+	ROAD	3584,-6000,-100
+	ROAD	3840,4800,592
+	ROAD	3840,0,-208
+	ROAD	5120,-2600,592
+	ROAD	3584,6200,-208
+	ROAD	3840,-5200,592
+	ROAD	3840,0,-208
+	ROAD	5120,3000,500
+	ROAD	10240,0,0
+	STAGE_END	STAGE_20
+track_20:
+; Route 66: dead straight and very fast, and then all at once it is not
+	ROAD	5120,0,0
+	ROAD	10240,0,0
+	ROAD	3584,-6000,0
+	ROAD	3840,0,300
+	ROAD	8192,1200,592
+	ROAD	3072,6300,0
+	ROAD	3072,-6300,0
+	ROAD	10240,0,0
+	ROAD	3584,5600,592
+	ROAD	5120,-1400,-100
+	ROAD	7680,0,0
+	ROAD	3072,-6400,300
+	ROAD	3584,4800,0
+	ROAD	3840,0,592
+	ROAD	3584,5800,0
+	ROAD	10240,0,0
+	STAGE_END	STAGE_21
+track_21:
+; the outback: long bends over low hills, that close up when one is used to them
+	ROAD	5120,0,0
+	ROAD	7680,2600,300
+	ROAD	5120,0,-100
+	ROAD	6400,-3200,400
+	ROAD	3584,-6200,0
+	ROAD	5120,0,592
+	ROAD	7168,3400,0
+	ROAD	3584,6300,0
+	ROAD	3840,-2000,592
+	ROAD	6400,-3600,200
+	ROAD	3072,-6400,0
+	ROAD	5120,0,500
+	ROAD	5120,4400,0
+	ROAD	3584,-5800,592
+	ROAD	10240,0,0
+	STAGE_END	STAGE_22
+track_22:
 ; the night, behind a side road: winding, up and down, with an S that turns three times
 	ROAD	5120,0,0
 FOG_AT		equ	ROAD_LENGTH-1500		; (fog.s)
@@ -482,8 +609,8 @@ RAIN_AT		equ	ROAD_LENGTH
 	ROAD	3840,2400,-150
 RAIN_LENGTH	equ	ROAD_LENGTH-RAIN_AT
 	ROAD	10240,0,0
-	STAGE_END	STAGE_17
-track_17:
+	STAGE_END	STAGE_23
+track_23:
 ; between the volcanoes, behind the other: sharp bends over sharp crests
 	ROAD	5120,0,0
 	ROAD	3840,4200,-208
@@ -500,13 +627,13 @@ track_17:
 	ROAD	3840,0,560
 	ROAD	4096,-4800,200
 	ROAD	10240,0,0
-	STAGE_END	STAGE_18
+	STAGE_END	STAGE_24
 ; beyond the finish
 track_tail:
 	ROAD	16384,0,0
 	dc.w	0
 track_starts:
-	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_10,track_11,track_12,track_13,track_14,track_15,track_16,track_17,track_tail
+	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_10,track_11,track_12,track_13,track_14,track_15,track_16,track_17,track_18,track_19,track_20,track_21,track_22,track_23,track_tail
 
 ; for each stage its length, and the time it adds, in seconds. Without a mistake they take, in this order, about 39, 40, 53, 37, 47, 47, 14, 50, 42, 48, 36, 39, 36, 39, 39 and 42
 STAGE_TIME	macro
@@ -519,7 +646,7 @@ stage_table:
 	STAGE_TIME	STAGE_3,52
 	STAGE_TIME	STAGE_4,44
 	STAGE_TIME	STAGE_5,50
-	STAGE_TIME	STAGE_6,48
+	STAGE_TIME	STAGE_6,50
 	STAGE_TIME	STAGE_7,19
 	STAGE_TIME	STAGE_8,49
 	STAGE_TIME	STAGE_9,46
@@ -530,5 +657,11 @@ stage_table:
 	STAGE_TIME	STAGE_14,43
 	STAGE_TIME	STAGE_15,43
 	STAGE_TIME	STAGE_16,46
-	STAGE_TIME	STAGE_17,42
-	STAGE_TIME	STAGE_18,44
+	STAGE_TIME	STAGE_17,46
+	STAGE_TIME	STAGE_18,46
+	STAGE_TIME	STAGE_19,45
+	STAGE_TIME	STAGE_20,46
+	STAGE_TIME	STAGE_21,47
+	STAGE_TIME	STAGE_22,46
+	STAGE_TIME	STAGE_23,42
+	STAGE_TIME	STAGE_24,44

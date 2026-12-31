@@ -627,8 +627,8 @@ en_burst	rs.l	1
 ENDING		rs.b	0
 endings:
 	dc.l	GANTRY_TEXT_6,PARKED_6,BURST_6
-	dc.l	GANTRY_TEXT_16,PARKED_16,BURST_16
-	dc.l	GANTRY_TEXT_17,PARKED_17,BURST_17
+	dc.l	GANTRY_TEXT_22,PARKED_22,BURST_22
+	dc.l	GANTRY_TEXT_23,PARKED_23,BURST_23
 
 	rsreset
 bu_time		rs.w	1				; how long it has been burning; negative: until it goes off

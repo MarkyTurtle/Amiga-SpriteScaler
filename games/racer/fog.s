@@ -30,14 +30,14 @@ fog_update:
 	bne	.none
 	tst.w	phase
 	beq	.none
-	move.l	#STAGE_17-FOG_AT,d1
+	move.l	#STAGE_23-FOG_AT,d1
 	move.l	#FOG_LENGTH,d2
 	move.w	#FOG_GROWS,d3
 	move.w	#FOG_SEES,d0
 	bsr	weather_part
 
 	move.l	travelled,d1
-	add.l	#STAGE_17-RAIN_AT,d1
+	add.l	#STAGE_23-RAIN_AT,d1
 	sub.l	checkpoint,d1			; d1 = how far into the thunderstorm
 	bmi	.none
 	cmp.l	#RAIN_LENGTH,d1

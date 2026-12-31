@@ -9,11 +9,11 @@ import os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '../../engine/tools'))
-W, H, PLANES, TALL, WIDE = 320, 256, 5, 28, 50
+W, H, PLANES, TALL, WIDE = 320, 256, 5, 24, 46
 FIXED = {0: 0x012, 1: 0xeef, 2: 0x567, 3: 0xfd2}                   # the ground, letters, roads, the way taken
 OWN = [c for c in range(4, 32) if c not in (17, 18, 19, 21, 22, 23)]    # (those are the bike's)
 BIKE = 22                                       # lines
-ROW, FIRST = 46, 13                             # from one row of the tree to the next, and the first picture's line
+ROW, FIRST = 38, 13                             # from one row of the tree to the next, and the first picture's line
 
 def small_font():
     from make_panel import LETTERS; return LETTERS
@@ -59,7 +59,7 @@ def bike():
 def make(ms, mf, tree, names, final, hidden):
     img = np.zeros((H, W), np.uint8); draw_on = Image.fromarray(img); d = ImageDraw.Draw(draw_on); at = {}; rows = len(tree)
     for r, row in enumerate(tree):
-        for k, place in enumerate(row): at[place] = (W // 2 + round((k - r / 2) * 62), FIRST + ROW * r)
+        for k, place in enumerate(row): at[place] = (W // 2 + round((k - r / 2) * 53), FIRST + ROW * r)
     end = (W // 2, FIRST + ROW * rows + 3);
     def road(a, b):
         """As map_ride in map.s goes along it, dot by dot: so its line covers this one."""
@@ -76,7 +76,7 @@ def make(ms, mf, tree, names, final, hidden):
             x, y = at[place]; x -= WIDE // 2; img[y:y + TALL, x:x + WIDE] = 1; img[y + 1:y + TALL - 1, x + 1:x + WIDE - 1] = np.array(OWN)[index[:, k * (WIDE - 2):(k + 1) * (WIDE - 2)]]
             t = names[place]; w = len(t) * 5 + 3; y += TALL; img[y:y + 8, at[place][0] - w // 2 - 1:at[place][0] + w // 2 + 1] = 0; write(img, t, at[place][0], y + 1)
     x, y = end; c = (np.arange(7)[:, None] // 3 + np.arange(60) // 4) % 2; img[y:y + 7, x - 30:x + 30] = c; write(img, 'ROUTE MAP', W // 2, 3)
-    for k in range(len(hidden)): at[hidden[k]] = (x + 96 * (2 * k - 1), y); mark = np.array([[c == '#' for c in line] for line in ('.###.', '#...#', '..##.', '.....', '..#..')]); img[y:y + 5, at[hidden[k]][0] + (8, -12)[1 - k]:][:, :5][mark] = 2      # what else is there? They are not named
+    for k in range(len(hidden)): at[hidden[k]] = (x + 104 * (2 * k - 1), y); mark = np.array([[c == '#' for c in line] for line in ('.###.', '#...#', '..##.', '.....', '..#..')]); img[y:y + 5, at[hidden[k]][0] + (8, -12)[1 - k]:][:, :5][mark] = 2      # what else is there? They are not named
     points = [(0, 0, 0)] * (final + 1 + len(ms.STAGES))
     for p, (x, y) in at.items(): points[p] = (x, y, y if p in hidden else y + TALL + 8)
     points[final] = (end[0], end[1], end[1]); points = points[:len(ms.STAGES)]
