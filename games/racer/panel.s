@@ -1075,7 +1075,7 @@ build_panel_copper:
 	lea	-5*4(a2),a2
 	move.l	#(((PANEL_LINE+$2c)&255)<<24)|$ddfffe,(a2)+	; after this line has been fetched
 	move.l	#DDFSTRT<<16|$30,(a2)+
-	move.l	#DDFSTOP<<16|$d8,(a2)+
+	move.l	#DDFSTOP<<16|$d0,(a2)+
 	move.w	#BPL1MOD,(a2)+
 	move.w	screen_mod,(a2)+
 	move.l	#FMODE<<16,(a2)+		; and its last pixels have been shown

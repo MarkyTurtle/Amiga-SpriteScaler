@@ -105,7 +105,6 @@ print('rectangles of tunnels and bridges: %d right' % boxes)
 # the display, as the copper list has it: where on every line is the first pixel of every plane in memory, on an old machine; and on one with the AGA chips, where fetch.s has other ways to fetch it?
 def shown(at):
     regs = {0x108: 0, 0x10a: 0, 0x102: 0, 0x92: 0x30, 0x94: 0xd0, 0x1fc: 0, 0x100: 0x200}; now = 44 * 227; later = [(0, 0)] * 2; moves = []; jump = None
-    if aga: regs[0x94] = 0xd8
     regs[0x108] = mem.r16(label['screen_mod'])
     for _ in range(5000):
         a, b = mem.r16(at), mem.r16(at + 2); at += 4
@@ -124,8 +123,8 @@ def shown(at):
             _, r, v = moves[k]; k += 1; regs[r] = v
             if 0xe0 <= r < 0xf8: p = (r - 0xe0) // 4; point[p] = point[p] & 0xffff | v << 16 if r % 4 == 0 else point[p] & ~0xffff | v
     for y in range(44, 44 + 256):
-        until(y * 227 + regs[0x92]); start, stop, mode = regs[0x92], regs[0x94], regs[0x1fc] & 3; unit = 16 if mode else 8; assert mode in (0, 1) and (start, stop) == ((0x28, 0xc8) if mode else (0x30, stop)); count = (stop - start) // unit + 1; long = count * (4 if mode else 2)
-        planes = regs[0x100] >> 12 & 7; two = regs[0x100] & 0x400; until(y * 227 + 0x38); s = regs[0x102]; assert long == (44 if aga else 42)
+        until(y * 227 + regs[0x92]); start, stop, mode = regs[0x92], regs[0x94], regs[0x1fc] & 3; unit = 16 if mode else 8; assert mode in (0, 1) and (start, stop) == ((0x28, 0xc8) if mode else (0x30, 0xd0)), 'line %d: fetched from $%x to $%x' % (y, start, stop); count = (stop - start) // unit + 1; long = count * (4 if mode else 2)
+        planes = regs[0x100] >> 12 & 7; two = regs[0x100] & 0x400; until(y * 227 + 0x38); s = regs[0x102]; assert long == (44 if mode else 42)
         for p in range(planes): assert point[p] % (4 if mode else 2) == 0, 'line %d, plane %d is at $%x' % (y, p, point[p])
         delay = lambda p: (s >> 4 & 15 | (16 if mode and s & 0x4000 else 0)) if p & 1 and two else 0
         out.append([point[p] * 8 + (32 if mode else 16) - delay(p) for p in range(planes)]); assert not mode or s & 0xbf0f == 0
