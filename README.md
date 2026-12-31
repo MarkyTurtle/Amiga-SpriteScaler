@@ -66,7 +66,7 @@ disk (or the ADF, in an emulator) must not be write-protected: otherwise it says
 
 The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is five stages and the run to the finish, so it goes to five of the fifteen places. There are sixteen ways through. The names in the game are shorter than some of these: MEADOW, ALPS.
 
-And there is more than the names say. Shortly before the finish a side road leaves the main one, without a word about where it goes: to the left for those who came by the left of the tree, to the right for the others. Each leads to a sixth stage with a finish of its own. They are the two
+And there is more than the names say. Shortly before the finish a side road leaves the main one, without a word about where it goes. Only who steers over the kerb takes it: to the left for those who came by the left of the tree, to the right for the others. Each leads to a sixth stage with a finish of its own. They are the two
 question marks on the route map.
 
 | | What is there |

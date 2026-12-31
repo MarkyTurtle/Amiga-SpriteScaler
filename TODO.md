@@ -163,6 +163,29 @@ Kept up to date as the project goes on.
 - [x] The pilot's shadow
 - [ ] Shadows under the craft and boulders, so that their height can be judged
 
+## Future games on this engine
+
+Games of our own, with their own names, pictures, tracks and music, each inspired by the kind of game that is named. What each would need that is not there yet:
+
+On the racer's engine:
+
+- [ ] In the manner of **Pole Position II**: a racing car on closed circuits, with a qualifying lap and a choice of tracks. Laps, and grid places
+- [ ] **Buggy Boy**: a buggy off the road, with gates and flags for points, logs and rocks to jump from, and two wheels in the air. Jumps, things to pick up
+- [ ] **OutRun**: an open car, traffic and a choice of roads. The tree, the forks and the route map are there. Slow traffic, a wide car in the sprites
+- [ ] **Chase HQ**: catch a car before the time is up, and ram it until it stops. Traffic, a rival with damage, turbo
+- [ ] **RoadBlasters**: an armed car, with fuel to collect. Shots, turrets and mines, a fuel gauge. Shots would be shared with the shooter
+- [ ] **Enduro Racer**: a motocross bike with jumps and wheelies. The rider is there. Jumps, rough ground
+- [ ] **Big Run**: a desert rally in stages, with dunes, ruts and other cars. Sandstorms and hills are there
+
+On the shooter's engine:
+
+- [ ] **Space Harrier**: a flying figure over a checkerboard. That is what the shooter is now. Shots, formations, a large enemy at the end of each stage
+- [ ] **Buck Rogers**: a space ship over a planet, between pylons, then in space. Gates to fly through, a floor that can be left behind
+- [ ] **After Burner**: a jet seen from behind, with locked missiles and a horizon that rolls. The rolling horizon is the hard part: the floor's rows cannot be turned
+- [ ] **Thunder Blade**: a helicopter between towers and through canyons, partly seen from above. Large solid scenery on both sides, a second kind of view
+
+What several of them share, and so is worth doing first: things that can be hit and shot, jumps, slow traffic, and a wide vehicle in the sprites.
+
 ## Not tested yet
 
 - Real hardware. Tested so far: an A500 and an A1200 in WinUAE (Mark, 28 December 2026), and both in FS-UAE with the AROS ROM. FS-UAE gives an A500 with that ROM 512K

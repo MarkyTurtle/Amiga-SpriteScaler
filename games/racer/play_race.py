@@ -120,8 +120,9 @@ try:
             assert phase in (0, 1) or get('player_image') >= 0 or frames - last_end < 60, 'the title in the middle of a race or its end'
             if phase == 2: tiers.add((get('set_loaded'), get('tiers_loaded')))
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
-            branch = len(ended) % 2 and phase == 2 and (get('stage') < 4 or get('stage') == 5 and route[4] == 'H') and get('fork_on') and 0 < mem.r32s(label['fork_z']) < 2600 and not mem.r8(label['fork_passed']); turn = -1 if not branch else get('fork_side') if get('stage') == 5 else 1 if route[get('stage')] == 'R' else -1
-            side = 0 if not branch else 90 * turn if get('split_shown') or turn == get('fork_side') else 0; aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
+            branch = len(ended) % 2 and phase == 2 and get('fork_on') and 0 < mem.r32s(label['fork_z']) + (0 if get('split_shown') else 400) and mem.r32s(label['fork_z']) < 2600 and not (mem.r8(label['fork_passed']) and get('split_shown')) and not get('fork_taken'); turn = -1 if not branch else get('fork_side') if get('stage') == 5 else 1 if route[get('stage')] == 'R' else -1
+            side = 0 if not branch else 90 * turn if get('split_shown') else get('fork_side') * (145 if turn == get('fork_side') and (get('stage') < 5 or route[4] == 'H') else 90);          # a side road is only for who leaves the main one, not for who rides in its last lane
+            aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
             chips.joy = bits(left, up) << 8 | bits(right, down); chips.button_2 = chips.left = chips.right = False
             if phase == 5 and mem.r8(label['use_mouse']): chips.left, chips.fire = chips.fire, False          # (the button he rides with: the other one would be a new press for the title, which skips the map)
             if phase == 2: ridden.add(mem.r8(label['use_mouse']) > 0)

@@ -12,7 +12,7 @@
 ; stripes and the haze are the same. That is colour 3, in every palette a grey or brown not far from tarmac, so what else is drawn with it hardly changes. Its kerbs are
 ; colour 4, which is always pale, and the red of colour 7; or the blue of colour 2, in the snow.
 ;
-; A branch. At the fork the player is on one road or the other. If it is the second, the two change places: the back playfield becomes the road taken, seen at an
+; A branch. Only who rides over the edge of the road takes the second one, at the fork or a little later (FORK_TAKE, FORK_LATE). Then the two change places: the back playfield becomes the road taken, seen at an
 ; angle, and the one left behind is drawn on the front. At that moment they look just the same. Then the view turns until the road taken is straight ahead.
 ;
 ; At distance z past the fork, the middle of the second road is z / 2 from that of the first. So at the horizon it is always 128 pixels to the side.
@@ -31,7 +31,8 @@ FORK_SEEN	equ	4200				; it can be seen from this far away,
 FORK_GONE	equ	2000				; and the other road until this far beyond
 FORK_TURN	equ	1536				; how far it takes for the view to turn
 FORK_WIDE	equ	128				; pixels between the two at the horizon
-FORK_TAKE	equ	45				; who is further to that side takes the second road
+FORK_TAKE	equ	128				; who is further to that side takes the second road: over the edge of the first, not only in its last lane
+FORK_LATE	equ	350				; until this far beyond the fork: from there on both roads are too far apart
 FORK_OPEN	equ	500				; so near to the fork there is tarmac everywhere
 FORK_CUT	equ	FORK_WIDE*ROAD_HEIGHT/130	; how far the turn moves the road where the bike is
 FORK_SIGN	equ	640				; a sign stands between the two, this far beyond the fork,
@@ -66,6 +67,8 @@ fork_reset:
 .no_split:
 	sf	fork_passed
 	clr.w	fork_taken
+	clr.w	fork_from
+	sf	fork_deciding
 	clr.w	fork_turned
 	clr.l	fork_cut
 	sf	fork_open
@@ -109,13 +112,13 @@ fork_update:
 	sub.l	d0,d3
 	sub.l	travelled,d3
 	move.l	d3,fork_z			; d3 = distance to it
-	bgt.s	.choice_done
+	bgt	.choice_done
 	tst.b	fork_passed
-	bne.s	.choice_done
+	bne	.passed
 	st	fork_passed
 	moveq	#0,d0
 	tst.w	fork_on
-	beq.s	.straight_on
+	beq	.straight_on
 	tst.w	split_shown
 	beq.s	.branch
 	moveq	#1,d1				; left or right half?
@@ -130,21 +133,42 @@ fork_update:
 .on_the_first:
 	moveq	#0,d0
 	tst.w	split_side
-	bmi.s	.straight_on
+	bmi	.straight_on
 	moveq	#1,d0
-	bra.s	.straight_on
+	bra	.straight_on
 .branch:
+	st	fork_deciding
+.passed:
+	tst.b	fork_deciding
+	beq.s	.choice_done
 	tst.w	fork_side			; (the road that goes straight on is the left one, if the other goes to the right)
 	smi	d0
 	and.w	#1,d0
+	tst.w	crash
+	bne.s	.stays
 	move.w	camera_x,d1
 	muls	fork_side,d1
 	cmp.w	#FORK_TAKE,d1
-	ble.s	.straight_on
+	ble.s	.stays
 	eor.w	#1,d0
 	move.w	d0,-(sp)
+	move.l	d3,d0				; the middle of the second road is already so far to the side here, * 2
+	neg.l	d0
+	move.w	d0,fork_from
+	muls	fork_side,d0
+	asl.l	#7,d0
+	sub.l	d0,across
+	move.l	across,d0
+	asr.l	#8,d0
+	move.w	d0,camera_x
 	bsr	take_fork
 	move.w	(sp)+,d0
+	bra.s	.decided
+.stays:
+	cmp.l	#-FORK_LATE,d3			; there is still time
+	bgt.s	.choice_done
+.decided:
+	sf	fork_deciding
 .straight_on:
 	bsr	choose_place
 .choice_done:
@@ -234,6 +258,7 @@ fork_update:
 	beq	.turned
 	move.l	d3,d0
 	neg.l	d0				; how far through the turn, 0 to 256: slowly at first and at the end
+	sub.w	fork_from(pc),d0
 	cmp.w	#FORK_TURN,d0
 	blt.s	.turning
 	move.w	#FORK_TURN,d0
@@ -1109,6 +1134,7 @@ kerb_colour:	dc.w	7
 fork_side:	dc.w	1
 front_side:	dc.w	1				; where the road on the front playfield is, from the one on the back
 fork_z:		dc.l	0				; distance to the fork, negative beyond it
+fork_from:	dc.w	0				; how far beyond the fork that was
 fork_taken:	dc.w	0
 fork_turned:	dc.w	0				; pixels that the view has turned to the right since the fork,
 turned_before:	dc.w	0				; and at those before
@@ -1117,6 +1143,7 @@ fork_ending:	dc.w	0				; for so many updates more the colours have to be put bac
 next_place:	dc.w	1
 road_x:		dc.w	0				; camera_x, but for near a fork
 fork_passed:	dc.b	0				; or where there is none, the place where it would be
+fork_deciding:	dc.b	0				; past a branch, and it can still be taken
 fork_open:	dc.b	0
 names_shown:	dc.b	0
 	even

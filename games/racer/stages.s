@@ -1034,6 +1034,8 @@ place_scenery:
 	bne	.known
 	tst.b	fork_passed
 	beq	.known
+	tst.b	fork_deciding
+	bne	.known
 	cmp.w	#PLACES,next_place
 	bne	.known
 .some:
