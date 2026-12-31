@@ -87,9 +87,9 @@ class Chips(Drive):
 
 gfx, gfx_end = label['player_gfx'], label['player_gfx'] + os.path.getsize(os.path.join(os.path.dirname(sys.argv[3]), 'player.spr'))     # (the last of what is loaded at the start)
 route = os.environ.get('ROUTE', 'LRLRL-'); second = range(5)          # left or right at each fork, in every second race. Then H for the side road from the last stage, or - for the finish. Between them, the routes in build.sh go everywhere
-screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5], [16, 17, 18, 19, 20, 21]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
+screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 12], [9, 15, 10], [11, 14, 4, 18], [2, 3, 1, 8, 5], [16, 17, 13, 19, 20, 21]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
 get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; turned = set(); masked = set(); excused = False; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; mouths = set(); looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; rich = machine == 'expanded' and route[0] == 'L'; need = {'plain': [1, 1, 2, 2], 'fast': [0, 1], 'expanded': [1, 3, 3, 3] + [4] * rich}[machine];          # rich: 25 pictures a second and more on them (rich.s)
-wanted = {'plain': bytes([0, 2, 0, 0, 0, 0, 1, 0]), 'fast': bytes([1, 0, 0, 0, 0, 0, 2, 0]), 'expanded': bytes([0, 1, 0, 3, rich, 0, 1, 0])}[machine]; kept = 0; gates_at = []; slipped = set(); aimed = {}; finer = {}; swapped = swapped_at = dry = wet = 0; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
+wanted = {'plain': bytes([0, 2, 0, 0, 0, 0, 1, 0]), 'fast': bytes([1, 0, 0, 0, 0, 0, 2, 0]), 'expanded': bytes([0, 1, 0, 3, rich, 0, 1, 0])}[machine]; kept = 0; gates_at = []; slipped = set(); aimed = {}; finer = {}; swapped = swapped_at = dry = wet = 0; unlucky = False; songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
 equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE|set_look|SET_SIZE|WEATHER_SIZE)$', open(sys.argv[3]).read(), re.M))
 def picture(at):
     """what a LADDER_ENTRY shows: its colours, 0 where the mask has a hole. The mask must be what any plane has."""
@@ -161,8 +161,8 @@ try:
             assert phase in (0, 1) or get('player_image') >= 0 or frames - last_end < 60 or phase == 3 and get('speed') == 20, 'the title in the middle of a race or its end'
             if phase == 2: tiers.add((get('set_loaded'), get('tiers_loaded')))
             fast = get('speed') > (22 if abs(get('bend')) > 5000 else 30 if abs(get('bend')) > 3500 else 44); chips.fire = phase in (0, 5) and frames % 50 < 25 and frames > 400
-            branch = len(ended) % 2 and phase == 2 and get('fork_on') and 0 < mem.r32s(label['fork_z']) + (0 if get('split_shown') else 400) and mem.r32s(label['fork_z']) < 2600 and not (mem.r8(label['fork_passed']) and get('split_shown')) and not get('fork_taken'); turn = -1 if not branch else get('fork_side') if get('stage') == 6 else 1 if route[get('stage')] == 'R' else -1
-            side = 0 if not branch else 90 * turn if get('split_shown') else get('fork_side') * (155 if turn == get('fork_side') and (get('stage') < 6 or route[5] == 'H') else 90);          # a side road is only for who leaves the main one, not for who rides in its last lane
+            branch = len(ended) % 2 and phase == 2 and get('fork_on') and 0 < mem.r32s(label['fork_z']) + (0 if get('split_shown') else 640) and mem.r32s(label['fork_z']) < (2600 if get('split_shown') else 1800) and not (mem.r8(label['fork_passed']) and get('split_shown')) and not get('fork_taken'); turn = -1 if not branch else get('fork_side') if get('stage') == 6 else 1 if route[get('stage')] == 'R' else -1
+            side = 0 if not branch else 90 * turn if get('split_shown') else get('fork_side') * ((155 if get('speed') > 30 else 190) if turn == get('fork_side') and (get('stage') < 6 or route[5] == 'H') else 90);          # a side road is only for who leaves the main one, not for who rides in its last lane
             aim = get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side) - get('lean'); left, right = aim < -120, aim > 120; up, down = not fast, fast; bits = lambda a, b: a << 1 | a ^ b      # as the hardware has them
             chips.joy = bits(left, up) << 8 | bits(right, down); chips.button_2 = chips.left = chips.right = False
             if phase == 5 and mem.r8(label['use_mouse']): chips.left, chips.fire = chips.fire, False          # (the button he rides with: the other one would be a new press for the title, which skips the map)
@@ -172,11 +172,12 @@ try:
             if phase == 2 and mem.r8(label['use_mouse']):
                 want = max(-1000, min(1000, get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side))); chips.joy = 0; chips.left, chips.right = bool(up), bool(down); chips.mouse = chips.mouse + max(-60, min(60, round((want - get('steer_to')) / 26))) & 255
             if phase == 0: chips.joy = 0
-            idle = idle + 1 if phase == 0 and get('entry_row') < 0 and not mem.r8(label['map_wanted']) and not over and not unsaved() and frames > 400 and (machine != 'fast' or ended or swapped == 3) else 0
+            unlucky |= len(ended) % 2 == 1 and phase == 2 and get('fork_on') > 0 and get('crash') > 0
+            idle = idle + 1 if phase == 0 and get('entry_row') < 0 and not mem.r8(label['map_wanted']) and not over and not unsaved() and frames > 400 and (machine != 'fast' or ended or swapped == 3 or kept < 2) else 0
             if idle: chips.fire = False
-            if machine == 'fast' and not ended and swapped < 3 and phase == 0 and frames < 5000:          # the option for 25 pictures a second, there and back on the title: what finer.s has made is in use, and has to stay
+            if machine == 'fast' and not ended and swapped < 3 and phase == 0 and kept == 2 and get('menu_row') < 0 and frames < 9000:          # the option for 25 pictures a second, there and back on the title: what finer.s has made is in use, and has to stay
                 chips.fire = False
-                if swapped == 0 and frames % 100 == 0 and get('tiers_loaded') == 2 and not get('coast_gone') and check_finer() > 40: swapped, swapped_at = 1, frames; mem.w8(label['rich'], 1)
+                if swapped == 0 and frames % 100 == 0 and kept == 2 and get('tiers_loaded') == 2 and not get('coast_gone') and check_finer() > 40: swapped, swapped_at = 1, frames; mem.w8(label['rich'], 1)
                 elif swapped == 1 and frames > swapped_at + 150: assert mem.r8(label['rich_now']); swapped, swapped_at = 2, frames; mem.w8(label['rich'], 0)
                 elif swapped == 2 and frames > swapped_at + 400: assert not mem.r8(label['rich_now']) and check_finer() > 40; swapped = 3
             if frames % 25 == 0:                     # the sea beside the road: all of it on the title, and none in the other places
@@ -267,6 +268,7 @@ if races > 1:
     assert dry and wet and (machine != 'fast' or swapped == 3), 'the coast: %d and %d; the option: %d' % (wet, dry, swapped)
     assert rolled == 3, 'rolling over the line too late did not go on'
     row = [0]; k = 0
+    if unlucky and len(ways) > 5: route = ''.join('LR'[ms_tree[n + 1].index(ways[n + 1]) - ms_tree[n].index(ways[n])] for n in range(5)) + route[5]          # (he fell at a fork, and may have come too late to turn off: then any way through the tree is right)
     for turn in route[:5]: k += turn == 'R'; row.append(ms_tree[len(row)][k])
     assert ways == row + [6] + ([22 if k < 2 else 24 if k < 4 else 23] if route[5] == 'H' else []), 'not the way he wanted to go: %s, not %s' % (ways, row)
     assert maps.get(2) == ways, 'no map after the race, or not the way it went: %s' % maps

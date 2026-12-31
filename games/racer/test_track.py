@@ -11,7 +11,7 @@ m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem, R = m.cpu, m.mem, mk.Register
 code = open(sys.argv[1], 'rb').read(); mem.w_block(CODE, code); mem.w16(END, 0x60fe)
 bend, hill, starts, ease, pan, next_place = struct.unpack('>6L', code[8:32])
 places = []
-PLACES = 25; TREE = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5], [16, 17, 18, 19, 20, 21]]; ENDS = TREE[-1] + [22, 23, 24]
+PLACES = 25; TREE = [[0], [7, 12], [9, 15, 10], [11, 14, 4, 18], [2, 3, 1, 8, 5], [16, 17, 13, 19, 20, 21]]; ENDS = TREE[-1] + [22, 23, 24]
 for n in range(PLACES + 1):
     at = mem.r32(starts + 4 * n); places.append([])
     while mem.r16(at): places[-1].append((mem.r16(at), mem.r16s(at + 2), mem.r16s(at + 4))); at += 6

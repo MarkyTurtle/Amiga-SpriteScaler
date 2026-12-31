@@ -152,7 +152,7 @@ for place, what in {'snow': 'ice', 'city': 'oil', 'alpine': 'ice', 'norway': 'ic
 
 # the race: the first stage, and from each place two ways on, to the one below it on the left or on the right. After the last row all roads lead to the finish. With another row there
 # is another stage. From the finish's stage a side road leads to one of the HIDDEN places: the first is on the left, for who came by the left of the tree, the second on the right, and the third is for those from the middle (fork.s)
-TREE = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5], [16, 17, 18, 19, 20, 21]]; FINAL = 6; HIDDEN = (22, 23, 24)
+TREE = [[0], [7, 12], [9, 15, 10], [11, 14, 4, 18], [2, 3, 1, 8, 5], [16, 17, 13, 19, 20, 21]]; FINAL = 6; HIDDEN = (22, 23, 24)
 NAMES = ['BEACH', 'DESERT', 'SNOW', 'INDIA', 'CITY', 'MEADOW', 'FINISH', 'ROME', 'JAPAN', 'ALPS', 'EGYPT', 'NORWAY', 'PETRA', 'JUNGLE', 'LONDON', 'AUTUMN', 'VENICE', 'MONACO', 'H.KONG', 'GREECE', 'RTE 66', 'AUSSIE', 'NIGHT', 'LAVA', 'MOON']
 assert sorted([p for row in TREE for p in row] + [FINAL, *HIDDEN]) == list(range(len(STAGES))) and [len(row) for row in TREE] == list(range(1, len(TREE) + 1)) and HIDDEN[-1] == len(STAGES) - 1
 
