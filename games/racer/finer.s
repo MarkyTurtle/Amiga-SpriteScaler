@@ -22,6 +22,7 @@ FINE_BUFFER	rs.b	0
 
 ; where may it work? After everything else that is in the spare chip memory. in: d0.l = bytes from more_area on, d1.l = bytes in use. Changes d0-d1/a0
 fine_setup:
+	move.l	fine_end(pc),-(sp)
 	clr.l	fine_end
 	move.l	more_area,a0
 	add.l	d0,a0
@@ -32,6 +33,9 @@ fine_setup:
 	sub.l	d0,a0
 	move.l	a0,fine_area
 .none:
+	move.l	(sp)+,d0
+	cmp.l	fine_end(pc),d0			; the same as before (rich.s): then the pictures that are there are in use, and have to stay
+	beq.s	fine_kept
 ; a set is about to go: so do its pictures here. Changes nothing
 fine_stop:
 	clr.l	fine_at				; and fine_tier
@@ -42,6 +46,7 @@ fine_stop:
 	clr.w	fine_piece
 	move.l	fine_area(pc),fine_free
 	add.l	#FINE_BUFFER,fine_free
+fine_kept:
 	rts
 
 ; is there time for tiles? Not on a slow machine that makes sizes of its own, and not for a while after an update for which no picture was waiting any more. Then the sizes that share a picture are drawn as they are

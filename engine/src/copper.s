@@ -91,7 +91,7 @@ build_copper:
 	dbra	d0,.line
 	move.w	d1,(a2)+
 	move.w	#$fffe,(a2)+
-	move.l	#BPLCON0<<16|$0200,(a2)+
+	move.l	#BPLCON0<<16|$0201,(a2)+
 	move.l	#COLOR00<<16,(a2)+
 	ifd	OWN_HUD				; the game's part has used both pointers
 	move.l	a1,d1
@@ -141,7 +141,7 @@ ch_front3:	PTR	BPL5PTH			; not in use until the horizon, so they can be loaded e
 ch_floor2:	PTR	BPL4PTH
 	dc.w	BPLCON1,0
 ch_mod:	dc.w	BPL2MOD,SCREEN_MOD
-	dc.w	BPLCON0,(PLANES<<12)|$0200
+	dc.w	BPLCON0,(PLANES<<12)|$0201
 	ifd	OWN_HUD
 	include	"panel_top.i"			; ch_band0 to 2, and the game's own colours
 	else
@@ -179,5 +179,5 @@ ch_detours:	PTR	COP2LCH
 	dc.w	((FLOOR_TOP-1)<<8)|$d9,$fffe	; as soon as the last sky line has been fetched
 ch_floor1:	PTR	BPL2PTH
 ch_front2:	PTR	BPL3PTH
-	dc.w	BPLCON0,((PLANES+FLOOR_PLANES)<<12)|$0600	; dual playfield
+	dc.w	BPLCON0,((PLANES+FLOOR_PLANES)<<12)|$0601	; dual playfield
 copper_head_end:

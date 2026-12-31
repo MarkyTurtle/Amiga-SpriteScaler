@@ -57,7 +57,7 @@ is shown when is in the game's `main.s`.
 ## Changing the racer's stages
 
 `games/racer/make_stages.py` has the colours, horizon and scenery of each stage, and `track.s` its road and its time. The pictures are
-drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 70K before packing, less where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. Rome, Petra, India, the funfair and the advertisements are in `make_places.py`, and Venice, Monaco, Hong Kong, Greece, Route 66, the outback and the moon in `make_worlds.py`. What is in `SIDES` is turned to the road, and stands on that side of it only. Each picture is drawn twice: as an indexed one, for the route map and for `blocks.py`, and in `tones/` with all of its shades, from which
+drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 68K before packing, less where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. Rome, Petra, India, the funfair and the advertisements are in `make_places.py`, and Venice, Monaco, Hong Kong, Greece, Route 66, the outback and the moon in `make_worlds.py`. What is in `SIDES` is turned to the road, and stands on that side of it only. Each picture is drawn twice: as an indexed one, for the route map and for `blocks.py`, and in `tones/` with all of its shades, from which
 `make_stages.py` makes each size (`engine/tools/tones.py`). What is only seen at the start and finish is drawn by `make_ceremony.py`.
 
 | To change | See |
@@ -75,6 +75,7 @@ drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus
 | The kind of each fork | `fork_kinds` in `fork.s` |
 | Where the bridges are, and what their towers and cables look like | `bridges` in `bridge.s`, and `BRIDGE_6_AT` and so on in `track.s` |
 | The name and the logo | `LOGOS` in `make_panel.py`, and `LOGO_NOW` says which one is used. `word` draws the letters: two lines, each up to 96 pixels wide. It only knows the letters of these names. `python3 games/racer/make_panel.py /tmp out.png` shows them, with all the digits |
+| The sea | `COAST_END` in `track.s`: where it ends. `coast.s` has where the water begins and how much foam there is. The kerbs' colours in `make_stages.py` are its colours |
 | How large things grow | `TILED_STEPS` in `make_stages.py`: up to which size they are drawn in tiles. `fine_order` in `finer.s`: which sizes in between are made first, `FINE_WORK` how fast |
 | What lies on the road | `hazard_at` in `hazards.s`: distance from the start of the stage and x of each. `make_hazards.py` draws them, run by hand |
 | The names in the first table of scores | `scores` in `scores.s` |

@@ -306,6 +306,42 @@ def harbour(w, h, haze):
         c = int(rng.integers(0, w)); base = line + rng.uniform(0, 1) ** 1.4 * max(1, hill[c] - line - 9); wide, tall = int(rng.integers(4, 10)), rng.uniform(4, 10) * (1.25 - 0.5 * (base - line) / 24); d = (x - c) % w; m = (d < wide) & (up > base) & (up < base + tall); img[m] = 3; img[m & (d >= wide - 2)] = 2; img[m & (d % 3 == 1) & (y % 3 == 1) & (up < base + tall - 1)] = 2
     for c in range(14, w, 23): n = c * 7 % 5; img[(np.abs(x - c) < 5 + n) & (up > line - 3) & (up < line - 0.5 + (n > 2) * 2)] = 3; img[(np.abs(x - c - 1) < 0.6) & (up > line) & (up < line + 7 + n)] = 1
     return img, water(shades(h, haze, (0x486, 0xc97, 0xfed), (0x486, 0xc97, 0xfed), 0, 0.35), h, line, 0x137, 0x07b, 0x3bd, 0xeff)
+def heaped(img, x, w, c, base, size, seed):
+    """One great cloud with a flat foot: lit from the left, in shade below and to the right."""
+    rng = np.random.default_rng(seed); y = np.arange(img.shape[0])[:, None] + 0.5; d = (x - c + w / 2) % w - w / 2; lit = np.zeros(img.shape, bool); all_ = lit.copy()
+    for k in range(13):
+        a = rng.uniform(-1, 1); px = a * 40 * size; r = (4 + 9 * (1 - a * a) * rng.uniform(0.6, 1)) * size; py = base - r * 0.55 - (1 - a * a) * rng.uniform(0, 9) * size; all_ |= np.hypot((d - px) / 1.25, y - py) < r; lit |= np.hypot((d - px + 0.32 * r) / 1.25, y - py + 0.34 * r) < r * 0.86
+    all_ &= y < base; m = all_ & (img == 0); img[m] = np.where(lit & (y < base - 2.2 * size), 3, 2)[m]
+def tropics(w, h, haze):
+    """An island with a volcano that is asleep, two more behind it, great clouds, and the sun on the water."""
+    img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 9
+    for c, half, top, sharp in ((262, 74, 9, 1.0), (470, 52, 12, 1.3), (128, 92, 27, 2.1)):
+        d = (x - c + w / 2) % w - w / 2; a = np.abs(d) / half; high = line + top * np.clip(1 - a, 0, 1) ** sharp * 1.12 + (2.0 * np.sin(x * 0.21) + 1.2 * np.sin(x * 0.53 + 1)) * np.clip(1 - a, 0, 1) * 1.2
+        if top > 20: high = np.minimum(high, line + top * 0.88 + np.abs(d) * 0.22)
+        land = (up < high) & (up > line) & (a < 1); fold = np.sin(d * 0.24 + np.sign(d) * (high - up) * 0.16 + 1.2 * np.sin(up * 0.3 + d * 0.06)); img[land] = np.where(fold - d / half * 0.9 > 0.1, 2, 1)[land]; img[land & (up < line + 1.2)] = 3
+    for c, base, size, seed in ((22, 27, 0.95, 3), (232, 32, 1.15, 8), (320, 27, 0.7, 5), (402, 30, 1.05, 11), (490, 24, 0.5, 14)): heaped(img, x, w, c, base, size, seed)
+    glitter(img, up, x, w, line); sun = (up < line) & (np.abs((x - 330 + w / 2) % w - w / 2) < 9 + (line - up) * 2.4) & (np.sin(x * 1.9 + up * 5.3) + np.sin(x * 0.83 - up * 3.1) > 0.1); img[sun] = 3
+    for c, tall in ((236, 9), (300, 7), (432, 10), (16, 7)):
+        sail = (up > line - 1) & (up < line + tall) & (x >= c) & (x - c < (line + tall - up) * 0.6) | (up > line) & (up < line + tall - 2) & (x < c - 1) & (c - 1 - x < (line + tall - 2 - up) * 0.4); img[sail] = 3; img[(up < line) & (up > line - 2.5) & (np.abs(x - c - 1) < 5)] = 1
+    out = []
+    for i in range(h): t = i / (h - line); out.append([rgb(0x377) * (1 - t) + rgb(0x4a6) * t, rgb(0x9ce) * (1 - t) + rgb(0x7d9) * t, rgb(0xfff)])
+    return img, water(out, h, line, 0x048, 0x08c, 0x3cd, 0xdff)
+def dales(w, h, haze):
+    """Fields and hedges over hills, snow behind them, a village with its church, and two balloons."""
+    img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; u = x * 2 * np.pi / w
+    for c, base, size, seed in ((66, 20, 0.8, 4), (184, 24, 1.0, 9), (330, 21, 0.85, 6), (444, 16, 0.65, 12)): heaped(img, x, w, c, base, size, seed)
+    for c, half, top in ((40, 46, 36), (96, 40, 31), (236, 52, 39), (296, 42, 32), (400, 50, 37), (470, 44, 33)):
+        d = (x - c + w / 2) % w - w / 2; high = top - np.abs(d) * 0.62 + 1.6 * np.sin(x * 0.9) + 1.2 * np.sin(x * 0.37); m = (up < high) & (up > 12) & (np.abs(d) < half); edge = d + 4 * np.sin(up * 0.7); img[m] = np.where(edge < 0, 2, 1)[m]; img[m & (up > 27 + 2.2 * np.sin(x * 0.8)) & (edge < 3)] = 3
+    far = 15 + 2.6 * np.sin(3 * u + 1) + 1.8 * np.sin(7 * u); near = 9 + 2.4 * np.sin(4 * u) + 1.6 * np.sin(9 * u + 2)
+    m = up < far; img[m] = np.where((np.floor((x + up * 2.2) / 17) + np.floor(up / 3.4)) % 3 == 0, 3, 2)[m]; img[m & (((x + up * 2.2) % 17 < 1.6) | (up > far - 1))] = 1
+    m = up < near; img[m] = np.where((np.floor((x - up * 2.6) / 27) + np.floor(up / 4.4)) % 3 == 1, 3, 2)[m]; img[m & (((x - up * 2.6) % 27 < 2) | (up > near - 1.1))] = 1
+    for c in (150, 158, 171, 180, 189, 352, 361, 372): b = near[0, c] - 0.5; e = x - c; img[(e >= 0) & (e < 6) & (up > b) & (up < b + 3.4)] = 3; img[(np.abs(e - 2.5) < 4.4 - (up - b - 3.2)) & (up >= b + 3.2) & (up < b + 6)] = 1
+    b = near[0, 165]; img[(np.abs(x - 166) < 2.1) & (up > b) & (up < b + 8)] = 3; img[(np.abs(x - 166) < (b + 15 - up) * 0.36) & (up >= b + 8) & (up < b + 15)] = 1
+    out = []
+    for i in range(h):
+        if i < h - 18: t = i / (h - 18); out.append([rgb(0x79c) * (1 - t) + rgb(0x8bd) * t, rgb(0xbdf) * (1 - t) + rgb(0xace) * t, rgb(0xfff)])
+        else: t = (i - h + 18) / 18; out.append([rgb(0x386) * (1 - t) + rgb(0x483) * t, rgb(0x7c8) * (1 - t) + rgb(0x8d4) * t, rgb(0xcd8) * (1 - t) + rgb(0xee6) * t])
+    return img, out
 def aegean(w, h, haze):
     """Islands, white villages on their cliffs, and a temple that has seen it all."""
     rng = np.random.default_rng(432); img = clouds(rng, np.zeros((h, w), int), 12, 2); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 10
@@ -348,7 +384,7 @@ def domes(w, h, haze):
     img[up < 4 + 1.2 * wave(rng, w, [(5, 0.6), (13, 0.5)])] = 1; img[(up < 5.5) & (np.sin(x * 0.61) + np.sin(x * 0.233) > 1.35)] = 1
     return img, shades(h, haze, (0x935, 0xc53, 0xfd7), (0x723, 0xd64, 0xfd8), 0, 0.35)
 
-BACKDROPS = {'aegean': aegean, 'lagoon': lagoon, 'harbour': harbour, 'victoria': victoria, 'earthrise': earthrise, 'buttes': buttes, 'domes': domes, 'rome': rome, 'canyon': canyon, 'agra': agra, 'pier': pier, 'pyramids': pyramids, 'fjord': fjord, 'canopy': canopy, 'thames': thames, 'foliage': foliage, 'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
+BACKDROPS = {'tropics': tropics, 'dales': dales, 'aegean': aegean, 'lagoon': lagoon, 'harbour': harbour, 'victoria': victoria, 'earthrise': earthrise, 'buttes': buttes, 'domes': domes, 'rome': rome, 'canyon': canyon, 'agra': agra, 'pier': pier, 'pyramids': pyramids, 'fjord': fjord, 'canopy': canopy, 'thames': thames, 'foliage': foliage, 'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
 
 if __name__ == '__main__':
     from PIL import Image

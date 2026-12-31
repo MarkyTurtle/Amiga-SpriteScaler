@@ -123,9 +123,9 @@ OVER	macro
 	endc
 	endm
 over_at:						; for each place. Not where there is a tunnel, a bridge, cones or a fork, and the rows at least Z_FAR apart
-	OVER	13000,3,960
-	OVER	30000,3,960
-	OVER	48000,10,640
+	OVER	12000,3,960
+	OVER	22000,3,960
+	OVER	49000,10,640
 	OVER	12000,3,960
 	OVER	28000,3,960
 	OVER	57000,14,640

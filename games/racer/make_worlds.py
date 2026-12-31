@@ -13,6 +13,76 @@ def rows(y, first, step, high): return (y > first) & ((y - first) % step < high)
 def bays(x, wide, half): return np.abs((x + 50 * wide) % wide - wide / 2) < half
 def tyre(x, r, z=-1, y=None, thick=3): return [Part(ball((x, r - 1 if y is None else y, z), (r, r, thick)), '181818', tag=1), Part(ball((x, r - 1 if y is None else y, z - thick * 0.7), (r * 0.45, r * 0.45, 1.4)), 'c0c0c0', tag=3)]
 
+# --- the beach, which is where every race begins
+def frond(top, a, long, up, wide=3.8, droop=17):
+    """One leaf of a palm: a bow with a comb of points hanging from it."""
+    d = np.array([np.cos(np.radians(a)), 0, np.sin(np.radians(a))]); mid = top + d * long * 0.52 + [0, up, 0]; end = top + d * long + [0, up * 0.35 - droop, 0]; leaf = blend(2.5, rod(top, mid, 2.0, wide), rod(mid, end, wide, 0.5))
+    comb = lambda p: leaf(p * [1, 1, 1]) + 1.5 * np.abs(np.sin((p - top) @ d * 0.62 + p[:, 1] * 0.35)) - 0.5
+    return Part(comb, '58c048', 0.1, tag=lambda p: np.where((np.sin((p - top) @ d * 0.62 + p[:, 1] * 0.35) * 0.5 + (p[:, 1] - top[1]) / 16 > 1.02) & (np.hypot(p[:, 0] - top[0], p[:, 2] - top[2]) > 9), 6, np.where((p[:, 1] - top[1]) < -9 - 4 * np.sin(p[:, 0]), 1, 5)))
+CROWN = ((4, 47, 11), (38, 40, 19), (82, 24, 20), (140, 40, 19), (176, 47, 12), (196, 42, 2), (226, 33, 13), (262, 24, 3), (300, 33, 14), (344, 43, 2))
+def trunk(*points): return Part(blend(3, *[rod(a, b, r, q) for a, b, r, q in zip(points, points[1:], (5.4, 4.2, 3.4), (4.2, 3.4, 2.8))]), 'c89868', 0.05, tag=lambda p: np.where(np.sin(p[:, 1] * 1.15 + p[:, 0] * 0.2) > 0.45, 2, 0))
+def nuts(top): return [Part(ball(top + np.array([x, y, -4.0]), 3.1), 'a86838', 0.3, tag=lambda p: np.where(p[:, 0] % 7 < 1.2, 3, 2)) for x, y in ((-4, -4), (3, -4.6), (0, -8))]
+def bigpalm():
+    """Tall, and leaning towards the water."""
+    top = np.array([12.0, 104, 0]); return [trunk((-10, -4, 0), (-9, 34, 0), (0, 74, 0), top)] + [frond(top, *l) for l in CROWN] + nuts(top)
+def palmpair():
+    """Two from one root, one each way."""
+    a, b = np.array([25.0, 88, 2]), np.array([-22.0, 66, -4]); small = [(q, l * 0.86, u) for q, l, u in CROWN]
+    return [trunk((2, -4, 2), (4, 28, 2), (13, 60, 2), a), trunk((-1, -4, -3), (-5, 22, -3), (-13, 46, -4), b)] + [frond(a, *l) for l in small] + [frond(b, *l, droop=16) for l in small] + nuts(a) + nuts(b)
+def surfvan():
+    """It has been to every beach on this coast, and it shows."""
+    body = box((0, 24, 0), (46, 19, 19), 8); paint = lambda p: np.where(p[:, 1] < 23, 7, 4)
+    def side(p):
+        x, y = p[:, 0], p[:, 1]; c = paint(p); glass = (y > 27) & (y < 38) & (np.abs(x) < 41) & (np.abs((x + 41) % 20.5 - 10.2) < 8.4); c[glass] = 1; c[glass & ((x + y) % 20.5 < 4)] = 4; c[(np.abs(y - 23.5) < 1.2)] = 6; c[(np.abs(x - 6) < 0.6) & (y < 38) & (y > 9)] = 1; c[np.hypot(x + 25, y - 16) < 4] = 6; return c
+    def nose(p):
+        z, y = p[:, 2], p[:, 1]; c = paint(p); c[(y > 26) & (y < 39) & (np.abs(z) < 15)] = 1; c[(np.abs(z) < 0.9) & (y > 26)] = 4; c[(np.hypot(np.abs(z) - 12, y - 17) < 4.2)] = 6; c[(y > 7) & (y < 10.5)] = 4; return c
+    f = [Part(body, 'ffffff', 0.35, 14, tag=lambda p: np.where(np.abs(p[:, 0]) > 42, nose(p), side(p)))]
+    for x in (-27, 27): f += tyre(x, 9, z=-18)
+    f += [Part(rod((s * 26, 43, -10), (s * 26, 43, 12), 1.0), '402020', tag=1) for s in (-1, 1)]
+    for z, c, h, w in ((-9, 6, 46.5, 40), (1, 5, 47.5, 44), (10, 7, 48, 37)): f += [Part(ball((3, h, z), (w, 2.4, 4.6)), 'ffffff', 0.4, tag=lambda p, c=c: np.where(np.abs(p[:, 0] + 12) < 4, 4, c))]
+    return f
+def tikibar():
+    """Straw roof, three stools and something with a cherry in it."""
+    straw = lambda p: np.where(np.sin(p[:, 0] * 1.5 + 2 * np.sin(p[:, 1] * 0.7)) > 0.5, 2, np.where(np.sin(p[:, 0] * 1.5 + 2 * np.sin(p[:, 1] * 0.7)) < -0.75, 6, 3))
+    f = [Part(rod((s * 34, -3, z), (s * 32, 48, z), 2.4), 'a87040', tag=lambda p: np.where(p[:, 1] % 8 < 1.6, 1, 2)) for s in (-1, 1) for z in (-12, 14)] + [Part(box((0, 13, 0), (32, 14, 9), 1), 'd8a868', tag=lambda p: np.where(np.abs((p[:, 0] + 100) % 6) < 1, 2, 3)), Part(box((0, 28, -2), (36, 1.8, 13), 0.6), 'fff0d8', tag=4), Part(box((0, 34, 15), (31, 12, 1.2), 0.4), '604030', tag=lambda p: np.where((p[:, 1] > 33) & (p[:, 1] < 42) & ((p[:, 0] + 100) % 7 < 3.6), np.array([5, 6, 7, 4])[((p[:, 0] + 100) // 7 % 4).astype(int)], 1))]
+    f += [Part(rough(lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) * 0.62 + p[:, 1] - 82 + 0.1 * np.abs(p[:, 2]), np.abs(p[:, 2]) * 0.8 + p[:, 1] - 72), 44 + 2.2 * np.sin(p[:, 0] * 1.5) - p[:, 1]) * 0.7, 0.9, 3), 'e0b870', 0.1, tag=straw)]
+    for x in (-21, 0, 21): f += [Part(drum(x, -21, 14, 16.4, 5), 'e04030', tag=7), Part(rod((x, -3, -21), (x, 14, -21), 1.1), '604030', tag=2)]
+    f += [Part(rod((-12, 30, -8), (-12, 37, -8), 1.4, 2.6), 'ffd030', tag=6), Part(ball((-11, 38, -8), 1.6), 'e04030', tag=7), Part(rod((14, 30, -8), (14, 36, -8), 2.2), '58c048', tag=5), Part(box((0, 58, -19), (17, 5.4, 1), 0.5), 'fff0d8', tag=lambda p: np.where((np.abs(p[:, 0]) > 15.4) | (np.abs(p[:, 1] - 58) > 4), 7, np.where(((p[:, 0] + 40) % 6 < 3.6) & (np.abs(p[:, 1] - 58) < 2.4), 7, 4)))]
+    return f
+def flamingo():
+    """It blew over from the pool."""
+    f = [Part(lambda p: (np.hypot(np.hypot(p[:, 0], p[:, 2] * 1.25) - 24, (p[:, 1] - 9) * 1.1) - 9) * 0.8, 'ff5040', 0.5, 16, tag=lambda p: np.where((p[:, 1] > 15.6) & (np.sin(p[:, 0] * 0.5) > 0.3), 4, 7)), Part(blend(2, rod((-24, 14, -4), (-32, 32, -4), 6, 4.6), rod((-32, 32, -4), (-24, 50, -4), 4.6, 4.2), rod((-24, 50, -4), (-31, 58, -4), 4.2, 5)), 'ff5040', 0.5, tag=7), Part(blend(1, rod((-34, 57, -4), (-42, 52, -4), 3.4, 2.4), rod((-42, 52, -4), (-43, 47, -4), 2.4, 0.8)), 'ffffff', tag=lambda p: np.where(p[:, 0] < -40, 1, 4)), Part(ball((-31, 60, -8.4), 1.3), '100808', tag=1)]
+    return f + [Part(ball((26, 20, 0), (9, 9, 7)), 'ff5040', 0.4, tag=lambda p: np.where((p[:, 0] + p[:, 1]) % 6 < 1.4, 4, 7))]
+def catamaran():
+    """Its sail has all the colours that there are."""
+    sail = lambda p: np.maximum(np.maximum((p[:, 0] + 4) * 0.92 + (p[:, 1] - 104) * 0.36, -(p[:, 0] + 4)), np.maximum(18 - p[:, 1], np.abs(p[:, 2] - 2 * np.sin(p[:, 1] * 0.05)) - 0.9)); lean = turn(z=-9, about=(0, 0, 0))
+    f = [Part(blend(3, ball((0, 6, z), (34, 5, 4.4))), 'ffffff', 0.4, turns=(lean,), tag=lambda p: np.where(p[:, 1] > 6.6, 4, 7)) for z in (-12, 10)] + [Part(box((0, 11, -1), (16, 1.2, 12), 0.4), 'c89868', turns=(lean,), tag=3), Part(rod((-4, 10, 0), (-4, 108, 0), 1.2), '604030', turns=(lean,), tag=2)]
+    f += [Part(sail, 'ffffff', turns=(lean,), tag=lambda p: np.array([7, 6, 4, 5, 4, 6, 7, 4])[(np.floor((p[:, 1] + p[:, 0] * 0.5) / 12) % 8).astype(int)]), Part(blend(2, rod((-14, 12, -10), (-20, 26, -10), 3.6, 3.4), ball((-20, 32, -10), 4)), '604030', turns=(lean,), tag=lambda p: np.where(p[:, 1] > 29, 3, 7))]
+    return f + [Part(rough(ball((2, 0, -6), (40, 3.4, 15)), 1.4, 5), 'ffffff', tag=4)]
+
+# --- the meadows
+def cottage2():
+    """Whitewash and thatch, with roses round the door."""
+    def front(p): x, y = p[:, 0], p[:, 1]; c = np.full(len(p), 4); c[(np.abs(np.abs(x + 2) - 22) < 6.4) & (np.abs(y - 16) < 6)] = 1; g = (np.abs(np.abs(x + 2) - 22) < 6.4) & (np.abs(y - 16) < 6); c[g & ((np.abs(np.abs(x + 2) - 22) < 0.8) | (np.abs(y - 16) < 0.8))] = 4; c[(np.abs(np.abs(x + 2) - 22) < 8.4) & (np.abs(y - 16) < 6) & ~g] = 7; c[arched(p, -2, 6, 20)] = 7; c[(np.abs(x + 2) < 0.5) & (y < 24)] = 1; return c
+    thatch = lambda p: np.where(np.sin(p[:, 0] * 1.3 + 1.5 * np.sin(p[:, 1] * 0.5)) > 0.55, 2, np.where(p[:, 1] < 33.5 + np.sin(p[:, 0] * 0.8), 2, 3))
+    f = [Part(box((0, 14, 0), (36, 18, 18), 1.5), 'ffffff', 0, tag=lambda p: np.where(p[:, 2] < -16.4, front(p), 0)), Part(rough(lambda p: np.maximum((np.abs(p[:, 2]) * 1.15 + p[:, 1] - 56 + 1.2 * np.cos(p[:, 0] * 0.09)) * 0.65, np.maximum(np.abs(p[:, 0]) - 41 + (p[:, 1] - 30) * 0.12, 29 - p[:, 1])), 1.0, 5), 'd8b070', 0.05, tag=thatch), Part(box((22, 54, 4), (5, 13, 5), 1), 'c07058', tag=lambda p: np.where((p[:, 1] % 5 < 1), 4, 7))]
+    bloom = lambda p: np.where(noise(p, 2.2) > 0.32, 7, np.where(noise(p, 2.2, 3) > 0.4, 4, 5)); return f + [Part(rough(ball((x, y, -20), r), 1.4, 3), '58b848', 0, tag=bloom) for x, y, r in ((-34, 3, (10, 9, 7)), (33, 3, (11, 8, 7)), (-10, 24, (5, 9, 3)), (7, 25, (5, 8, 3)), (-1, 30, (9, 4.4, 3)))]
+def poppies():
+    """A bank of them, and some daisies."""
+    f = [Part(rough(ball((0, -2, 0), (44, 13, 14)), 2.6, 5), '58b848', 0, tag=lambda p: np.where(noise(p, 2.4, 1) > 0.25, 5, 6))]; rng = np.random.default_rng(12)
+    for k in range(34):
+        x = rng.uniform(-40, 40); y = 10 * np.sqrt(max(0, 1 - (x / 44) ** 2)) + rng.uniform(1, 11); z = rng.uniform(-13, -2); r = rng.uniform(2.4, 3.8); f += [Part(ball((x, y, z), (r, r * 0.8, r)), 'ff4030', 0.2, tag=(7, 7, 7, 4)[k % 4]), Part(ball((x, y, z - r * 0.8), r * 0.36), '201010', tag=1 if k % 4 < 3 else 7)]
+    return f
+def oak():
+    """Three hundred years old, and in blossom."""
+    f = [Part(rough(blend(4, rod((0, -5, 0), (1, 24, 0), 8, 5.4), rod((1, 24, 0), (-18, 44, 0), 4.4, 2.6), rod((1, 24, 0), (19, 46, 0), 4.4, 2.6)), 1.4, 4), '8a6a4a', 0, tag=lambda p: np.where(noise(p * [1, 0.35, 1], 2.4) > 0.2, 2, 1))]
+    lit = lambda p: np.where(noise(p, 3.0, 2) + (p[:, 1] - 64) * 0.022 - p[:, 0] * 0.006 > 0.16, 6, np.where(noise(p, 3.0, 2) + (p[:, 1] - 60) * 0.02 < -0.42, 1, 5))
+    return f + [Part(rough(blend(5, *[ball((x, y, z), (r, r * 0.86, r)) for x, y, z, r in ((-30, 52, 0, 18), (-14, 70, 2, 21), (12, 76, 4, 22), (31, 56, 0, 19), (2, 54, -8, 20), (-4, 88, 4, 14))]), 3.0, 4, 5), '70c848', 0, tag=lit)]
+def balloon():
+    """Tied to the ground while they light the burner."""
+    f = [Part(blend(6, ball((0, 82, 0), (35, 34, 35)), rod((0, 62, 0), (0, 42, 0), 22, 8)), 'ff5040', 0.4, 12, tag=lambda p: np.array([7, 4, 7, 6])[(np.floor((np.arctan2(p[:, 0], -p[:, 2]) + 7) * 8 / np.pi) % 4).astype(int)] * (np.abs(p[:, 1] - 82) > 3.4) + 4 * (np.abs(p[:, 1] - 82) <= 3.4)), Part(box((0, 12, 0), (8, 7, 8), 1.4), 'a87040', tag=lambda p: np.where((p[:, 0] + p[:, 1] + 100) % 5 < 1.6, 2, 3))]
+    return f + [Part(rod((s * 7, 18, z), (s * 8.6, 42, z), 0.7), '604030', tag=2) for s in (-1, 1) for z in (-7, 7)] + [Part(rod((s * 8, 7, -8), (s * 24, -2, -8), 0.6), '604030', tag=2) for s in (-1, 1)]
+
 # --- Venice
 def gondola():
     hull = blend(3, ball((0, 7, 0), (30, 6, 7)), rod((-26, 8, 0), (-42, 22, 0), 3.6, 1.6), rod((26, 8, 0), (40, 18, 0), 3.4, 1.4))
@@ -273,10 +343,13 @@ WORLDS = {
     'gondola': ('venice', gondola, 96, 64), 'mooring': ('venice', mooring, 44, 92), 'palazzo': ('venice', palazzo, 84, 108), 'mask': ('venice', mask, 76, 96), 'lion': ('venice', lion, 48, 112), 'basilica': ('venice', basilica, 190, 200),
     'yacht': ('monaco', yacht, 112, 62), 'hotel': ('monaco', hotel, 92, 122), 'formula': ('monaco', formula, 108, 42), 'tyres': ('monaco', tyres, 96, 34), 'grandstand': ('monaco', grandstand, 100, 84), 'palace': ('monaco', palace, 170, 150),
     'junk': ('hongkong', junk, 100, 94), 'signs': ('hongkong', signs, 68, 116), 'tram': ('hongkong', tram, 84, 86), 'dimsum': ('hongkong', dimsum, 72, 84), 'liondance': ('hongkong', liondance, 92, 74), 'twintower': ('hongkong', twintower, 130, 184),
+    'bigpalm': ('beach', bigpalm, 96, 128), 'palmpair': ('beach', palmpair, 112, 116), 'surfvan': ('beach', surfvan, 100, 56), 'tikibar': ('beach', tikibar, 92, 88), 'flamingo': ('beach', flamingo, 92, 68), 'catamaran': ('beach', catamaran, 92, 116),
+    'cottage2': ('meadow', cottage2, 92, 72), 'poppies': ('meadow', poppies, 92, 28), 'oak': ('meadow', oak, 104, 104), 'balloon': ('meadow', balloon, 80, 120),
     'whitehouse': ('greece', whitehouse, 86, 78), 'millgr': ('greece', millgr, 82, 100), 'olive': ('greece', olive, 84, 76), 'donkey': ('greece', donkey, 76, 72), 'amphora': ('greece', amphora, 56, 100), 'taverna': ('greece', taverna, 80, 78), 'temple': ('greece', temple, 190, 124),
     'saucer': ('moon', saucer, 104, 56), 'crater': ('moon', crater, 90, 30), 'moonrock': ('moon', moonrock, 64, 40), 'lander': ('moon', lander, 86, 80), 'moonbase': ('moon', moonbase, 104, 58), 'dish': ('moon', dish, 72, 86), 'astronaut': ('moon', astronaut, 54, 72), 'rover': ('moon', rover, 78, 54), 'rocket': ('moon', rocket, 170, 184),
     'diner': ('route', diner, 96, 74), 'pumps': ('route', pumps, 64, 64), 'shield': ('route', shield, 54, 80), 'motel': ('route', motel, 72, 122), 'pickup': ('route', pickup, 96, 44), 'watertower': ('route', watertower, 60, 112), 'doughnut': ('route', doughnut, 136, 168),
     'gumtree': ('outback', gumtree, 96, 102), 'termites': ('outback', termites, 56, 62), 'kangaroo': ('outback', kangaroo, 80, 76), 'roosign': ('outback', roosign, 66, 92), 'windpump': ('outback', windpump, 90, 112), 'roadtrain': ('outback', roadtrain, 150, 64), 'monolith': ('outback', monolith, 200, 96)}
-sc.SCENERY.update({n: (*v, 0.98) for n, v in WORLDS.items()})
+SMALLER = {'catamaran': 0.76, 'tikibar': 0.86, 'balloon': 0.84, 'cottage2': 0.9}                 # (for the memory)
+sc.SCENERY.update({n: (*v, SMALLER.get(n, 0.98)) for n, v in WORLDS.items()})
 if __name__ == '__main__':
     with Pool() as pool: print(pool.map(draw, sys.argv[1:] or list(WORLDS), 1))

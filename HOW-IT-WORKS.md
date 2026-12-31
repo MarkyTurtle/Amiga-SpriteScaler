@@ -53,6 +53,15 @@ the road ends early, and what is behind it is cut off at the edge.
 
 The track is a list of sections: length, bend, hill. Everything depends on the distance alone, so the road is the same in every race and at every frame rate. Objects use the same sums, and so stay where they belong on it.
 
+## The sea beside the road
+
+`games/racer/coast.s`
+
+The road is a picture in four colours, and the sea needs none of its own. The kerbs are blue and white, the same all along the road and on both sides of it, so whatever is painted beside the road in those two colours stays as it is: blue is water, white is foam and the light on the waves.
+The game paints it into the road's picture, left of the kerb, a row for each distance and band. After that it costs nothing: the copper moves the water with the road, round bends and over hills, and the bands make it rush past.
+
+Where the sea ends, the rows are cleared from the horizon on, each when the end has come as near as that row is. So the shore comes nearer as everything does, and no more than six rows change in each update.
+
 ## Forks
 
 `games/racer/fork.s`

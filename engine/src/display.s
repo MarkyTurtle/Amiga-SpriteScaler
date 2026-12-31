@@ -45,7 +45,7 @@ display_on:
 
 	move.w	#$0020,BEAMCON0(a6)		; PAL, on ECS and AGA. Nothing on OCS, nor are the next three
 	move.w	#0,FMODE(a6)
-	move.w	#$0c00,BPLCON3(a6)
+	move.w	#$0c20,BPLCON3(a6)
 	move.w	#$0011,BPLCON4(a6)
 	move.w	#0,BPLCON1(a6)
 	ifd	WIDE_SPRITES

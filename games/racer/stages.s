@@ -317,6 +317,7 @@ stages_update:
 	bsr	fog_update
 	bsr	load_sets
 	bsr	fine_update
+	bsr	coast_update
 	movem.w	(sp),d4-d5			; (all of that uses them)
 	bsr	change_colours
 	bsr	weather_update
@@ -1191,7 +1192,7 @@ set_loaded:	dc.w	-1
 set_loading:	dc.w	-1
 pattern_at:	dc.l	set_area
 colours_of:	dc.w	-1				; the set that colours_new is from
-colours_shown:	dc.w	0				; the engine starts with those of the first stage
+colours_shown:	dc.w	-1				; the engine starts with those of the first stage, but not all
 fade_step:	dc.w	0				; the next, or 0
 fade_wait:	dc.w	0
 picture_left:	dc.w	0

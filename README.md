@@ -16,7 +16,7 @@ through it, but there is nothing to shoot yet.
 
 **The racer**
 
-* Twenty-five places from the meadows to the moon, in a tree with thirty-two ways through, as in OutRun. Three of them are hidden behind side roads
+* Twenty-five places from the beach to the moon, in a tree with thirty-two ways through, as in OutRun. Three of them are hidden behind side roads
 * Hills, bends, forks, tunnels, bridges, gateways to ride under, and up to eight rivals
 * Rain, snow, falling blossom, ash, a sandstorm, fog and a thunderstorm
 * Ice, oil, puddles, wet leaves, fallen rocks, sand and roadworks on the road
@@ -97,14 +97,14 @@ disk (or the ADF, in an emulator) must not be write-protected: otherwise it says
 
 ![The last row, and the moon](docs/stages2.png)
 
-The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is six stages and the run to the finish, so it goes to six of the twenty-one places. There are thirty-two ways through. The names in the game are shorter than some of these: MEADOW, ALPS, H.KONG.
+The race is a tree, as in OutRun. It begins at the beach, and from each place there are two ways on, left and right. A race is six stages and the run to the finish, so it goes to six of the twenty-one places. There are thirty-two ways through. The names in the game are shorter than some of these: MEADOW, ALPS, H.KONG.
 
 And there is more than the names say. Shortly before the finish a side road leaves the main one, without a word about where it goes. Only who steers over the kerb takes it: to the left for those who came through Venice or Monaco, to the right for the others. It leads to one more stage with a finish of its own: the night after Venice and Monaco, the moon after Hong Kong and Greece, the lava after Route 66 and the outback. They are the three
 question marks on the route map.
 
 | | What is there |
 |---|---|
-| Meadows | Easy bends, low hills, one S to learn on |
+| Beach | Along the sea, with the surf right beside the road, over a dune and a red bridge across the bay. Easy bends, and one S to learn on |
 | Desert | Long fast sweepers. A sandstorm partway: thick haze, a side wind in gusts, and drifts on the road that slow the bike |
 | Snow | Steep hills with bends hidden behind them, snow showers, and a tunnel through a mountain |
 | India | Wide and quick, past elephants, stalls and pavilions, with one tight corner after another in the middle |
@@ -118,7 +118,7 @@ question marks on the route map.
 | London | Round one corner after another in the rain, and over the river |
 | Jungle | Hardly ever straight, and hardly ever level. Rain |
 | Norway | Along a fjord under the northern lights, and over it on a bridge |
-| Beach | Dunes to jump over, the sharpest bends of all, and a red bridge over the bay |
+| Meadows | Poppies, thatched cottages, windmills and balloons. Hills to jump over, most bends hidden behind them, and the sharpest of all |
 | Venice | Between striped poles and palaces, round one corner after another, and over the lagoon |
 | Monaco | A street race: tight corners between tyre walls and the harbour, a hairpin, and the tunnel |
 | Hong Kong | Neon at night, up and down between the towers, past taxis, dragons and junks |

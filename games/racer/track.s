@@ -145,19 +145,23 @@ ROAD_LENGTH	set	0
 ; the road, stage by stage. They come in any order: next_place says which is next. Each starts and ends
 ; straight and flat, for at least as long as nothing stands beside it. Those that can be before a fork (see fork.s) are so from where it can be seen
 track:
-; meadows: easy bends, low hills, and one S to learn on
+; beach: along the sea, over a dune and a bridge, and then one S to learn on
 	ROAD	5120,0,0
 	ROAD	6400,1200,0
-	ROAD	5120,0,100
-	ROAD	6400,-1600,0
-	ROAD	5120,0,-60
-	ROAD	6400,2000,0
-	ROAD	5120,0,200
-	ROAD	4096,6000,0
-	ROAD	4096,-6000,0
+	ROAD	5120,0,300
+	ROAD	6400,-2400,0
+	ROAD	5120,2000,200
+	ROAD	6656,0,0
+BRIDGE_1_AT	equ	ROAD_LENGTH-128			; over the bay: flat from where it can be seen to its end
+	ROAD	4608,1400,0
+	ROAD	3712,-1000,0
+BRIDGE_1_LENGTH	equ	ROAD_LENGTH-BRIDGE_1_AT-256
+	ROAD	3840,0,400
+	ROAD	4096,5400,0
+	ROAD	4096,-5400,0
 	ROAD	5120,0,0
-	ROAD	6400,-2000,-60
 	ROAD	5120,800,0
+COAST_END	equ	ROAD_LENGTH-2048			; the sea turns away: coast.s
 	ROAD	10240,0,0
 	STAGE_END	STAGE_1
 track_1:
@@ -247,7 +251,7 @@ TUNNEL_5_LENGTH	equ	ROAD_LENGTH-TUNNEL_5_AT
 	ROAD	10240,0,0
 	STAGE_END	STAGE_5
 track_5:
-; beach: dunes to jump over, most bends hidden behind them, and the sharpest of all
+; meadows: hills to jump over, most bends hidden behind them, and the sharpest of all
 	ROAD	5120,0,0
 	ROAD	3840,0,592
 	ROAD	5120,4400,592
@@ -256,11 +260,9 @@ track_5:
 	ROAD	3840,0,592
 	ROAD	5120,-6400,500
 	ROAD	3840,6400,0
-	ROAD	6656,0,0				; a bridge over the bay: flat from where it can be seen to its end
-BRIDGE_6_AT	equ	ROAD_LENGTH-128
+	ROAD	6656,0,0
 	ROAD	4608,1400,0
 	ROAD	3712,-1000,0
-BRIDGE_6_LENGTH	equ	ROAD_LENGTH-BRIDGE_6_AT-256
 	ROAD	3840,0,592
 	ROAD	5120,4800,500
 	ROAD	2560,-3600,-200

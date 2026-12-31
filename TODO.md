@@ -43,7 +43,7 @@ Kept up to date as the project goes on.
 - [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 140K of the disk is free, and they load three to five times sooner
 - [x] The places are a tree, as in OutRun: six rows, twenty-one places (`TREE` in `make_stages.py`)
 - [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
-- [x] A sixth row: six more places, made possible by ZX0. 49K of the disk is left, and a few hundred bytes of a plain A500's memory: one more place would fit on the disk, not two
+- [x] A sixth row: six more places, made possible by ZX0. 57K of the disk is left, and 1.6K of a plain A500's memory: one more place would fit on the disk, or two small ones
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
@@ -66,6 +66,8 @@ Kept up to date as the project goes on.
 - [x] Hazards: oil, puddles, ice, leaves and fallen rocks (`hazards.s`). Rivals ride round the rocks
 - [ ] Hazards that move: animals and slow traffic
 - [ ] A sign before a hazard
+- [x] The race begins at the beach, with the sea beside the road (`coast.s`). The meadows, repainted, are in its old place
+- [x] Changing between 50 and 25 Hz on the title spoilt the scenery on machines that make sizes in between: what they had made was written over
 - [x] Bridges over water, with a railing in place of grass: in Rome, Japan, Norway and London, and by the beach
 - [ ] Other kinds of bridge: a causeway just above the water, an iron railway bridge, a wooden one in the jungle
 - [ ] Bridges at 50 frames a second on an A500: 37 to 47 now, for three seconds. A slow machine has plainer towers
@@ -207,5 +209,5 @@ What several of them share, and so is worth doing first: things that can be hit 
 - PAL only. Runs only from its own boot disk, not from a hard disk or Workbench
 - All of a game's images share one 8-colour palette
 - Overlapping images are cleared twice where they overlap
-- The floor's background colour shows in the border at each side of the screen, but the road and checks stop at its edge
+- On the older chips (OCS) the floor's background colour shows in the border at each side of the screen, but the road and checks stop at its edge. ECS and AGA keep the border black
 - Objects stop growing at full size, and one straight ahead disappears when it reaches the camera. Larger masters would help

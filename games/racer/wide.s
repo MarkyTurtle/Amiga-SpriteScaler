@@ -71,7 +71,7 @@ wide_setup:
 wide_colours:
 	tst.b	aga
 	beq	.done
-	move.w	#$2c00,BPLCON3(a6)		; 32 to 63
+	move.w	#$2c20,BPLCON3(a6)		; 32 to 63
 	lea	.colours(pc),a0
 	lea	COLOR00+5*2(a6),a1
 	moveq	#3-1,d0
@@ -79,7 +79,7 @@ wide_colours:
 	move.w	(a0),8(a1)
 	move.w	(a0)+,(a1)+
 	dbra	d0,.near
-	move.w	#$0c00,BPLCON3(a6)
+	move.w	#$0c20,BPLCON3(a6)
 .done:
 	rts
 .colours:

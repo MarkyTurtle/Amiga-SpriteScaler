@@ -217,7 +217,7 @@ music_gfx:	incbin	"music.smp"
 
 ; every frame starts with this copper list. It waits until the interrupt has chosen a screen, then goes on with that one's list
 copper_first:
-	dc.w	BPLCON0,$0200			; no planes until the pointers are loaded
+	dc.w	BPLCON0,$0201			; no planes until the pointers are loaded
 	ifd	WIDE_SPRITES
 	dc.w	FMODE,0,BPLCON4,$0011
 	endc

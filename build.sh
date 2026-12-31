@@ -43,7 +43,7 @@ for game in ${*:-$(ls games)}; do
         if [ -f "games/$game/assets/$n.png" ]; then paths="$paths games/$game/assets/$n.png$w"; else paths="$paths assets/$n.png$w"; fi
     done
     python3 $TOOLS/make_ladder.py "$out" $paths
-    python3 $TOOLS/make_floor.py "$out" $BACKDROP $FLOOR
+    FIRST_STAGE="$([ -f "games/$game/make_stages.py" ] && echo "games/$game")" python3 $TOOLS/make_floor.py "$out" $BACKDROP $FLOOR
     sets=                       # what is loaded while the game runs: track:file
     if [ -f "games/$game/make_stages.py" ]; then sets=$(python3 "games/$game/make_stages.py" "$out"); fi
     if [ -f "games/$game/make_panel.py" ]; then python3 "games/$game/make_panel.py" "$out"; fi

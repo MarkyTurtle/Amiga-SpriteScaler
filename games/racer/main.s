@@ -414,6 +414,7 @@ wreck_entry:	ds.b	LADDER_ENTRY				; crash.s
 	include	"rich.s"
 	include	"sound.s"
 	include	"scores.s"
+	include	"coast.s"
 
 ; what is made anew each time it is needed, above the game
 title_sprites	equ	ABOVE_GAME			; panel.s and crash.s: never at the same time

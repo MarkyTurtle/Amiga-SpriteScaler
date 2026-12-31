@@ -198,4 +198,8 @@ def main(build, backdrop, *names):
     open(os.path.join(build, 'floor.i'), 'w').write('\n'.join(out) + '\n')
     open(os.path.join(build, 'floor_gfx.i'), 'w').write('\n'.join(gfx) + '\n')
 
-if __name__ == '__main__': main(*sys.argv[1:])
+if __name__ == '__main__':
+    if os.environ.get('FIRST_STAGE'):               # a game with stages starts in the colours of its first
+        sys.path.insert(0, os.environ['FIRST_STAGE']); from make_stages import STAGES
+        HAZE, SKY, GRASS, (RED, WHITE), TARMAC, LANE, sys.argv[2] = (STAGES[0][k] for k in ('haze', 'sky', 'grass', 'kerb', 'tarmac', 'lane', 'backdrop'))
+    main(*sys.argv[1:])

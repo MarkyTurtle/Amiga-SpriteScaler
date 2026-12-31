@@ -29,9 +29,9 @@ br_tower	rs.l	1				; boxes: from, to, bottom, top, planes. Before them, how far 
 br_cable	rs.l	1				; for each point the height of the cable, | 1 where there is a tower: that has to be an even point
 BRIDGE		rs.b	0
 bridges:
-	dc.w	5					; by the beach
-	dc.l	STAGE_6-BRIDGE_6_AT
-	dc.w	BRIDGE_6_LENGTH
+	dc.w	0					; by the beach
+	dc.l	STAGE_1-BRIDGE_1_AT
+	dc.w	BRIDGE_1_LENGTH
 	dc.l	tower_red,cable_long
 	dc.w	7					; and in Wales
 	dc.l	STAGE_8-BRIDGE_8_AT
