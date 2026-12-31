@@ -175,6 +175,12 @@ def lander():
     f = [Part(rough(drum(0, 0, 18, 33, 21, 21), 0.6, 3), 'e0b040', 0.4, tag=gold), Part(blend(3, box((0, 47, 0), (15, 13, 13), 5), ball((-9, 48, -6), (9, 9, 9))), 'c8c8d0', 0.3, tag=lambda p: np.where((p[:, 2] < -9) & (np.abs(np.abs(p[:, 0]) - 6) + np.abs(p[:, 1] - 51) < 4.6), 1, np.where((np.abs(p[:, 0]) < 4) & (np.abs(p[:, 1] - 39) < 4) & (p[:, 2] < -9), 2, 0))), Part(cone((0, 18, 0), (0, 10, 0), 5, 9), '505058', tag=2)]
     for a in np.radians((40, 140, 220, 320)): c, s = np.cos(a), np.sin(a); f += [Part(rod((c * 18, 27, s * 18), (c * 33, 2, s * 33), 1.7), 'e0b040', tag=6), Part(rod((c * 18, 18, s * 18), (c * 31, 6, s * 31), 1.1), 'c0c0c8', tag=3), Part(drum(c * 34, s * 34, -1, 2, 6), 'd0d0d8', tag=3)]
     return f + [Part(rod((10, 59, 0), (14, 70, 0), 0.8), 'c0c0c8', tag=3), Part(ball((15, 72, 0), (5, 2, 5)), 'ffffff', tag=4), Part(box((-22, 44, -4), (5, 3.4, 0.6), 0.2), 'e04030', tag=7)]
+def saucer():
+    """Here to collect somebody: level, polished, and on its three legs."""
+    lamp = lambda p: np.where((np.abs(p[:, 1] - 22) < 2.4) & (np.abs(np.sin(np.arctan2(p[:, 0], -p[:, 2]) * 7)) > 0.6), np.where(np.floor(np.arctan2(p[:, 0], -p[:, 2]) * 7 / np.pi + 0.5) % 2 == 0, 7, 6), 0)
+    f = [Part(blend(3, ball((0, 22, 0), (50, 7, 34)), ball((0, 25, 0), (30, 7, 21)), ball((0, 17, 0), (24, 7, 17))), 'd8d8e4', 0.6, 20, tag=lamp), Part(ball((0, 32, 4), (17, 14, 14)), '3070d0', 0.8, 24, tag=lambda p: np.where((p[:, 0] < -5) & (p[:, 0] > -11) & (p[:, 1] > 36), 4, np.where(p[:, 1] < 33.5, 3, 5))), Part(rod((0, 45, 4), (0, 53, 4), 0.9), 'c0c0c8', tag=3), Part(ball((0, 54, 4), 2.2), 'e04030', tag=7)]
+    for x, z in ((-22, -8), (22, -8), (0, 14)): f += [Part(rod((x * 0.8, 15, z), (x, 1, z), 1.6), 'a0a0a8', tag=2), Part(drum(x, z, -1, 2, 5), 'd0d0d8', tag=3)]
+    return f
 def moonbase():
     """Two domes with somebody's lights on, and the tube between them."""
     def shell(x0, r): return lambda p: np.where((p[:, 1] > 8) & (p[:, 1] < 17) & ((np.arctan2(p[:, 2], p[:, 0] - x0) * 14 / np.pi) % 1 < 0.6), 6, np.where((p[:, 1] % 12 < 1) | ((np.arctan2(p[:, 2], p[:, 0] - x0) * 5 / np.pi) % 1 < 0.05), 2, 0))
@@ -268,7 +274,7 @@ WORLDS = {
     'yacht': ('monaco', yacht, 112, 62), 'hotel': ('monaco', hotel, 92, 122), 'formula': ('monaco', formula, 108, 42), 'tyres': ('monaco', tyres, 96, 34), 'grandstand': ('monaco', grandstand, 100, 84), 'palace': ('monaco', palace, 170, 150),
     'junk': ('hongkong', junk, 100, 94), 'signs': ('hongkong', signs, 68, 116), 'tram': ('hongkong', tram, 84, 86), 'dimsum': ('hongkong', dimsum, 72, 84), 'liondance': ('hongkong', liondance, 92, 74), 'twintower': ('hongkong', twintower, 130, 184),
     'whitehouse': ('greece', whitehouse, 86, 78), 'millgr': ('greece', millgr, 82, 100), 'olive': ('greece', olive, 84, 76), 'donkey': ('greece', donkey, 76, 72), 'amphora': ('greece', amphora, 56, 100), 'taverna': ('greece', taverna, 80, 78), 'temple': ('greece', temple, 190, 124),
-    'crater': ('moon', crater, 90, 30), 'moonrock': ('moon', moonrock, 64, 40), 'lander': ('moon', lander, 86, 80), 'moonbase': ('moon', moonbase, 104, 58), 'dish': ('moon', dish, 72, 86), 'astronaut': ('moon', astronaut, 54, 72), 'rover': ('moon', rover, 78, 54), 'rocket': ('moon', rocket, 170, 184),
+    'saucer': ('moon', saucer, 104, 56), 'crater': ('moon', crater, 90, 30), 'moonrock': ('moon', moonrock, 64, 40), 'lander': ('moon', lander, 86, 80), 'moonbase': ('moon', moonbase, 104, 58), 'dish': ('moon', dish, 72, 86), 'astronaut': ('moon', astronaut, 54, 72), 'rover': ('moon', rover, 78, 54), 'rocket': ('moon', rocket, 170, 184),
     'diner': ('route', diner, 96, 74), 'pumps': ('route', pumps, 64, 64), 'shield': ('route', shield, 54, 80), 'motel': ('route', motel, 72, 122), 'pickup': ('route', pickup, 96, 44), 'watertower': ('route', watertower, 60, 112), 'doughnut': ('route', doughnut, 136, 168),
     'gumtree': ('outback', gumtree, 96, 102), 'termites': ('outback', termites, 56, 62), 'kangaroo': ('outback', kangaroo, 80, 76), 'roosign': ('outback', roosign, 66, 92), 'windpump': ('outback', windpump, 90, 112), 'roadtrain': ('outback', roadtrain, 150, 64), 'monolith': ('outback', monolith, 200, 96)}
 sc.SCENERY.update({n: (*v, 0.98) for n, v in WORLDS.items()})

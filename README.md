@@ -16,7 +16,7 @@ through it, but there is nothing to shoot yet.
 
 **The racer**
 
-* Eighteen places from the meadows to a volcano, in a tree with sixteen ways through, as in OutRun. Two of them are hidden behind side roads
+* Twenty-five places from the meadows to the moon, in a tree with thirty-two ways through, as in OutRun. Three of them are hidden behind side roads
 * Hills, bends, forks, tunnels, bridges, gateways to ride under, and up to eight rivals
 * Rain, snow, falling blossom, ash, a sandstorm, fog and a thunderstorm
 * Ice, oil, puddles, wet leaves, fallen rocks, sand and roadworks on the road
@@ -95,9 +95,11 @@ disk (or the ADF, in an emulator) must not be write-protected: otherwise it says
 
 ![Stages](docs/stages.png)
 
-The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is five stages and the run to the finish, so it goes to five of the fifteen places. There are sixteen ways through. The names in the game are shorter than some of these: MEADOW, ALPS.
+![The last row, and the moon](docs/stages2.png)
 
-And there is more than the names say. Shortly before the finish a side road leaves the main one, without a word about where it goes. Only who steers over the kerb takes it: to the left for those who came by the left of the tree, to the right for the others. Each leads to a sixth stage with a finish of its own. They are the two
+The race is a tree, as in OutRun. It begins in the meadows, and from each place there are two ways on, left and right. A race is six stages and the run to the finish, so it goes to six of the twenty-one places. There are thirty-two ways through. The names in the game are shorter than some of these: MEADOW, ALPS, H.KONG.
+
+And there is more than the names say. Shortly before the finish a side road leaves the main one, without a word about where it goes. Only who steers over the kerb takes it: to the left for those who came through Venice or Monaco, to the right for the others. It leads to one more stage with a finish of its own: the night after Venice and Monaco, the moon after Hong Kong and Greece, the lava after Route 66 and the outback. They are the three
 question marks on the route map.
 
 | | What is there |
@@ -117,8 +119,15 @@ question marks on the route map.
 | Jungle | Hardly ever straight, and hardly ever level. Rain |
 | Norway | Along a fjord under the northern lights, and over it on a bridge |
 | Beach | Dunes to jump over, the sharpest bends of all, and a red bridge over the bay |
+| Venice | Between striped poles and palaces, round one corner after another, and over the lagoon |
+| Monaco | A street race: tight corners between tyre walls and the harbour, a hairpin, and the tunnel |
+| Hong Kong | Neon at night, up and down between the towers, past taxis, dragons and junks |
+| Greece | Along the cliffs, round one bay after another, past white villages, windmills and a temple |
+| Route 66 | Long, straight and very fast, past diners, wagons and a doughnut as big as a house |
+| The outback | Fast sweepers over red dunes, with the great rock ahead |
 | The finish | A funfair by the sea. Crowds, a podium, a cup, fireworks and a fanfare |
 | The night | Hidden, on the left. Winding, up and down. A fog bank, then a thunderstorm: rain, a wet road, lightning and thunder. Do not stop there |
+| The moon | Hidden, on the right from the middle of the tree. Over craters, past a base and a rocket, with the Earth in the sky. Somebody comes for you at the end |
 | Lava | Hidden, on the right. Sharp bends over sharp crests, between volcanoes, in falling ash. Somebody is waiting at the end |
 
 ![Events](docs/events.png)
@@ -212,7 +221,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `boot.s`, `byteloader.i` | The boot block and the 4489_byteloader |
 | `loading.s` | A picture while the game loads, with colours that move and a bar |
 | `unpack_boot.s`, `startup.s` | The first thing the boot block starts: looks at the machine, unpacks the game and places it. Then the game's own start |
-| `disk.s`, `disk_write.s`, `unpack.s` | Loading, saving and unpacking while a game runs |
+| `disk.s`, `disk_write.s`, `zx0.s`, `unpack.s` | Loading, saving and unpacking (ZX0, or LZ4) while a game runs |
 | `display.s`, `input.s` | Triple buffering; joystick and mouse |
 | `cull.s`, `cache.s`, `rotate.s` | Placeholders: each says what will go there |
 
@@ -233,7 +242,7 @@ floating boulders and enemy craft; and a pilot who banks, runs along the ground,
 | `tunnel.s`, `bridge.s`, `works.s`, `over.s` | Tunnels, bridges, roadworks, gateways |
 | `ceremony.s`, `sound.s` | Start, banners, signs and finish; sounds |
 | `make_stages.py` | What each place looks like, the tree they are in, and the packing of it all |
-| `make_scenery.py`, `make_places.py`, `make_landmarks.py`, `make_monuments.py`, `blocks.py` | The pictures beside the road; the landmarks; what gateways are built from |
+| `make_scenery.py`, `make_places.py`, `make_landmarks.py`, `make_monuments.py`, `make_worlds.py`, `blocks.py` | The pictures beside the road; the landmarks; what gateways are built from |
 | `make_player.py`, `make_ceremony.py`, `make_sounds.py` | The bikes and riders, the start and finish, the sounds |
 | `make_loading.py` | The picture that is there while the game loads |
 | `test_*`, `play_race.py` | Tests: see BUILDING.md |

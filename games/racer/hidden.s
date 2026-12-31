@@ -19,6 +19,7 @@ DRAGON_UP	equ	235				; it takes off
 DRAGON_GOES	equ	320				; and flies away
 DRAGON_X	equ	-44
 DRAGON_BACK	equ	44				; how high its back is
+SAUCER_BACK	equ	23				; and the saucer
 JUMP_UP		equ	30
 AWAY		equ	SCREEN_W+32			; player_x when he is gone: beyond the right edge. Not -1 as his image, as that brings up the title
 
@@ -114,6 +115,8 @@ hidden_ending:
 	rts
 ghost_x:	dc.w	-30,0,30,21,-62,40,62,11	; from him, and its time
 
+back:		dc.w	DRAGON_BACK			; of what it is this time
+
 ; it comes from far away and high up. The same registers
 dragon_ending:
 	moveq	#0,d3				; d3 = how high, d6 = how far, d2 = x
@@ -156,9 +159,11 @@ dragon_ending:
 	add.w	d4,d6
 	move.w	d6,ob_z(a0)
 	move.l	#set_area+DRAGON_23,d0
+	move.w	#DRAGON_BACK,back
 	cmp.w	#HIDDEN_PLACE+1,place
 	beq	.which
 	move.l	#set_area+SAUCER_24,d0
+	move.w	#SAUCER_BACK,back
 .which:
 	add.l	set_area+set_ladders,d0
 	move.l	d0,ob_ladder(a0)
@@ -180,7 +185,9 @@ dragon_ending:
 	add.w	#SCREEN_W/2+BESIDE_BIKE,d1
 	move.w	d1,player_x
 	move.w	d0,d1
-	muls	#NEAR_LINE-DRAGON_BACK-RIDER_LINE,d1
+	move.w	#NEAR_LINE-RIDER_LINE,d2
+	sub.w	back(pc),d2
+	muls	d2,d1
 	divs	#DRAGON_ON-DRAGON_JUMP,d1
 	add.w	#RIDER_LINE,d1
 	moveq	#DRAGON_ON-DRAGON_JUMP,d2
@@ -199,7 +206,8 @@ dragon_ending:
 .on_it:
 	add.w	#SCREEN_W/2,d2
 	move.w	d2,player_x
-	move.w	#NEAR_LINE-DRAGON_BACK,d0
+	move.w	#NEAR_LINE,d0
+	sub.w	back(pc),d0
 	sub.w	d3,d0
 	move.w	d0,player_y
 	cmp.w	#DRAGON_GOES,d7

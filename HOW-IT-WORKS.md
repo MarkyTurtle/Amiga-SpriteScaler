@@ -171,11 +171,11 @@ By speed: a knock, a slide, or over the top. The rider keeps the hardware sprite
 
 `engine/src/disk.s`, `unpack.s`, `games/racer/stages.s`
 
-There are eighteen places, and memory for one. **The next is loaded while you ride**, over the last:
+There are twenty-five places, and memory for one. **The next is loaded while you ride**, over the last:
 
 1. After the fork the scenery thins out, and at the checkpoint there is none. That is the moment at which the old set can go.
 2. The disk hardware reads whole tracks by itself. The CPU decodes three sectors in each frame, never more than about a third of its time.
-3. The set is packed (LZ4), and is unpacked over itself, a kilobyte at a time: it is loaded into the end of the memory that it is unpacked to, so it needs no second buffer.
+3. The set is packed (ZX0, which makes the stages a fifth smaller than LZ4 did), and is unpacked over itself, a kilobyte at a time: it is loaded into the end of the memory that it is unpacked to, so it needs no second buffer.
 4. Colours and horizon come first. The old horizon fades into the sky, is changed while it cannot be seen, and the new one appears.
 5. The masks are not on the disk: the blitter's masks are made from the pictures, a few in each frame.
 6. The scenery grows from the horizon. On larger machines two more parts follow: more things, then gateways and a landmark.

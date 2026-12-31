@@ -264,7 +264,7 @@ fitted, takes the machine from Kickstart, and loads the game with the
 [4489_byteloader](https://github.com/MarkyTurtle/4489_byteloader): any number of bytes, from anywhere on the disk, to any
 address. After that nothing of the system is left, and the game has all of memory from `$400` up.
 
-What is loaded is packed (LZ4, by `engine/tools/pack.py`), with `unpack_boot.s` in front of it. That tries out how much chip memory there really is and whether other memory can be written to, unpacks
+What is loaded at the start is packed (LZ4, by `engine/tools/pack.py`), with `unpack_boot.s` in front of it. That tries out how much chip memory there really is and whether other memory can be written to, unpacks
 the game, and places it. `link.py` has split it in three: what only the CPU uses (code, tables, variables), what the custom chips read, and what is empty at first. Where there is other memory the
 first part goes there, which leaves its place in chip memory free (`spare_chip`). `startup.s` also keeps which processor Kickstart found (`processor`), looks for the AGA chips (`aga`), and measures how fast the machine is (`machine_time`), for accelerators that Kickstart does not know.
 
@@ -290,14 +290,16 @@ it can start a new sample. The interrupt turns it off, and the copper turns it o
 nobody waits. The game's own sounds (`games/racer/sound.s`) are short waves that loop for ever, of which only pitch and volume change.
 They need no such care, and little memory: the engine is 128 bytes. A module without a sound in it is noticed, and costs nothing.
 
-## Loading during the game (`disk.s`, `unpack.s`)
+## Loading during the game (`disk.s`, `zx0.s`)
 
 A set holds more than it seems to. Something beside the road goes through its largest sizes in a few frames, so there two or three steps share
 one image, which halves the memory. That makes room for two lots of scenery in each stage, which change over half way without
 loading anything, and for second pictures of what moves: windmill sails, casino lamps, cheering people. The first set also has the start banner and
 lights, and the last the finish banner, podium, cup and fireworks (`games/racer/ceremony.s`), and frames for the player's sprites.
 
-The racer has eighteen places, each with up to 78K of colours, horizon and scenery, and memory for one. A race goes to six of them, or seven. They are packed to between 14K and 28K, and lie on the disk one straight after another: a load brings in whole tracks, and what else is on the last of them must fit in what there is to spare for unpacking (`on_disk` in `make_stages.py`). The next is loaded over the last around the
+What is loaded during the game is packed with ZX0 (`salvador`, called by `engine/tools/pack.py`). It takes 21 cycles a byte to unpack where LZ4 took 16, and makes the stages a fifth smaller. `zx0.s` keeps to the same calls as `unpack.s`: it stops after any number of bytes, between two or in the middle of a copy, and goes on in the next picture. The program itself stays with LZ4, as that is unpacked while somebody waits.
+
+The racer has twenty-five places, each with up to 70K of colours, horizon and scenery, and memory for one. A race goes to seven of them, or eight. They are packed to between 14K and 28K, and lie on the disk one straight after another: a load brings in whole tracks, and what else is on the last of them must fit in what there is to spare for unpacking (`on_disk` in `make_stages.py`). The next is loaded over the last around the
 checkpoint, while nothing stands beside the road (`games/racer/stages.s`). The disk hardware reads whole tracks into the boot block's old buffer
 without the CPU, and three sectors are decoded in each frame, at most a third of its time. There is that much to spare, as there is no scenery to
 draw. A set is loaded into the end of the memory that it is unpacked to, a kilobyte at a time. The bike never waits: until everything has arrived there is just nothing beside the road.

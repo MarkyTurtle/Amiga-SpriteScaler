@@ -110,7 +110,9 @@ def check_finer():
             for step in range(25):
                 at = first + (25 * q + step) * 32; image = mem.r32(at)
                 if low <= image < high:
-                    k = next(k for k in range(step - 1, -1, -1) if not low <= mem.r32(first + (25 * q + k) * 32) < high); large, small = picture(first + (25 * q + k) * 32), picture(at); H, W = large.shape; h, w = small.shape; n += 1
+                    k = next(k for k in range(step - 1, -1, -1) if not low <= mem.r32(first + (25 * q + k) * 32) < high)
+                    while k and mem.r32(first + (25 * q + k - 1) * 32) == mem.r32(first + (25 * q + k) * 32): k -= 1          # (one that there was no room for still shares the picture of a larger one)
+                    large, small = picture(first + (25 * q + k) * 32), picture(at); H, W = large.shape; h, w = small.shape; n += 1
                     assert abs(w - W * 2 ** ((k - step) / 8)) < 1 and abs(h - H * 2 ** ((k - step) / 8)) < 1 and (small == large[staying(H, h)][:, staying(W, w)]).all(), 'size %d of thing %d in place %d is not right' % (step, q, get('set_loaded'))
     return n
 cpu.w_sr(0x2700); cpu.w_sp(0x80000); cpu.w_pc(home)

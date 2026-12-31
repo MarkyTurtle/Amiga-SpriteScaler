@@ -1,12 +1,16 @@
 # Building
 
-You need Python 3, a C compiler and vasm (68000, Motorola syntax):
+You need Python 3, a C compiler, vasm (68000, Motorola syntax) and salvador, which packs with ZX0:
 
 ```
 git clone https://github.com/MarkyTurtle/vasm-mirror.git vasm
 cd vasm
 make CPU=m68k SYNTAX=mot
 sudo cp vasmm68k_mot /usr/local/bin/
+cd ..
+git clone https://github.com/emmanuel-marty/salvador.git
+make -C salvador CC=cc
+sudo cp salvador/salvador /usr/local/bin/
 ```
 
 Then, in this repo:
@@ -53,7 +57,7 @@ is shown when is in the game's `main.s`.
 ## Changing the racer's stages
 
 `games/racer/make_stages.py` has the colours, horizon and scenery of each stage, and `track.s` its road and its time. The pictures are
-drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 78K before packing, or 65K where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. Rome, Petra, India, the funfair and the advertisements are in `make_places.py`. What is in `SIDES` is turned to the road, and stands on that side of it only. Each picture is drawn twice: as an indexed one, for the route map and for `blocks.py`, and in `tones/` with all of its shades, from which
+drawn by `make_scenery.py`, by hand: `python3 games/racer/make_scenery.py cactus`. A stage may have 70K before packing, less where there is weather; the build says how much each one uses, and draws everything a little smaller if it is too much. Rome, Petra, India, the funfair and the advertisements are in `make_places.py`, and Venice, Monaco, Hong Kong, Greece, Route 66, the outback and the moon in `make_worlds.py`. What is in `SIDES` is turned to the road, and stands on that side of it only. Each picture is drawn twice: as an indexed one, for the route map and for `blocks.py`, and in `tones/` with all of its shades, from which
 `make_stages.py` makes each size (`engine/tools/tones.py`). What is only seen at the start and finish is drawn by `make_ceremony.py`.
 
 | To change | See |

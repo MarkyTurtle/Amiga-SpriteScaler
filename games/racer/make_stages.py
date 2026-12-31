@@ -41,7 +41,7 @@ IMAGES = {'tree': (11, None), 'tower': (22, None), 'rock': (28, None), 'windmill
           'spruce': (13, None), 'sakura': (20, None), 'stonelantern': (12, None), 'bamboo': (22, None), 'teahouse': (34, None), 'koi': (6, 12), 'luckycat': (17, None), 'paperlamps': (24, None), 'chalet': (30, None), 'alphorn': (24, None), 'ibex': (28, None), 'cross': (13, None), 'bendsign': (16, None), 'cow': (27, None), 'flag': (6, 4), 'fir': (13, None),
           'stonepine': (10, None), 'cypress': (11, None), 'forum': (36, None), 'statue': (16, None), 'fountain': (30, None), 'casa': (34, None), 'scooter': (22, None), 'pizzeria': (24, None), 'cliff': (50, None), 'tomb': (44, None), 'oleander': (26, None), 'jars': (24, None), 'cliffr': (50, None), 'crowdr': (40, None), 'cobra': (15, None), 'tent': (38, None),
           'gondola': (36, None), 'mooring': (18, None), 'palazzo': (34, None), 'mask': (10, None), 'lion': (14, None), 'yacht': (42, None), 'hotel': (38, None), 'formula': (40, None), 'tyres': (44, None), 'grandstand': (42, None), 'junk': (34, None), 'signs': (28, None), 'tram': (36, None), 'dimsum': (30, None), 'liondance': (38, None),
-          'whitehouse': (36, None), 'millgr': (20, None), 'olive': (16, None), 'donkey': (24, None), 'amphora': (20, None), 'taverna': (32, None), 'crater': (36, None), 'moonrock': (30, None), 'lander': (30, None), 'moonbase': (44, None), 'dish': (16, None), 'astronaut': (14, None), 'rover': (30, None), 'diner': (42, None), 'pumps': (26, None), 'shield': (8, None), 'motel': (18, None), 'pickup': (42, None), 'watertower': (22, None),
+          'whitehouse': (36, None), 'millgr': (20, None), 'olive': (16, None), 'donkey': (24, None), 'amphora': (20, None), 'taverna': (32, None), 'saucer': (62, None), 'crater': (36, None), 'moonrock': (30, None), 'lander': (30, None), 'moonbase': (44, None), 'dish': (16, None), 'astronaut': (14, None), 'rover': (30, None), 'diner': (42, None), 'pumps': (26, None), 'shield': (8, None), 'motel': (18, None), 'pickup': (42, None), 'watertower': (22, None),
           'gumtree': (11, None), 'termites': (20, None), 'kangaroo': (24, None), 'roosign': (8, None), 'windpump': (20, None), 'roadtrain': (62, None),
           'elephant': (24, None), 'tuktuk': (18, None), 'banyan': (14, None), 'chhatri': (28, None), 'spices': (32, None), 'peacock': (30, None), 'corn': (46, None), 'cornr': (46, None), 'carousel': (36, None), 'candyfloss': (28, None), 'balloons': (14, None)}
 # these come with a second picture, <name>2, and change from one to the other and back
@@ -142,9 +142,9 @@ STAGES = [
          scenery2=[('geyser', -240), ('obsidian', 290), ('lavarock', -265), ('dragon', 280), ('deadtree', -250), ('geyser', 245), ('vent', -300), ('dragon', -290), ('lavarock', 260)],
          extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('PARKED', 'parked', 64), ('BURST', 'burst', 62), ('DRAGON', 'dragon', 'there')]),
     dict(palette='moon', backdrop='earthrise', haze=0x778, sky=[(41, 0x001), (80, 0x001), (100, 0x112)], top=(0x001, 0x001, 0x001), grass=(0x99a, 0x889), kerb=(0xe52, 0xeef), tarmac=(0x556, 0x445), lane=0xfc3,
-         scenery=[('moonrock', -260), ('crater', 270), ('lander', -270), ('moonrock', 250), ('dish', 262), ('crater', -290), ('moonrock', -400), ('moonrock', 380), ('astronaut', -245), ('ufo', 320)],
-         scenery2=[('moonbase', 285), ('astronaut', -240), ('rover', 262), ('moonrock', -260), ('dish', 260), ('moonrock', 330), ('astronaut', -255), ('crater', -280), ('ufo', -280), ('moonbase', 290)],
-         extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('PARKED', 'parked', 64), ('BURST', 'burst', 62), ('SAUCER', 'ufo', 'there')]),
+         scenery=[('moonrock', -260), ('crater', 270), ('lander', -270), ('moonrock', 250), ('dish', 262), ('crater', -290), ('moonrock', -400), ('moonrock', 380), ('astronaut', -245), ('crater', 420)],
+         scenery2=[('moonbase', 285), ('astronaut', -240), ('rover', 262), ('moonrock', -260), ('dish', 260), ('moonrock', 330), ('astronaut', -255), ('crater', -280), ('saucer', -300), ('moonbase', 290)],
+         extras=[('GANTRY_TEXT', 'gantry_finish', 'far'), ('PARKED', 'parked', 64), ('BURST', 'burst', 62), ('SAUCER', 'saucer', 'there')]),
 ]
 
 # what lies on the road: hazards.s has where

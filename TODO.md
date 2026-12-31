@@ -10,7 +10,7 @@ Kept up to date as the project goes on.
 2. [x] **25HZ RICH**, an option: half as many pictures and much more on them (`rich.s`). An A500 with chip memory only keeps to 25 throughout
 3. [x] **Large things grow smoothly**: tiles (`draw_tiled`), and more sizes made in spare chip memory (`finer.s`)
 4. [ ] **The ideas below**, one after another. Hazards, spray and the echo in tunnels are done. Next weather to suit each place, race positions and best times, other bridges
-5. [ ] **Racer: balance**: the times, bends and rivals of the fifteen places, the finish and the two hidden stages, by playing them
+5. [ ] **Racer: balance**: the times, bends and rivals of the twenty-one places, the finish and the three hidden stages, by playing them
 
 ## Last, when the rest is done
 
@@ -21,7 +21,7 @@ Kept up to date as the project goes on.
 
 ## Ideas for the racer, not decided yet
 
-- [x] Rome, Petra and India, in place of the valley, twilight and the volcanoes. Those last two are hidden stages now, behind side roads before the finish, each with an end of its own (`hidden.s`)
+- [x] Rome, Petra and India, in place of the valley, twilight and the volcanoes. Those last two are hidden stages now, behind side roads before the finish, with the moon since, each with an end of its own (`hidden.s`)
 - [x] A bright finish: a funfair by the sea. Fields of corn in autumn
 - [x] Everything beside the road in perspective, and signs, houses, cars, stalls and animals turned to the road (`SIDES`), and advertisements for things that nobody can buy
 - [x] Rivals near the player seen from the side, with 512K of other memory. A plain A500 has no room for them
@@ -41,14 +41,14 @@ Kept up to date as the project goes on.
 - [ ] Rows of gateways on an A1200 without fast memory: 46 to 50 frames a second, 41 to 44 in Japan's avenue
 - [ ] Fast machines hardly drop a frame: more scenery at a time, and more rivals
 - [x] Packed stages: 14K to 28K on the disk instead of 50K to 84K, one straight after another. 140K of the disk is free, and they load three to five times sooner
-- [x] The places are a tree, as in OutRun: five rows, fifteen places (`TREE` in `make_stages.py`)
+- [x] The places are a tree, as in OutRun: six rows, twenty-one places (`TREE` in `make_stages.py`)
 - [x] A route map after a race: a picture of the tree, with a bike that rides along the way taken (`map.s`, `make_map.py`). It loads in the background
-- [ ] A sixth row: six more places, about 240K packed as they are now, and 140K of the disk is free. So it needs tighter packing first (ZX0, say), and more memory on a plain A500
+- [x] A sixth row: six more places, made possible by ZX0. 49K of the disk is left, and a few hundred bytes of a plain A500's memory: one more place would fit on the disk, not two
 - [ ] A theme is art; the season, the time of day and the weather are mostly colours. So one theme can be several stages
 - [x] Welsh mountains in the rain
 - [x] Japan in blossom, and an Alpine pass
 - [x] Egypt, Norway under northern lights, volcanoes, the jungle, London and New England in autumn
-- [ ] More themes: Monaco harbour, Route 66, the Australian outback, Venice, Hong Kong, a moon base
+- [x] More themes: Venice, Monaco, Hong Kong, Greece, Route 66 and the outback, and the moon as a third hidden stage, where a saucer comes for the rider
 - [x] Rain and snow in hardware sprites, above the bike; less grip in the rain
 - [x] Mist where it rains or snows: over the road, the hills and the sky, and what stands beside the road is paler the further away it is (`MIST`)
 - [ ] The same for the rivals, the signs before bends and the banners: they are shared by all stages
@@ -85,7 +85,7 @@ Kept up to date as the project goes on.
 - [x] Own boot block and loader: the whole machine is the game's, and the racer fits a 512K A500
 - [x] Loading in the background while a game runs
 - [x] A loading picture, with colours that move and a bar (`loading.s`, `make_loading.py`). The screen is black for 3 to 4 seconds before it, in place of 11
-- [x] Everything on the disk is packed (LZ4: quick to unpack, and it can stop and go on)
+- [x] Everything on the disk is packed (LZ4 for the program, ZX0 for the stages; both can stop and go on)
 - [x] Other memory, where there is some, for code, tables and variables
 - [x] HUD in hardware sprites: score at the top, titles in the middle
 - [x] The player in hardware sprites: 48 pixels wide, 15 colours, any number of frames
