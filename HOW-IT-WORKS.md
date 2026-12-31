@@ -60,7 +60,9 @@ The track is a list of sections: length, bend, hill. Everything depends on the d
 The road is a picture in four colours, and the sea needs none of its own. The kerbs are blue and white, the same all along the road and on both sides of it, so whatever is painted beside the road in those two colours stays as it is: blue is water, white is foam and the light on the waves.
 The game paints it into the road's picture, left of the kerb, a row for each distance and band. After that it costs nothing: the copper moves the water with the road, round bends and over hills, and the bands make it rush past.
 
-Where the sea ends, the rows are cleared from the horizon on, each when the end has come as near as that row is. So the shore comes nearer as everything does, and no more than six rows change in each update.
+The sea can come and go. Each coastal stage has a list of where it begins and ends (`COAST` in `coast.s`). Where it begins, rows are painted from the horizon on, each when the shore has come as near as that row is, and where it ends they are cleared in the same way. So the shore comes nearer as everything does, and no more than six rows change in each update.
+
+Boats and windsurfers are only put on the horizon where there is sea at that distance.
 
 ## Forks
 

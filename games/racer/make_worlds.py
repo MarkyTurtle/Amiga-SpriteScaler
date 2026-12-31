@@ -60,6 +60,18 @@ def catamaran():
     f += [Part(sail, 'ffffff', turns=(lean,), tag=lambda p: np.array([7, 6, 4, 5, 4, 6, 7, 4])[(np.floor((p[:, 1] + p[:, 0] * 0.5) / 12) % 8).astype(int)]), Part(blend(2, rod((-14, 12, -10), (-20, 26, -10), 3.6, 3.4), ball((-20, 32, -10), 4)), '604030', turns=(lean,), tag=lambda p: np.where(p[:, 1] > 29, 3, 7))]
     return f + [Part(rough(ball((2, 0, -6), (40, 3.4, 15)), 1.4, 5), 'ffffff', tag=4)]
 
+def windsurfer():
+    """Hanging on with both hands, and well out of the water."""
+    lean = turn(z=16, about=(0, 4, 0)); sail = lambda p: np.maximum(np.maximum((p[:, 0] - 2) * 0.90 + (p[:, 1] - 92) * 0.42, -(p[:, 0] + 3 - 5 * np.sin((p[:, 1] - 14) * 0.041))), np.maximum(16 - p[:, 1] + 0.12 * p[:, 0], np.abs(p[:, 2] + 3.0 * np.sin((p[:, 0] + 3) * 0.09)) - 0.9))
+    f = [Part(ball((2, 4, 0), (40, 3.0, 8)), 'ffffff', 0.4, tag=lambda p: np.where(np.abs(p[:, 0] - 14) < 5, 7, np.where(p[:, 0] < -26, 6, 4))), Part(sail, 'ffffff', 0.1, turns=(lean,), tag=lambda p: np.where((p[:, 1] > 34) & (p[:, 1] < 52) & (p[:, 0] < 22) & (p[:, 0] > 4), 4, np.where(np.abs((p[:, 1] - p[:, 0] * 0.6) % 26 - 13) < 1.2, 1, np.array([7, 6, 5, 7])[(np.floor((p[:, 1] - p[:, 0] * 0.6 + 26) / 26) % 4).astype(int)]))), Part(rod((0, 5, 0), (3, 92, 0), 1.1), '302020', turns=(lean,), tag=1), Part(rod((0, 36, -4), (30, 32, -6), 1.2), '302020', turns=(lean,), tag=1)]
+    f += [Part(blend(3, rod((-18, 7, -4), (-20, 22, -6), 2.6, 3.0), rod((-8, 7, -4), (-19, 22, -5), 2.6, 3.0), rod((-20, 23, -6), (-25, 40, -7), 4.4, 5)), 'c08058', 0, tag=lambda p: np.where((p[:, 1] > 17) & (p[:, 1] < 27), 7, np.where(p[:, 1] >= 27, 3, 2))), Part(ball((-27, 49, -7), (4.6, 5.2, 4.6)), 'c08058', 0, tag=lambda p: np.where(p[:, 1] > 50, 6, 3)), Part(rod((-23, 41, -9), (-9, 37, -7), 1.8, 1.4), 'c08058', 0, tag=3)]
+    return f + [Part(rough(ball((-30, 2, 0), (22, 4.4, 8)), 2.6, 4), 'ffffff', tag=4), Part(rough(ball((20, 1, -5), (24, 2.4, 6)), 1.6, 4), 'ffffff', tag=4)]
+def smack():
+    """A fishing boat, painted by somebody who had three tins to finish."""
+    hull = lambda p: np.maximum((np.abs(p[:, 2]) - 14 * np.sqrt(np.clip(1 - (np.abs(p[:, 0]) / 46) ** 2.4, 0, 1)) * np.clip(p[:, 1] / 16 + 0.5, 0, 1)) * 0.6, np.maximum(np.maximum(p[:, 1] - 17 - 0.006 * p[:, 0] ** 2 - 0.05 * p[:, 0], -p[:, 1]), np.abs(p[:, 0]) - 45)); rim = lambda p: p[:, 1] - 17 - 0.006 * p[:, 0] ** 2 - 0.05 * p[:, 0]
+    f = [Part(hull, 'ffffff', 0.1, tag=lambda p: np.where(rim(p) > -2.6, 6, np.where(rim(p) > -9, 4, np.where(rim(p) > -11, 1, 7)))), Part(box((-14, 28, 0), (13, 13, 8), 1.5), 'ffffff', tag=lambda p: np.where((p[:, 1] > 29) & (p[:, 1] < 37) & (((p[:, 0] + 14.5) % 9 < 6.4) | (p[:, 0] > -2)), 1, np.where(p[:, 1] > 39.4, 7, 4))), Part(rod((8, 14, 0), (8, 70, 0), 1.3), '806040', tag=2), Part(rod((8, 24, 0), (36, 52, 0), 1.0), '806040', tag=2), Part(rod((8, 68, 0), (43, 24, 0), 0.5), '302020', tag=1), Part(rod((8, 68, 0), (-44, 22, 0), 0.5), '302020', tag=1), Part(box((14, 66, 0), (6, 3.4, 0.6), 0.2), 'e04030', tag=lambda p: np.where(p[:, 1] > 66, 7, 6))]
+    return f + [Part(ball((x, 13, -15), 3.4), 'f0a030', 0.2, tag=6) for x in (-24, 2, 22)] + [Part(rough(ball((0, 0, -6), (50, 3.4, 16)), 1.8, 5), 'ffffff', tag=4)]
+
 # --- the meadows
 def cottage2():
     """Whitewash and thatch, with roses round the door."""
@@ -344,12 +356,13 @@ WORLDS = {
     'yacht': ('monaco', yacht, 112, 62), 'hotel': ('monaco', hotel, 92, 122), 'formula': ('monaco', formula, 108, 42), 'tyres': ('monaco', tyres, 96, 34), 'grandstand': ('monaco', grandstand, 100, 84), 'palace': ('monaco', palace, 170, 150),
     'junk': ('hongkong', junk, 100, 94), 'signs': ('hongkong', signs, 68, 116), 'tram': ('hongkong', tram, 84, 86), 'dimsum': ('hongkong', dimsum, 72, 84), 'liondance': ('hongkong', liondance, 92, 74), 'twintower': ('hongkong', twintower, 130, 184),
     'bigpalm': ('beach', bigpalm, 96, 128), 'palmpair': ('beach', palmpair, 112, 116), 'surfvan': ('beach', surfvan, 100, 56), 'tikibar': ('beach', tikibar, 92, 88), 'flamingo': ('beach', flamingo, 92, 68), 'catamaran': ('beach', catamaran, 92, 116),
+    'windsurfer': ('beach', windsurfer, 92, 100), 'smack': ('greece', smack, 104, 78),
     'cottage2': ('meadow', cottage2, 92, 72), 'poppies': ('meadow', poppies, 92, 28), 'oak': ('meadow', oak, 104, 104), 'balloon': ('meadow', balloon, 80, 120),
     'whitehouse': ('greece', whitehouse, 86, 78), 'millgr': ('greece', millgr, 82, 100), 'olive': ('greece', olive, 84, 76), 'donkey': ('greece', donkey, 76, 72), 'amphora': ('greece', amphora, 56, 100), 'taverna': ('greece', taverna, 80, 78), 'temple': ('greece', temple, 190, 124),
     'saucer': ('moon', saucer, 104, 56), 'crater': ('moon', crater, 90, 30), 'moonrock': ('moon', moonrock, 64, 40), 'lander': ('moon', lander, 86, 80), 'moonbase': ('moon', moonbase, 104, 58), 'dish': ('moon', dish, 72, 86), 'astronaut': ('moon', astronaut, 54, 72), 'rover': ('moon', rover, 78, 54), 'rocket': ('moon', rocket, 170, 184),
     'diner': ('route', diner, 96, 74), 'pumps': ('route', pumps, 64, 64), 'shield': ('route', shield, 54, 80), 'motel': ('route', motel, 72, 122), 'pickup': ('route', pickup, 96, 44), 'watertower': ('route', watertower, 60, 112), 'doughnut': ('route', doughnut, 136, 168),
     'gumtree': ('outback', gumtree, 96, 102), 'termites': ('outback', termites, 56, 62), 'kangaroo': ('outback', kangaroo, 80, 76), 'roosign': ('outback', roosign, 66, 92), 'windpump': ('outback', windpump, 90, 112), 'roadtrain': ('outback', roadtrain, 150, 64), 'monolith': ('outback', monolith, 200, 96)}
-SMALLER = {'catamaran': 0.76, 'tikibar': 0.86, 'balloon': 0.84, 'cottage2': 0.9}                 # (for the memory)
+SMALLER = {'windsurfer': 0.72, 'smack': 0.72, 'catamaran': 0.76, 'tikibar': 0.86, 'balloon': 0.84, 'cottage2': 0.9}                 # (for the memory)
 sc.SCENERY.update({n: (*v, SMALLER.get(n, 0.98)) for n, v in WORLDS.items()})
 if __name__ == '__main__':
     with Pool() as pool: print(pool.map(draw, sys.argv[1:] or list(WORLDS), 1))

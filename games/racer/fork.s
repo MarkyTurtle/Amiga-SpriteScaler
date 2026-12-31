@@ -231,8 +231,9 @@ fork_update:
 	move.w	d1,kerb_colour
 	add.w	d1,d1
 	lea	COLOR00(a6),a1
-	tst.w	place				; (by the sea it stays the red that it is: there is much of that beside the road, and the kerbs are blue)
-	beq.s	.stays_red
+	move.l	coast_at,a2			; (by the sea it stays the red that it is: there is much of that beside the road, and the kerbs are blue)
+	cmp.l	#no_coast,a2
+	bne.s	.stays_red
 	move.w	2(a0),(a1,d1.w)
 .stays_red:
 	move.w	8+6(a0),COLOR00+4*2(a6)

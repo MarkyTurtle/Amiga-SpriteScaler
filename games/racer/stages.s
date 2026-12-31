@@ -1024,7 +1024,24 @@ new_scenery:
 	move.l	a2,pattern_at
 	bra	new_scenery
 .this_one:
-	move.w	(a2)+,ob_x(a0)
+	move.w	(a2)+,d0
+	cmp.w	#-COAST_FLOATS/2,d0		; does it float? Then only where there is sea
+	bgt	.on_land
+	move.l	a2,-(sp)
+	bsr	coast_there
+	move.l	(sp)+,a2
+	bne	.afloat
+	addq.l	#6,a2
+	move.l	a2,pattern_at
+	clr.l	ob_ladder(a0)
+	move.w	#-1,(a1)
+	clr.w	moves-hit_half(a1)
+	rts
+.afloat:
+	move.w	-2(a2),d0
+	add.w	#COAST_FLOATS,d0
+.on_land:
+	move.w	d0,ob_x(a0)
 	move.w	(a2)+,(a1)
 	move.w	(a2)+,d0
 	move.w	(a2)+,moves-hit_half(a1)
@@ -1144,7 +1161,7 @@ place_scenery:
 	rts
 EXTRAS_OUT	equ	$4000				; (a bit that no object has)
 ; for each place a bit for each of the SCENERY objects that stays empty: where an A500 cannot keep up with all of them
-thin:	dc.w	0,0,%0010010010010,%0001000100010,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0010010010010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0000100001000,0,0
+thin:	dc.w	%0001000100010,0,%0010010010010,%0001000100010,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0010010010010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0000100001000,0,0
 
 ; windmills, lamps and people: from one picture to the other and back. in: d5.w = fiftieths. Changes d0-d1/a0-a1
 move_scenery:

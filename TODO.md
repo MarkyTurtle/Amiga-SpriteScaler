@@ -66,6 +66,8 @@ Kept up to date as the project goes on.
 - [x] Hazards: oil, puddles, ice, leaves and fallen rocks (`hazards.s`). Rivals ride round the rocks
 - [ ] Hazards that move: animals and slow traffic
 - [ ] A sign before a hazard
+- [x] The sea beside the road in Venice, Monaco, Greece and Norway as well. It comes and goes, with boats, yachts, gondolas and a windsurfer on it
+- [ ] The same for the finish, Hong Kong and Japan: their kerbs would have to be blue
 - [x] The fourth stage is always one by night or at dusk
 - [x] The race begins at the beach, with the sea beside the road (`coast.s`). The meadows, repainted, are in its old place
 - [x] Changing between 50 and 25 Hz on the title spoilt the scenery on machines that make sizes in between: what they had made was written over

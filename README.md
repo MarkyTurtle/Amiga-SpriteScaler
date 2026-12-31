@@ -117,12 +117,12 @@ question marks on the route map.
 | Egypt | Straight and fast past pyramids and temples, then between the dunes |
 | London | Round one corner after another in the rain, and over the river |
 | Jungle | Hardly ever straight, and hardly ever level. Rain |
-| Norway | Along a fjord under the northern lights, and over it on a bridge |
+| Norway | Beside the water of a fjord under the northern lights, and over it on a bridge |
 | Meadows | Poppies, thatched cottages, windmills and balloons. Hills to jump over, most bends hidden behind them, and the sharpest of all |
 | Venice | Between striped poles and palaces, round one corner after another, and over the lagoon |
 | Monaco | A street race: tight corners between tyre walls and the harbour, a hairpin, and the tunnel |
 | Hong Kong | Neon at night, up and down between the towers, past taxis, dragons and junks |
-| Greece | Along the cliffs, round one bay after another, past white villages, windmills and a temple |
+| Greece | By the sea and along the cliffs, round one bay after another, past white villages, windmills and a temple |
 | Route 66 | Long, straight and very fast, past diners, wagons and a doughnut as big as a house |
 | The outback | Fast sweepers over red dunes, with the great rock ahead |
 | The finish | A funfair by the sea. Crowds, a podium, a cup, fireworks and a fanfare |
@@ -148,6 +148,7 @@ question marks on the route map.
 
   ![Gateways](docs/gateways.png)
 
+* **The sea** right beside the road, with surf, boats and windsurfers. It comes and goes at the beach, in Venice, Monaco, Greece and Norway.
 * **Bridges** over water, with towers, cables and railings, in Rome, Japan, Norway and London, and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
 
   ![Bridges](docs/bridges.png)
