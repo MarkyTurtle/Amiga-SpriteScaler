@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../engine/tools')); sys.path.insert(0, HERE)
 import make_backdrop, make_floor as mf, make_ladder as ml, make_sprites as ms, tones
-from pack import pack
+from pack import pack_zx0 as pack
 from make_scenery import PALETTES, SCENERY, SIDES, colour as scenery_colour
 import make_places                               # (it adds to SIDES)
 from blocks import ACROSS, KITS, depth

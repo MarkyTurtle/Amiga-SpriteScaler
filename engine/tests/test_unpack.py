@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""test_unpack.py unpack.bin: unpack blocks of many kinds on an emulated 68000, in parts of every size, over the memory they were packed in.
+"""test_unpack.py unpack.bin [zx0]: unpack blocks of many kinds on an emulated 68000, in parts of every size, over the memory they were packed in.
 
 Nothing outside may change, and every call must do as much as it was asked to."""
 import os, random, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../tools'))
 import machine68k as mk
-from pack import pack
+from pack import pack, pack_zx0
+zx0 = len(sys.argv) > 2
+if zx0: pack = pack_zx0
 CODE, STACK, END, TO = 0x10000, 0x7ff00, 0x500, 0x20000
 
 m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem, R = m.cpu, m.mem, mk.Register
@@ -35,4 +37,4 @@ for case in range(60):
         if case in (2, 3): cycles += took; total += min(n, size); most = max(most, took * 1024 // max(n, 1024))
     assert bytes(mem.r_block(TO, size)) == data, 'unpacked wrongly'
     assert (bytes(mem.r_block(TO - 64, 64)), bytes(mem.r_block(end, 64))) == before, 'wrote outside'
-print('unpack: 60 blocks in parts of all sizes, over themselves; about %d cycles a byte, at most %d%% of a frame for 1024' % (cycles // total, most * 100 // 141876))
+print(('zx0' if zx0 else 'unpack') + ': 60 blocks in parts of all sizes, over themselves; about %d cycles a byte, at most %d%% of a frame for 1024' % (cycles // total, most * 100 // 141876))

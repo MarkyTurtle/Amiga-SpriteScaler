@@ -25,6 +25,8 @@ python3 engine/tests/test_disk.py build/test/disk.bin
 
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/test/unpack.bin engine/tests/test_unpack.s
 python3 engine/tests/test_unpack.py build/test/unpack.bin
+vasmm68k_mot -quiet -Fbin -Iengine/src -o build/test/zx0.bin engine/tests/test_zx0.s
+python3 engine/tests/test_unpack.py build/test/zx0.bin zx0
 
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/boot.bin engine/src/boot.s
 vasmm68k_mot -quiet -Fbin -Iengine/src -o build/unpack_boot.bin engine/src/unpack_boot.s
