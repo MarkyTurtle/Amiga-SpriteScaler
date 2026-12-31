@@ -11,7 +11,7 @@ m = mk.Machine(mk.CPUType.M68000, 512); cpu, mem, R = m.cpu, m.mem, mk.Register
 code = open(sys.argv[1], 'rb').read(); mem.w_block(CODE, code); mem.w16(END, 0x60fe)
 bend, hill, starts, ease, pan, next_place = struct.unpack('>6L', code[8:32])
 places = []
-PLACES = 24; TREE = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5], [16, 17, 18, 19, 20, 21]]; ENDS = TREE[-1] + [22, 23]
+PLACES = 25; TREE = [[0], [7, 12], [9, 15, 10], [2, 14, 1, 13], [11, 3, 4, 8, 5], [16, 17, 18, 19, 20, 21]]; ENDS = TREE[-1] + [22, 23, 24]
 for n in range(PLACES + 1):
     at = mem.r32(starts + 4 * n); places.append([])
     while mem.r16(at): places[-1].append((mem.r16(at), mem.r16s(at + 2), mem.r16s(at + 4))); at += 6
@@ -39,7 +39,7 @@ def shape(distance):
 
 rnd = random.Random(1982); steps = 0
 for drive in range(12):
-    turns = [rnd.randrange(2) for _ in TREE]; order = [row[sum(turns[1:k + 1])] for k, row in enumerate(TREE)] + [6] + [[], [22], [23]][drive % 3]; sections = [s for n in order for s in places[n]]; lap = sum(s[0] for s in sections)
+    turns = [rnd.randrange(2) for _ in TREE]; order = [row[sum(turns[1:k + 1])] for k, row in enumerate(TREE)] + [6] + [[], [22], [23], [24]][drive % 4]; sections = [s for n in order for s in places[n]]; lap = sum(s[0] for s in sections)
     ends = [sum(s[0] for n in order[:k + 1] for s in places[n]) for k in range(len(order))]; whole = sum(a[1] * ease // 2 + b[1] * (b[0] - ease // 2) for a, b in zip([(0, 0, 0)] + sections, sections))
     assert call(0) == (0, 0, 0); distance = 0
     while distance < 1.3 * lap:

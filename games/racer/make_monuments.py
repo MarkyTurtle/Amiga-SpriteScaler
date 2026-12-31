@@ -68,7 +68,7 @@ def viaduct():
 NEAR = 250                                      # they are large: seen from further away than a house
 MONUMENTS = {'meadow': (ml.church, 0.72), 'autumn': (ml.church, 0.72), 'desert': (ml.arch, 0.68), 'volcano': (ml.arch, 0.62), 'snow': (ml.icecastle, 0.72), 'twilight': (ml.manor, 0.70), 'city': (ml.skyscraper, 0.76), 'beach': (ml.lighthouse, 0.80), 'rome': (pl.colosseum, 0.74), 'petra': (pl.treasury, 0.70), 'india': (pl.mausoleum, 0.74),
              'japan': (pagoda, 0.82), 'alpine': (viaduct, 0.70), 'egypt': (pylon, 0.86), 'norway': (stave, 0.84), 'jungle': (ziggurat, 0.90), 'london': (clocktower, 0.78),
-             'venice': (mw.basilica, 0.70), 'monaco': (mw.palace, 0.78), 'hongkong': (mw.twintower, 0.74), 'moon': (mw.rocket, 0.72), 'route': (mw.doughnut, 0.80), 'outback': (mw.monolith, 0.72)}
+             'venice': (mw.basilica, 0.70), 'monaco': (mw.palace, 0.78), 'hongkong': (mw.twintower, 0.74), 'greece': (mw.temple, 0.78), 'moon': (mw.rocket, 0.72), 'route': (mw.doughnut, 0.80), 'outback': (mw.monolith, 0.72)}
 sc.SCENERY.update({'side_' + n: (n, make, 150, 150, scale) for n, (make, scale) in MONUMENTS.items()}); sc.SIDES.update({'side_' + n: (1, 24 if n in ('petra', 'alpine', 'outback') else 30, NEAR) for n in MONUMENTS})
 if __name__ == '__main__':
     with Pool() as pool: print(pool.map(draw, ['side_' + n for n in sys.argv[1:] or MONUMENTS], 1))

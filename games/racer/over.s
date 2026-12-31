@@ -181,8 +181,8 @@ over_at:						; for each place. Not where there is a tunnel, a bridge, cones or 
 	OVER	30000,12,640
 	OVER	52000,10,640
 	OVER	14000,3,960
-	OVER	34000,3,960
-	OVER	58000,12,640
+	OVER	36000,3,960
+	OVER	52000,8,640
 	OVER	22000,3,960
 	OVER	36000,16,640
 	OVER	62000,3,960
@@ -195,3 +195,6 @@ over_at:						; for each place. Not where there is a tunnel, a bridge, cones or 
 	OVER	14000,3,960
 	OVER	32000,3,960
 	OVER	0,0,0
+	OVER	14000,3,960
+	OVER	34000,3,960
+	OVER	50000,10,640

@@ -605,13 +605,16 @@ place_ceremony:
 .done:
 	rts
 
-; where a picture is that all three finishes have, each in its own set. in: d0.w = en_words, en_parked or en_burst. out: d0.l = its LADDER_ENTRYs
+; where a picture is that all the finishes have, each in its own set. in: d0.w = en_words, en_parked or en_burst. out: d0.l = its LADDER_ENTRYs
 ending_part:
 	move.l	a1,-(sp)
 	lea	endings(pc),a1
 	cmp.w	#HIDDEN_PLACE,place
 	blt	.known
 	lea	ENDING(a1),a1
+	beq	.known
+	lea	ENDING(a1),a1
+	cmp.w	#HIDDEN_PLACE+1,place
 	beq	.known
 	lea	ENDING(a1),a1
 .known:
@@ -629,6 +632,7 @@ endings:
 	dc.l	GANTRY_TEXT_6,PARKED_6,BURST_6
 	dc.l	GANTRY_TEXT_22,PARKED_22,BURST_22
 	dc.l	GANTRY_TEXT_23,PARKED_23,BURST_23
+	dc.l	GANTRY_TEXT_24,PARKED_24,BURST_24
 
 	rsreset
 bu_time		rs.w	1				; how long it has been burning; negative: until it goes off

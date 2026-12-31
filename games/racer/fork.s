@@ -89,6 +89,13 @@ choose_place:
 	tst.w	fork_side
 	bmi.s	.known
 	addq.w	#1,d0
+	move.b	trail+ROUTE_ROWS-1,d1		; the third is for who comes from the middle of the last row
+	cmp.b	hidden_left+2(pc),d1
+	beq.s	.third
+	cmp.b	hidden_left+3(pc),d1
+	bne.s	.known
+.third:
+	addq.w	#1,d0
 	bra.s	.known
 .usual:
 	add.w	d1,d1
@@ -100,7 +107,7 @@ choose_place:
 	rts
 ways_on:
 	WAYS_ON
-hidden_left:	HIDDEN_LEFT				; the two places on the left of the last row
+hidden_left:	HIDDEN_LEFT				; the two places on the left of the last row, and the two after them
 
 ; how far away is the fork, and which way does the player go? Called when travelled is up to date. Changes d0-d3/a0-a1
 fork_update:

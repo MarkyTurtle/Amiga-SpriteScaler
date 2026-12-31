@@ -527,7 +527,7 @@ rivals_update:
 give_way_to:	dc.w	0
 MISTY_FROM	equ	704				; the distance from which on depth_table says MISTY_STEP or more
 misty_rivals:						; for each place, from its set's first LADDER_ENTRY
-	dc.l	0,0,MIST_RIVALS_2,0,0,0,0,0,0,0,0,0,0,MIST_RIVALS_13,MIST_RIVALS_14,0,0,0,0,0,0,0,MIST_RIVALS_22,MIST_RIVALS_23
+	dc.l	0,0,MIST_RIVALS_2,0,0,0,0,0,0,0,0,0,0,MIST_RIVALS_13,MIST_RIVALS_14,0,0,0,0,0,0,0,MIST_RIVALS_22,MIST_RIVALS_23,0
 passed:		dc.w	0				; how many the player has passed, less those that have passed him, but not less than 0
 
 ; has the player touched one? Changes d0-d3/d7/a0/a2

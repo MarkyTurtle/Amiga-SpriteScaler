@@ -167,6 +167,12 @@ def hongkong():
     y, x = grid(60, 32); lintel = band(60, 32, 5); lintel[0:13][x[0:13] % 6 == 0] = 1; lintel[0:13][x[0:13] % 6 == 2] = 3; lintel[0:2] = 6; lintel[12:14] = 6; lintel[14:29] = 7; g = (np.sin(x * 1.9 + np.floor(y / 3) * 2.7) > 0.1) & (x % 20 > 4) & (x % 20 < 17) & (y > 16) & (y < 27); lintel[g] = 6; lintel[14] = 1; lintel[29:] = 6; lintel[-1] = 1
     y, x = grid(56, 36); a = np.abs(x - 27.5); top = np.zeros((36, 56), np.uint8); roof = (y > 6 + (27.5 - a) * 0.0 + np.maximum(0, 20 - a) * 0.0) & (a < 6 + (y - 4) * 0.95) & (y < 24 - np.maximum(0, a - 14) * 0.62); top[roof] = 5; top[roof & (x % 5 == 0)] = 1; top[(y > 21) & (y < 24) & (a < 20)] = 6; top[(y >= 24) & (a < 16)] = 7; top[(y >= 24) & (a < 5)] = 1; top[(y > 2) & (y < 8) & (a < 8)] = 6
     kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, top), [('leg', -20, 0)]
+def greece():
+    """Columns with grooves, a pattern that never ends, and laurels."""
+    y, x = grid(42, 42); leg = band(42, 42, 4); leg[(x % 6 < 2)] = 3; leg[:, 30:][leg[:, 30:] == 3] = 2; leg[:, 30:][leg[:, 30:] == 4] = 3; leg[y % 21 == 20] = 2; leg[:, 0] = leg[:, -1] = 1
+    y, x = grid(64, 32); lintel = band(64, 32, 4); lintel[0:2] = 3; lintel[4] = 2; lintel[27:] = 3; lintel[27] = 2; lintel[-1] = 1; u, v = x % 16, y - 7; lintel[5:26] = 5; key = ((v == 1) | (v == 2)) & (u < 14) | (u < 2) & (v > 0) & (v < 17) | ((v == 15) | (v == 16)) | (u > 11) & (u < 14) & (v > 0) & (v < 12) | ((v == 10) | (v == 11)) & (u > 4) & (u < 14) | (u > 4) & (u < 7) & (v > 5) & (v < 12); lintel[key & (y > 5) & (y < 26)] = 4
+    y, x = grid(52, 36); a = np.abs(x - 25.5); top = np.zeros((36, 52), np.uint8); top[(y > 25)] = 4; top[(y > 25) & (y < 28)] = 3; top[(y > 32)] = 2; top[(a * 0.5 + (26 - y) < 14) & (y <= 25)] = 3; top[(a * 0.5 + (26 - y) < 11) & (y <= 24)] = 5; d = np.hypot(x - 25.5, y - 19); top[(d < 5)] = 7; top[d < 2.4] = 6
+    kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, top), [('leg', -20, 0)]
 def moon():
     """A frame of steel with lamps on it, for landing under."""
     y, x = grid(38, 42); leg = band(38, 42, 2); leg[((x + y) % 21 < 3) | ((x - y) % 21 < 3)] = 4; leg[:, :5] = 3; leg[:, -5:] = 3; leg[:, 0] = leg[:, -1] = 1; leg[:, 5] = leg[:, -6] = 1; leg[19:23] = 3
@@ -185,7 +191,7 @@ def outback():
     y, x = grid(62, 26); lintel = band(62, 26, 3); lintel[3:7] = 4; lintel[16:] = 2; lintel[(np.sin(y * 1.5 + 1.2 * np.sin(x * 0.2)) > 0.85)] = 2; lintel[0] = lintel[-1] = 1; lintel[:, 30:32] = 1
     im = Image.new('L', (52, 40)); d = __import__('PIL.ImageDraw', fromlist=['x']).Draw(im); d.polygon([(18, 10), (34, 10), (32, 24), (28, 37), (24, 37), (20, 24)], 4, 1); d.line((18, 13, 8, 12, 3, 3), 4, 4); d.line((34, 13, 44, 12, 49, 3), 4, 4); d.ellipse((20, 15, 24, 20), 1); d.ellipse((28, 15, 32, 20), 1); d.line((25, 31, 25, 35), 1); d.line((27, 31, 27, 35), 1); top = np.array(im)
     kit = dict(leg=leg, lintel=lintel); return kit, gateway(kit, lintel, top), [('leg', -20, 0)]
-KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine, egypt, norway, jungle, london, rome, petra, india, venice, monaco, hongkong, moon, route, outback)}; KITS.update(volcano=desert, autumn=meadow)
+KITS = {f.__name__: f for f in (meadow, desert, snow, twilight, city, beach, wales, japan, alpine, egypt, norway, jungle, london, rome, petra, india, venice, monaco, hongkong, greece, moon, route, outback)}; KITS.update(volcano=desert, autumn=meadow)
 
 def depth(kit, over):
     """What compose.s has to know of a gateway to show the inner sides of its legs, and what is over the road from below: the distance from the middle to the middle of a leg, half of its width, the height of the middle of

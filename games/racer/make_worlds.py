@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_worlds.py: draw what stands beside the road in the last row of the tree: Venice, Monaco, Hong Kong, the moon, Route 66 and the outback, into assets/stages/.
+"""make_worlds.py: draw what stands beside the road in the last row of the tree: Venice, Monaco, Hong Kong, Greece, Route 66 and the outback, and on the moon, which is a hidden one, into assets/stages/.
 As make_places.py, whose tools and rules these use. Original designs, of things and not of any one building. Run by hand when a design changes."""
 import sys
 from multiprocessing import Pool
@@ -125,6 +125,47 @@ def twintower():
     for s in (-1, 1): f += [Part(lambda p, s=s: np.maximum((np.maximum(np.abs(p[:, 0] - s * 34), np.abs(p[:, 2])) * 1.5 + p[:, 1] - 162) * 0.55, 128 - p[:, 1]), 'f04070', 0.3, glow=0.3, tag=lambda p: np.where(p[:, 1] % 7 < 1.6, 4, 7)), Part(rod((s * 34, 158, 0), (s * 34, 178, 0), 1.4, 0.7), 'ffffff', glow=0.5, tag=4)]
     return f
 
+# --- Greece
+def whitehouse():
+    """Whitewash, a blue door and a blue dome, on the edge of a cliff."""
+    def front(p): x, y = p[:, 0], p[:, 1]; c = np.zeros(len(p), int); c[arched(p, -18, 6.4, 15)] = 5; c[arched(p, -18, 7.6, 15) & ~arched(p, -18, 6.4, 15)] = 3; c[(np.abs(x - 6) < 5) & (np.abs(y - 20) < 5.4)] = 5; c[(np.abs(x - 6) < 1) & (np.abs(y - 20) < 5.4)] = 4; return np.where(p[:, 2] < -13, c, 0)
+    f = [Part(box((-6, 16, 0), (30, 21, 15), 2), 'fffff4', 0, tag=front), Part(box((22, 9, -3), (15, 13, 15), 2), 'fffff4', 0, tag=lambda p: np.where((np.abs(p[:, 0] - 22) < 4) & (np.abs(p[:, 1] - 12) < 4) & (p[:, 2] < -16), 5, 0)), Part(ball((-10, 38, 0), (17, 18, 14)), '2868c0', 0.3, tag=lambda p: np.where((np.arctan2(p[:, 2], p[:, 0] + 10) * 4) % 1 < 0.08, 1, 5)), Part(drum(-10, 0, 34, 40, 17.4), 'fffff4', tag=4)]
+    return f + [Part(rod((-10, 55, 0), (-10, 66, 0), 1.1), 'ffffff', tag=4), Part(rod((-13.4, 62, 0), (-6.6, 62, 0), 1.0), 'ffffff', tag=4), Part(rough(ball((34, 23, -14), (6, 5, 4)), 1.2, 2), 'e04030', tag=lambda p: np.where(noise(p, 2) > 0.1, 7, 6)), Part(box((18, 45, 2), (7, 11, 3), 1), 'fffff4', tag=lambda p: np.where((np.hypot(p[:, 0] - 18, np.maximum(0, p[:, 1] - 45)) < 4) & (p[:, 1] > 38), 1, 4)), Part(ball((18, 44, 2), (2.6, 3, 2)), 'e0b050', tag=6)]
+def millgr():
+    """A round mill with sails of cloth."""
+    f = [Part(drum(0, 0, -4, 50, 19, 16), 'fffff4', 0, tag=lambda p: np.where((p[:, 2] < 0) & (np.abs(p[:, 0] - 3) < 4.4) & (p[:, 1] < 16), 5, np.where((p[:, 2] < 0) & (np.abs(p[:, 0] + 6) < 2.6) & (np.abs(p[:, 1] - 32) < 3), 1, 0))), Part(cone((0, 50, 0), (0, 74, 0), 20, 1), 'a89878', tag=lambda p: np.where((np.arctan2(p[:, 2], p[:, 0]) * 7) % 1 < 0.2, 2, 3)), Part(rod((0, 56, -8), (0, 56, -26), 1.4), '806040', tag=2)]
+    for k in range(8):
+        a = np.radians(45 * k + 12); c, s = np.cos(a), np.sin(a); f.append(Part(rod((0, 56, -24), (34 * c, 56 + 34 * s, -24), 0.8), '806040', tag=2))
+        f.append(Part(lambda p, c=c, s=s: (lambda u, v: np.maximum(np.maximum(-v, v - (u - 7) * 0.42), np.maximum(u - 32, np.abs(p[:, 2] + 24) - 0.8)) * 0.8)(p[:, 0] * c + (p[:, 1] - 56) * s, -p[:, 0] * s + (p[:, 1] - 56) * c), 'ffffff', tag=4 if k % 2 else 3))
+    return f
+def olive():
+    f = [Part(rough(blend(4, rod((0, -5, 0), (-4, 18, 0), 8, 5), rod((-4, 18, 0), (-16, 36, 0), 4, 2.4), rod((-4, 18, 0), (14, 38, 0), 4, 2.2)), 1.6, 4), '8a7a68', 0, tag=lambda p: np.where(noise(p * [1, 0.4, 1], 2.4) > 0.3, 2, 3))]
+    return f + [Part(rough(blend(4, *[ball((x, y, z), (r, r * 0.74, r)) for x, y, z, r in ((-20, 44, 0, 15), (0, 54, 2, 17), (20, 46, 0, 15), (-4, 42, -8, 12))]), 2.8, 3.2, 5), '7a9a60', 0, tag=lambda p: np.where(noise(p, 2.7, 2) + (p[:, 1] - 46) * 0.03 > 0.08, 6, np.where(noise(p, 2.7, 2) < -0.35, 1, 2)))]
+def donkey():
+    c = 'a09888'; f = [Part(blend(4, ball((4, 28, 0), (18, 10, 9)), rod((-10, 32, 0), (-20, 46, 0), 6, 4.4)), c, 0), Part(blend(2, ball((-23, 48, 0), (6, 5, 4.4)), rod((-25, 47, 0), (-33, 42, 0), 4, 3.2)), c, 0, tag=lambda p: np.where(p[:, 0] < -31, 4, 0)), Part(ball((-25, 50, -4), 1.2), '100808', tag=1), Part(rod((21, 32, 0), (25, 16, 0), 1.2), '605040', tag=2)]
+    f += [Part(rod((-20, 51, s * 2.4), (-17, 63, s * 4), 2.2, 1.2), c, tag=lambda p: np.where(p[:, 2] < 0, 3, 2)) for s in (-1, 1)] + [Part(rod((x, 22, z), (x, -2, z), 2.8, 2.2), c, 0, tag=lambda p: np.where(p[:, 1] < 2, 1, 0)) for x, z in ((-9, -4), (-5, 5), (15, -4), (19, 5))]
+    return f + [Part(box((4, 38, 0), (10, 2, 10), 1), 'd04030', tag=lambda p: np.where((p[:, 0] + 100) % 5 < 2, 4, 7)), Part(ball((5, 28, -11), (10, 9, 5)), 'c09050', tag=lambda p: np.where((p[:, 0] % 4 < 1) | (p[:, 1] % 4 < 1), 2, 3)), Part(rough(ball((5, 37, -11), (9, 3.4, 5)), 1, 2), 'f0a030', tag=lambda p: np.where(noise(p, 2) > 0, 7, 6))]
+def amphora():
+    """As tall as a house, with an old story on it."""
+    r = lambda y: np.interp(y, [-4, 2, 6, 14, 34, 50, 60, 68, 74, 84, 88, 92], [11, 11, 6, 10, 21, 24, 21, 11, 7.4, 7.4, 12, 12])
+    def story(p):
+        y = p[:, 1]; a = np.arctan2(p[:, 0], -p[:, 2]); u = a * 22; c = np.where((y > 74) | (y < 8), 1, 7); c[(np.abs(y - 62) < 1.4) | (np.abs(y - 26) < 1.4)] = 1; c[(y > 64) & (y < 70) & ((u + 200) % 5 < 2.4)] = 1; m = (y > 20) & (y < 25); c[m] = np.where(((u + 200) % 8 < 5.4) ^ (np.abs(y - 22.4) < 1), 1, 7)[m]
+        v = y - 28; w = (u + 200) % 26 - 13; man = (np.hypot(w, v - 27) < 3.4) | (np.abs(w - (v - 14) * 0.16) < 3.2) & (v > 10) & (v < 25) | (np.abs(np.abs(w) - (12 - v) * 0.55) < 1.7) & (v > 1) & (v < 12) | (np.abs(v - 20 - w * 0.45) < 1.3) & (np.abs(w) < 10); c[man] = 1; c[(np.hypot(w - 8, v - 18) < 5)] = 1; c[(np.hypot(w - 8, v - 18) < 2.4)] = 4; return c
+    f = [Part(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - r(p[:, 1]), np.maximum(p[:, 1] - 92, -4 - p[:, 1])) * 0.62, 'd86038', 0.3, tag=story)]
+    return f + [Part(blend(1.5, rod((s * 8, 82, 0), (s * 21, 80, 0), 2.0), rod((s * 21, 80, 0), (s * 19, 62, 0), 2.0)), '201010', tag=1) for s in (-1, 1)]
+def taverna():
+    """Two chairs, a table and the best view there is."""
+    f = [Part(rod((0, -3, 0), (0, 66, 0), 1.3), 'c0a070', tag=3), Part(lambda p: np.maximum(np.abs((np.hypot(p[:, 0], p[:, 2]) * 0.42 + p[:, 1] - 70)) * 0.9 - 1.1, np.hypot(p[:, 0], p[:, 2]) - 34), '2868c0', tag=lambda p: np.where(np.floor((np.arctan2(p[:, 2], p[:, 0]) + np.pi) * 4 / np.pi) % 2 == 0, 5, 4)), Part(drum(0, 0, 21, 23.5, 15), 'ffffff', tag=lambda p: np.where(((p[:, 0] + 60) % 6 < 3) ^ ((p[:, 2] + 60) % 6 < 3), 5, 4)), Part(rod((5, 23, -5), (5, 31, -5), 1.8, 1.0), '609040', tag=6), Part(rod((-6, 23, -6), (-6, 27, -6), 1.7), 'e04030', tag=7)]
+    for x in (-25, 25): f += [Part(box((x, 14, 0), (7, 1.2, 7), 0.4), '2868c0', tag=6), Part(box((x + (7 if x > 0 else -7), 25, 0), (1.2, 11, 7), 0.4), '2868c0', tag=lambda p: np.where(p[:, 1] % 6 < 2.6, 1, 5))] + [Part(rod((x + a, 14, b), (x + a, -3, b), 1.1), '2868c0', tag=5) for a in (-6, 6) for b in (-6, 6)]
+    return f
+def temple():
+    """On its rock since before there was a road."""
+    f = [Part(box((0, 4 + 5 * k, 0), (84 - 5 * k, 3.4, 42 - 5 * k), 0.4), 'f4ecd8', tag=lambda p: np.where(p[:, 1] % 5 < 0.9, 2, 0)) for k in range(3)] + [Part(rough(box((0, -8, 0), (90, 10, 47), 3), 2.4, 9), 'b0a088', 0, tag=lambda p: np.where(noise(p, 7) > 0.35, 2, np.where(noise(p, 5, 4) > 0.6, 6, 0)))]
+    flutes = lambda x: lambda p: np.where((p[:, 1] < 66) & (np.abs((p[:, 0] - x + 60) % 3.2) < 0.8), 2, 0)
+    f += [Part(rod((x, 16, -28), (x, 68, -28), 6.0, 5.0), 'fff4dc', 0, tag=flutes(x)) for x in np.linspace(-66, 66, 8)] + [Part(box((x, 70, -28), (7.4, 2.2, 7), 0.5), 'fffaf0', tag=4) for x in np.linspace(-66, 66, 8)] + [Part(rod((x, 16, 0), (x, 68, 0), 5.6), 'b0a080', 0, tag=2) for x in np.linspace(-57, 57, 7)] + [Part(rod((70, 16, z), (70, 68, z), 5.6), 'e0d0b0', 0) for z in (-8, 12, 30)]
+    f += [Part(box((0, 78, 0), (76, 6.4, 34), 0.4), 'fff4dc', 0, tag=lambda p: np.where((p[:, 2] < -33) & (p[:, 1] > 78) & (p[:, 1] < 84), np.where((p[:, 0] + 200) % 14 < 5, np.where((p[:, 0] + 200) % 1.8 < 0.8, 2, 4), np.where(noise(p, 3) > 0.2, 3, 7)), np.where(np.abs(p[:, 1] - 77.4) < 0.8, 2, 0)))]
+    return f + [Part(lambda p: np.maximum(np.maximum((np.abs(p[:, 0]) * 0.30 + p[:, 1] - 109) * 0.95, 84.5 - p[:, 1]), np.maximum(np.abs(p[:, 2]) - 34, p[:, 0] + p[:, 1] * 0.5 - 101 + 4 * np.sin(p[:, 1]))), 'fff4dc', 0, tag=lambda p: np.where((p[:, 2] < -33) & (np.abs(p[:, 0]) * 0.30 + p[:, 1] < 104.6) & (p[:, 1] > 87), np.where(noise(p, 4, 2) + 0.2 * np.cos(p[:, 0] * 0.4) > 0.05, 4, 5), 0))]
+
 # --- the moon
 def crater(): return [Part(rough(lambda p: np.maximum(np.hypot(np.maximum(np.abs(np.hypot(p[:, 0], p[:, 2] * 1.5) - 24), 0), p[:, 1] * 1.3 + 1) - 11, -4 - p[:, 1]) * 0.8, 1.6, 6, 3), '9898a0', 0, tag=lambda p: np.where(np.hypot(p[:, 0] - 12, p[:, 1] - 5) < 3, 2, 0)), Part(rough(ball((26, 3, -10), (9, 8, 7)), 1.4, 4), 'a0a0a8')]
 def moonrock(): return boulder(6, '8c8c98', 'c4c4cc')
@@ -220,12 +261,13 @@ def monolith():
     f = [Part(lambda p: np.maximum(gullies(p), -5 - p[:, 1]) * 0.8, 'd86038', 0, tag=lambda p: np.where((np.abs(np.sin(p[:, 0] * 0.21 + 1.3 * noise(p, 30))) > 0.965) & (p[:, 1] > 8), 2, np.where(noise(p, 8, 3) > 0.62, 7, 0)))]
     return f + [Part(rough(ball((x, 1, -44), (r, r * 0.6, 7)), 1.6, 3), '789048', tag=lambda p: np.where(noise(p, 3) > 0.1, 6, 5)) for x, r in ((-70, 11), (-38, 8), (22, 9), (58, 12))]
 
-sc.SIDES.update({**{n: (s, *sc.SIGN) for n, s in (('shield', 1), ('motel', -1), ('roosign', -1), ('mask', 1))}, **{n: (s, *sc.HOUSE) for n, s in (('palazzo', 1), ('hotel', 1), ('grandstand', -1), ('signs', -1), ('dimsum', 1), ('diner', 1), ('moonbase', 1), ('pumps', -1))},
-                 **{n: (s, *sc.CAR) for n, s in (('gondola', -1), ('lion', -1), ('yacht', -1), ('formula', 1), ('tyres', -1), ('junk', 1), ('tram', -1), ('liondance', 1), ('lander', -1), ('dish', 1), ('astronaut', -1), ('rover', 1), ('pickup', -1), ('kangaroo', 1), ('windpump', -1), ('roadtrain', 1))}})
+sc.SIDES.update({**{n: (s, *sc.SIGN) for n, s in (('shield', 1), ('motel', -1), ('roosign', -1), ('mask', 1))}, **{n: (s, *sc.HOUSE) for n, s in (('palazzo', 1), ('hotel', 1), ('grandstand', -1), ('whitehouse', 1), ('taverna', -1), ('signs', -1), ('dimsum', 1), ('diner', 1), ('moonbase', 1), ('pumps', -1))},
+                 **{n: (s, *sc.CAR) for n, s in (('gondola', -1), ('lion', -1), ('yacht', -1), ('formula', 1), ('tyres', -1), ('junk', 1), ('tram', -1), ('liondance', 1), ('donkey', 1), ('millgr', -1), ('lander', -1), ('dish', 1), ('astronaut', -1), ('rover', 1), ('pickup', -1), ('kangaroo', 1), ('windpump', -1), ('roadtrain', 1))}})
 WORLDS = {
     'gondola': ('venice', gondola, 96, 64), 'mooring': ('venice', mooring, 44, 92), 'palazzo': ('venice', palazzo, 84, 108), 'mask': ('venice', mask, 76, 96), 'lion': ('venice', lion, 48, 112), 'basilica': ('venice', basilica, 190, 200),
     'yacht': ('monaco', yacht, 112, 62), 'hotel': ('monaco', hotel, 92, 122), 'formula': ('monaco', formula, 108, 42), 'tyres': ('monaco', tyres, 96, 34), 'grandstand': ('monaco', grandstand, 100, 84), 'palace': ('monaco', palace, 170, 150),
     'junk': ('hongkong', junk, 100, 94), 'signs': ('hongkong', signs, 68, 116), 'tram': ('hongkong', tram, 84, 86), 'dimsum': ('hongkong', dimsum, 72, 84), 'liondance': ('hongkong', liondance, 92, 74), 'twintower': ('hongkong', twintower, 130, 184),
+    'whitehouse': ('greece', whitehouse, 86, 78), 'millgr': ('greece', millgr, 82, 100), 'olive': ('greece', olive, 84, 76), 'donkey': ('greece', donkey, 76, 72), 'amphora': ('greece', amphora, 56, 100), 'taverna': ('greece', taverna, 80, 78), 'temple': ('greece', temple, 190, 124),
     'crater': ('moon', crater, 90, 30), 'moonrock': ('moon', moonrock, 64, 40), 'lander': ('moon', lander, 86, 80), 'moonbase': ('moon', moonbase, 104, 58), 'dish': ('moon', dish, 72, 86), 'astronaut': ('moon', astronaut, 54, 72), 'rover': ('moon', rover, 78, 54), 'rocket': ('moon', rocket, 170, 184),
     'diner': ('route', diner, 96, 74), 'pumps': ('route', pumps, 64, 64), 'shield': ('route', shield, 54, 80), 'motel': ('route', motel, 72, 122), 'pickup': ('route', pickup, 96, 44), 'watertower': ('route', watertower, 60, 112), 'doughnut': ('route', doughnut, 136, 168),
     'gumtree': ('outback', gumtree, 96, 102), 'termites': ('outback', termites, 56, 62), 'kangaroo': ('outback', kangaroo, 80, 76), 'roosign': ('outback', roosign, 66, 92), 'windpump': ('outback', windpump, 90, 112), 'roadtrain': ('outback', roadtrain, 150, 64), 'monolith': ('outback', monolith, 200, 96)}

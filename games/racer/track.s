@@ -533,23 +533,25 @@ track_18:
 	ROAD	10240,0,0
 	STAGE_END	STAGE_19
 track_19:
-; the moon: one crater rim after another, taken in the air
+; Greece: along the cliffs, round one bay after another, and over the hill to the next
 	ROAD	5120,0,0
-	ROAD	5120,2200,592
+	ROAD	5120,-2800,0
+	ROAD	3840,4200,300
+	ROAD	3072,-5600,592
 	ROAD	3840,0,-208
-	ROAD	3840,-4400,592
-	ROAD	3840,0,-208
-	ROAD	5120,5200,592
-	ROAD	3840,-3000,-208
+	ROAD	4096,4800,-208
 	ROAD	3840,0,592
-	ROAD	3584,-6000,-100
-	ROAD	3840,4800,592
-	ROAD	3840,0,-208
-	ROAD	5120,-2600,592
-	ROAD	3584,6200,-208
-	ROAD	3840,-5200,592
-	ROAD	3840,0,-208
-	ROAD	5120,3000,500
+	ROAD	3584,-5200,500
+	ROAD	3072,6000,0
+	ROAD	5120,0,0
+	ROAD	5120,2400,592
+	ROAD	3584,-6200,200
+	ROAD	3840,3000,-208
+	ROAD	3840,0,592
+	ROAD	3072,5600,300
+	ROAD	3072,-5800,0
+	ROAD	3840,1800,592
+	ROAD	3584,-4600,200
 	ROAD	10240,0,0
 	STAGE_END	STAGE_20
 track_20:
@@ -628,12 +630,32 @@ track_23:
 	ROAD	4096,-4800,200
 	ROAD	10240,0,0
 	STAGE_END	STAGE_24
+track_24:
+; the moon: one crater rim after another, taken in the air
+	ROAD	5120,0,0
+	ROAD	5120,2200,592
+	ROAD	3840,0,-208
+	ROAD	3840,-4400,592
+	ROAD	3840,0,-208
+	ROAD	5120,5200,592
+	ROAD	3840,-3000,-208
+	ROAD	3840,0,592
+	ROAD	3584,-6000,-100
+	ROAD	3840,4800,592
+	ROAD	3840,0,-208
+	ROAD	5120,-2600,592
+	ROAD	3584,6200,-208
+	ROAD	3840,-5200,592
+	ROAD	3840,0,-208
+	ROAD	5120,3000,500
+	ROAD	10240,0,0
+	STAGE_END	STAGE_25
 ; beyond the finish
 track_tail:
 	ROAD	16384,0,0
 	dc.w	0
 track_starts:
-	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_10,track_11,track_12,track_13,track_14,track_15,track_16,track_17,track_18,track_19,track_20,track_21,track_22,track_23,track_tail
+	dc.l	track,track_1,track_2,track_3,track_4,track_5,track_6,track_7,track_8,track_9,track_10,track_11,track_12,track_13,track_14,track_15,track_16,track_17,track_18,track_19,track_20,track_21,track_22,track_23,track_24,track_tail
 
 ; for each stage its length, and the time it adds, in seconds. Without a mistake they take, in this order, about 39, 40, 53, 37, 47, 47, 14, 50, 42, 48, 36, 39, 36, 39, 39 and 42
 STAGE_TIME	macro
@@ -665,3 +687,4 @@ stage_table:
 	STAGE_TIME	STAGE_22,46
 	STAGE_TIME	STAGE_23,42
 	STAGE_TIME	STAGE_24,44
+	STAGE_TIME	STAGE_25,46

@@ -152,7 +152,7 @@ try:
                     for z, hx in on_road:
                         if 150 < z < 500: aimed[this] = z; mem.w32(label['across'], hx * 256 & 0xffffffff); mem.w16(label['camera_x'], hx & 0xffff)
                     if this in aimed and push and get('bump_time') and abs(mem.r16s(label['bump_push'])) == push: slipped.add(this)
-            if len(ended) % 2 and phase == 2 and get('place') in aimed and get('crash') and get('place') in (12, 19, 21, 23): slipped.add(get('place'))
+            if len(ended) % 2 and phase == 2 and get('place') in aimed and get('crash') and get('place') in (12, 19, 21, 23, 24): slipped.add(get('place'))
             if mem.r8(label['fine_done']) and get('set_loaded') >= 0 and (get('set_loaded'), get('tiers_loaded')) not in finer: finer[get('set_loaded'), get('tiers_loaded')] = check_finer()
             songs.add((phase, mem.r8(label['music_on']) > 0, mem.r8(label['sounds']) & 1 > 0)) if frames % 50 == 0 else None
             assert phase in (0, 1) or get('player_image') >= 0 or frames - last_end < 60 or phase == 3 and get('speed') == 20, 'the title in the middle of a race or its end'
@@ -254,7 +254,7 @@ if races > 1:
     assert rolled == 3, 'rolling over the line too late did not go on'
     row = [0]; k = 0
     for turn in route[:5]: k += turn == 'R'; row.append(ms_tree[len(row)][k])
-    assert ways == row + [6] + ([22 if k < 2 else 23] if route[5] == 'H' else []), 'not the way he wanted to go: %s, not %s' % (ways, row)
+    assert ways == row + [6] + ([22 if k < 2 else 24 if k < 4 else 23] if route[5] == 'H' else []), 'not the way he wanted to go: %s, not %s' % (ways, row)
     assert maps.get(2) == ways, 'no map after the race, or not the way it went: %s' % maps
     assert {on for ph, on, off in songs if ph == 0} <= {False} and {on for ph, on, off in songs if ph == 2} <= ({False} if machine == 'expanded' else {True}) and (machine != 'expanded' or any(off for _, _, off in songs)), 'music where there should be none, or the other way round: %s' % songs
     assert not rich or (get('objects_used') == 43 and get('frame_least') == 2), 'not 25 pictures a second with more on them'
@@ -266,10 +266,10 @@ if races > 1:
     if {2, 4, 9, 17} & set(ways): assert (walls == 2 or excused) and any(w == 'tunnel' for _, w, l in looks if l), 'the tunnel is not right: %d %s' % (walls, looks)
     assert machine != 'fast' or {w for w, r in falls if r and w}, 'no rain or snow in the wide sprites'
     assert (mem.r32(label['turned_rivals']) != 0) == (machine != 'plain' and not rich) and (machine == 'plain' or rich or len(turned) == 2), 'the rivals are not seen from the side: %s' % turned
-    has = set(range(24)) - {6} if machine == 'fast' or rich else set(); assert legs == (2 if has else 0) and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
+    has = set(range(25)) - {6} if machine == 'fast' or rich else set(); assert legs == (2 if has else 0) and has & set(ways) <= gates <= has, 'the gateways are not where they should be: %s %d' % (gates, legs)
     assert {5, 7, 8, 11, 14, 16} & set(ways) <= bridges <= {5, 7, 8, 11, 14, 16} and chips.lines > 1000, 'no bridge: %s' % bridges
     if 1 in ways: assert {(1, 'storm', 1), (1, None, 0)} <= looks, 'no sandstorm: %s' % looks
-    assert slipped >= {2, 4, 9, *range(11, 24)} & set(ways), 'he rode over what lies on the road, and nothing happened: %s %s' % (slipped, aimed)
+    assert slipped >= {2, 4, 9, *range(11, 25)} & set(ways), 'he rode over what lies on the road, and nothing happened: %s %s' % (slipped, aimed)
     if 22 in ways: assert {(22, None, 1), (22, None, 0)} <= looks and flashes > 30, 'no fog or no lightning: %d %s' % (flashes, looks)
     assert {4, 5} <= seen and ended[1] == 'finished', 'the race was not finished'
     if machine == 'expanded': assert all(c != 3 and c != 2 for ph, c, p in chips.heard if ph), 'sounds although he wants none: %s' % sorted(chips.heard)

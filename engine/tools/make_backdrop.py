@@ -306,6 +306,17 @@ def harbour(w, h, haze):
         c = int(rng.integers(0, w)); base = line + rng.uniform(0, 1) ** 1.4 * max(1, hill[c] - line - 9); wide, tall = int(rng.integers(4, 10)), rng.uniform(4, 10) * (1.25 - 0.5 * (base - line) / 24); d = (x - c) % w; m = (d < wide) & (up > base) & (up < base + tall); img[m] = 3; img[m & (d >= wide - 2)] = 2; img[m & (d % 3 == 1) & (y % 3 == 1) & (up < base + tall - 1)] = 2
     for c in range(14, w, 23): n = c * 7 % 5; img[(np.abs(x - c) < 5 + n) & (up > line - 3) & (up < line - 0.5 + (n > 2) * 2)] = 3; img[(np.abs(x - c - 1) < 0.6) & (up > line) & (up < line + 7 + n)] = 1
     return img, water(shades(h, haze, (0x486, 0xc97, 0xfed), (0x486, 0xc97, 0xfed), 0, 0.35), h, line, 0x137, 0x07b, 0x3bd, 0xeff)
+def aegean(w, h, haze):
+    """Islands, white villages on their cliffs, and a temple that has seen it all."""
+    rng = np.random.default_rng(432); img = clouds(rng, np.zeros((h, w), int), 12, 2); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 10
+    for c, half, top, white in ((70, 62, 24, 1), (226, 40, 13, 0), (352, 70, 19, 2), (478, 30, 11, 0)):
+        d = np.abs((x - c + w / 2) % w - w / 2); high = line + top * np.clip(1 - (d / half) ** 2.6, 0, 1) ** 0.7 + 1.1 * np.sin(x * 0.7) * (d < half); land = (up < high) & (up > line) & (d < half); img[land] = np.where(np.sin((x - c) * 0.33 + 2 * np.sin(up * 0.35 + x * 0.05)) > 0.2, 2, 1)[land]
+        if white == 1:
+            for k in range(34): u = int(c + rng.uniform(-0.72, 0.72) * half); base = high[0, u % w] - rng.uniform(-1, 9); wide = int(rng.integers(3, 7)); e = (x - u) % w; m = (e < wide) & (up > base) & (up < base + rng.uniform(3, 5.4)); img[m] = 3; img[m & (e == wide - 1)] = 2; img[m & (e == 1) & (np.abs(up - base - 1.6) < 0.6)] = 1
+        if white == 2: t = high[0, c]; a = np.abs(x - c); img[(a < 17) & (up > t - 1) & (up < t + 11)] = 0; img[(a < 17) & (up > t - 2) & (up < t)] = 3; img[(a < 16) & (up >= t) & (up < t + 7) & ((x - c + 48) % 4 < 2)] = 3; img[(a < 17) & (up >= t + 7) & (up < t + 9)] = 3; img[(a < 17) & (up >= t + 9) & (a * 0.28 + up < t + 14)] = 3
+    glitter(img, up, x, w, line)
+    for c, tall in ((160, 9), (278, 7), (436, 9)): img[(up > line - 1) & (up < line + tall) & (x >= c) & (x - c < (line + tall - up) * 0.6)] = 3; img[(up < line) & (up > line - 2.5) & (np.abs(x - c - 1) < 5)] = 1
+    return img, water(shades(h, haze, (0x9bd, 0xbce, 0xfff), (0x765, 0xa97, 0xffe), 12, 0.4), h, line, 0x026, 0x04a, 0x29d, 0xcef)
 def victoria(w, h, haze):
     """A harbour at night: towers with their lights in the water, and the peak behind."""
     rng = np.random.default_rng(1841); img = np.zeros((h, w), int); y, x = np.mgrid[0:h, 0:w]; up = h - y - 0.5; line = 9; hill = 16 + 17 * jagged(rng, w, 4, 0.02); img[up < hill] = 1; at = 0; img[up < line] = 1
@@ -337,7 +348,7 @@ def domes(w, h, haze):
     img[up < 4 + 1.2 * wave(rng, w, [(5, 0.6), (13, 0.5)])] = 1; img[(up < 5.5) & (np.sin(x * 0.61) + np.sin(x * 0.233) > 1.35)] = 1
     return img, shades(h, haze, (0x935, 0xc53, 0xfd7), (0x723, 0xd64, 0xfd8), 0, 0.35)
 
-BACKDROPS = {'lagoon': lagoon, 'harbour': harbour, 'victoria': victoria, 'earthrise': earthrise, 'buttes': buttes, 'domes': domes, 'rome': rome, 'canyon': canyon, 'agra': agra, 'pier': pier, 'pyramids': pyramids, 'fjord': fjord, 'canopy': canopy, 'thames': thames, 'foliage': foliage, 'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
+BACKDROPS = {'aegean': aegean, 'lagoon': lagoon, 'harbour': harbour, 'victoria': victoria, 'earthrise': earthrise, 'buttes': buttes, 'domes': domes, 'rome': rome, 'canyon': canyon, 'agra': agra, 'pier': pier, 'pyramids': pyramids, 'fjord': fjord, 'canopy': canopy, 'thames': thames, 'foliage': foliage, 'fuji': fuji, 'horn': horn, 'valleys': valleys, 'dusk': dusk, 'sea': sea, 'sunset': sunset, 'alps': alps, 'crags': crags, 'mesas': mesas, 'peaks': peaks, 'skyline': skyline, 'volcanoes': volcanoes}
 
 if __name__ == '__main__':
     from PIL import Image

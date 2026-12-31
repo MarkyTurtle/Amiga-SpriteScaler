@@ -76,7 +76,7 @@ def make(ms, mf, tree, names, final, hidden):
             x, y = at[place]; x -= WIDE // 2; img[y:y + TALL, x:x + WIDE] = 1; img[y + 1:y + TALL - 1, x + 1:x + WIDE - 1] = np.array(OWN)[index[:, k * (WIDE - 2):(k + 1) * (WIDE - 2)]]
             t = names[place]; w = len(t) * 5 + 3; y += TALL; img[y:y + 8, at[place][0] - w // 2 - 1:at[place][0] + w // 2 + 1] = 0; write(img, t, at[place][0], y + 1)
     x, y = end; c = (np.arange(7)[:, None] // 3 + np.arange(60) // 4) % 2; img[y:y + 7, x - 30:x + 30] = c; write(img, 'ROUTE MAP', W // 2, 3)
-    for k in range(len(hidden)): at[hidden[k]] = (x + 104 * (2 * k - 1), y); mark = np.array([[c == '#' for c in line] for line in ('.###.', '#...#', '..##.', '.....', '..#..')]); img[y:y + 5, at[hidden[k]][0] + (8, -12)[1 - k]:][:, :5][mark] = 2      # what else is there? They are not named
+    for k in range(len(hidden)): at[hidden[k]] = (x + (-104, 104, 48)[k], y); mark = np.array([[c == '#' for c in line] for line in ('.###.', '#...#', '..##.', '.....', '..#..')]); img[y:y + 5, at[hidden[k]][0] + (-12, 8, 8)[k]:][:, :5][mark] = 2      # what else is there? They are not named
     points = [(0, 0, 0)] * (final + 1 + len(ms.STAGES))
     for p, (x, y) in at.items(): points[p] = (x, y, y if p in hidden else y + TALL + 8)
     points[final] = (end[0], end[1], end[1]); points = points[:len(ms.STAGES)]

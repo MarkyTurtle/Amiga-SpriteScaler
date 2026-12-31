@@ -1,7 +1,8 @@
-; hidden.s - how the race ends in the two places that only a side road leads to
+; hidden.s - how the race ends in the three places that only a side road leads to
 ;
 ; There is no podium there and nobody with a cup. ceremony.s sees to the bike, the banner and the fire in the sky, and comes here when the rider stands beside his bike.
-; In the night four ghosts come from between the trees and carry him off. Between the volcanoes a dragon lands, and he rides away on it.
+; In the night four ghosts come from between the trees and carry him off. Between the volcanoes a dragon lands, and he rides away on it. On the moon it is a
+; saucer that comes for him, in the same way.
 ;
 ; Everything is worked out from the time. x and y of what is NEAR are pixels: from the middle of the screen, and from the line NEAR_LINE up.
 
@@ -155,6 +156,10 @@ dragon_ending:
 	add.w	d4,d6
 	move.w	d6,ob_z(a0)
 	move.l	#set_area+DRAGON_23,d0
+	cmp.w	#HIDDEN_PLACE+1,place
+	beq	.which
+	move.l	#set_area+SAUCER_24,d0
+.which:
 	add.l	set_area+set_ladders,d0
 	move.l	d0,ob_ladder(a0)
 
