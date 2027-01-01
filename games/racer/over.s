@@ -22,12 +22,20 @@ place_over:
 	move.w	(a3)+,d3
 	move.w	(a3)+,over_space+2
 	tst.b	fast_machine
-	beq	.one
+	beq	.slow
 	tst.b	rich_now
 	beq	.one
 	mulu	over_space+2(pc),d3		; as long a row, but closer together
 	divu	#RICH_SPACE,d3
 	move.w	#RICH_SPACE,over_space+2
+	bra	.one
+.slow:
+	cmp.w	#OVER_WIDE,place		; the red ones are the widest: as long a row, with two for every three
+	bne	.one
+	cmp.w	#640,over_space+2
+	bne	.one
+	moveq	#12-1,d3
+	move.w	#960,over_space+2
 .one:
 	cmp.l	#Z_FAR,d0
 	bge	.none
@@ -112,6 +120,7 @@ half_scenery:	dc.b	0
 over_ladder:	dc.l	0				; the gateway's LADDER_ENTRYs, or 0 if it is not there
 OVERS		equ	3
 OVER_ROW	equ	6				; bytes for each
+OVER_WIDE	equ	8				; the place where a long row (18, 640 apart) is too much for an A500: Japan
 OVER_LONG	equ	3000				; a row from this length on needs room
 OVER_EARLY	equ	900				; how long before it the scenery gets less: what is in view then is past when the row is near
 ; \1 = place of the first, from the start of the stage; \2 = how many; \3 = from one to the next

@@ -318,6 +318,7 @@ stages_update:
 	bsr	load_sets
 	bsr	fine_update
 	bsr	coast_update
+	bsr	glint_update
 	movem.w	(sp),d4-d5			; (all of that uses them)
 	bsr	change_colours
 	bsr	weather_update
@@ -1120,7 +1121,9 @@ place_scenery:
 .slow:
 	move.w	place,d1
 	add.w	d1,d1
-	move.w	thin(pc,d1.w),d1
+	lea	thin(pc),a1
+	move.w	(a1,d1.w),d1
+	lea	hit_half,a1
 	tst.w	tiers_wanted			; with chip memory only the display takes time from the CPU as well: two less
 	bne	.all_of_it
 	or.w	#%1000001000000,d1
@@ -1144,8 +1147,8 @@ place_scenery:
 	addq.l	#2,a1
 	lea	OBJECT(a0),a0
 	dbra	d2,.object
-	cmp.w	#EXTRAS_OUT,d1			; and the extra ones, the second time. They leave room for a long row of gateways
-	beq	.all
+	btst	#14,d1				; and the extra ones, the second time. They leave room for a long row of gateways
+	bne	.all
 	tst.w	extras_used
 	beq	.all
 	tst.b	half_scenery
@@ -1153,6 +1156,15 @@ place_scenery:
 	moveq	#0,d3
 .more:
 	move.w	#EXTRAS_OUT,d1
+	tst.b	fast_machine
+	bne	.extras
+	move.w	#EXTRAS_OUT_SLOW,d1
+	move.l	#EXTRAS_FEW,d2
+	move.w	place,d0
+	btst	d0,d2
+	beq	.extras
+	move.w	#EXTRAS_OUT_FEW,d1
+.extras:
 	lea	objects+OBJECT*EXTRA_AT,a0
 	lea	hit_half+HITS*2,a1
 	move.w	extras_used,d2
@@ -1160,7 +1172,10 @@ place_scenery:
 	bra	.object
 .all:
 	rts
-EXTRAS_OUT	equ	$4000				; (a bit that no object has)
+EXTRAS_OUT	equ	%100101010101010		; those that stay empty, so that there are 25 pictures a second with everything else as well: the last one is the first bit.
+EXTRAS_OUT_SLOW	equ	%100010010010010		; Bit 14 is always there: it says that this is the second time
+EXTRAS_OUT_FEW	equ	%101101101101101		; and where the large things are larger, and there are more of them:
+EXTRAS_FEW	equ	1<<0|1<<2|1<<8|1<<9|1<<13|1<<16
 ; for each place a bit for each of the SCENERY objects that stays empty: where an A500 cannot keep up with all of them
 thin:	dc.w	%0001000100010,0,%0010010010010,%0001000100010,%0000100001000,%0010010010010,0,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0010010010010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0001000100010,%0000100001000,0,0
 

@@ -21,7 +21,7 @@ through it, but there is nothing to shoot yet.
 * Rain, snow, falling blossom, ash, a sandstorm, fog and a thunderstorm
 * Ice, oil, puddles, wet leaves, fallen rocks, sand and roadworks on the road
 * Joystick or mouse, music and sound effects, high scores and options kept on the disk, a route map after each race
-* **50HZ FAST or 25HZ RICH**: as smooth as possible, or half the pictures with two to three times as much to see. An option, at any time
+* **50HZ FAST or 25HZ RICH**: as smooth as possible, or half the pictures with much more to see. An option, at any time
 
 **How it does it, on an Amiga 500 with 512K**
 
@@ -151,7 +151,7 @@ question marks on the route map.
   ![Gateways](docs/gateways.png)
 
 * **The sea** right beside the road, with surf, and boats and windsurfers that sail along. It comes and goes at the beach, in Venice, Monaco, Greece and Norway.
-* **Bridges** over water, with towers, cables and railings, in Rome, Japan, Norway and London, and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
+* **Bridges** over water, with towers, cables and railings, in Rome, Japan, Norway and London, and by the beach, with waves going past on both sides. Nobody falls off, but riding past the end of the railing is a crash.
 
   ![Bridges](docs/bridges.png)
 
@@ -181,7 +181,7 @@ With the AGA chips the rain, the snow and the sand are all over the screen, and 
 
 ![Landmarks](docs/landmarks.png)
 
-With **25HZ RICH** in the options there is twice the time for each picture, and it goes into what there is to see: twice as many things beside the road on an A500, three times on a fast machine, gateways that stand closer together there, and with 512K of other memory gateways and landmarks on an A500 as well (in place of the rivals from the side). The race itself is the same. An A500 with chip memory only and an A1200 keep to 25 pictures throughout; an A500 with more memory drops to 16 or so in long rows of gateways.
+With **25HZ RICH** in the options there is twice the time for each picture, and it goes into what there is to see: up to 70 per cent more things beside the road on an A500, two and a half times as many on a fast machine, gateways that stand closer together there, and with 512K of other memory gateways and landmarks on an A500 as well (in place of the rivals from the side). The race itself is the same. It keeps to 25 pictures: on a ride through all twenty-one places an emulated A1200 was late with about ten of some 20,000, and an A500 with more memory with about forty.
 
 ![25HZ RICH](docs/rich.png)
 

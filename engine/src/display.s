@@ -118,10 +118,16 @@ show_back_buffer:
 	addq.w	#1,buffers_ready
 	rts
 
-; get the next back buffer: wait until one is free, if there are two that have not been shown yet. Changes d0-d2/a0
+; get the next back buffer: wait until one is free, if there are two that have not been shown yet. With IDLE_WORK the game has an idle_work, which does a little of something while it waits and changes nothing: a5-a6
+; are as in game_update. Changes d0-d2/a0
 next_buffer:
 	cmp.w	#2,buffers_ready
-	bge.s	next_buffer
+	blt.s	.free
+	ifd	IDLE_WORK
+	bsr	idle_work
+	endc
+	bra.s	next_buffer
+.free:
 	move.w	back_number,d0
 	bsr.s	after_buffer
 	move.w	d0,back_number

@@ -2,7 +2,7 @@
 ;
 ; Each picture stays for two fiftieths at least, so there is twice the time to draw it. It is spent on:
 ;
-; - more objects beside the road between the others: twice as many on a slow machine, with none left out (thin in stages.s), and three times on a fast one
+; - more objects beside the road between the others, with none left out (thin in stages.s). Not as many as there is room for: EXTRAS_OUT in stages.s
 ; - gateways and landmarks on a slow machine as well, if it has the memory. They take the room of the rivals from the side
 ; - gateways closer together on a fast machine (over.s), and bridges with everything on them
 ;
@@ -30,12 +30,6 @@ rich_update:
 	move.w	tiers_wanted,-(sp)
 	clr.l	turned_area
 	bsr	find_spare_memory
-	tst.b	rich_now
-	beq.s	.as_much
-	move.l	unpack_now,d0			; half as many updates, and more to load: so more of it in each
-	add.l	d0,unpack_now
-	add.l	d0,unpack_now
-.as_much:
 	move.w	(sp)+,d0
 	cmp.w	tiers_wanted,d0
 	beq.s	.done				; the same is in memory either way
@@ -73,6 +67,35 @@ rich_objects:
 	move.w	#-1,(a1)+
 	lea	OBJECT(a0),a0
 	dbra	d1,.hide
+	rts
+
+; two pictures wait to be shown, so there is time that nobody needs: at 25 a second most of a set is unpacked in it, and its masks are made, a little at a time. Changes nothing else
+idle_work:
+	tst.b	rich_now
+	beq.s	.none
+	tst.w	set_loading
+	bmi.s	.none
+	tst.w	disk_state
+	bne.s	.none
+	movem.l	d0-d7/a0-a5,-(sp)
+	move.l	unpack_now,-(sp)
+	lsr.w	unpack_now+2
+	tst.l	set_left
+	beq.s	.masks
+	move.l	unpack_now,d7
+	bsr	unpack_some
+	move.l	d0,set_left
+	bra.s	.enough
+.masks:
+	tst.b	masks_begun
+	beq.s	.enough
+	tst.w	masks_left
+	beq.s	.enough
+	bsr	make_masks
+.enough:
+	move.l	(sp)+,unpack_now
+	movem.l	(sp)+,d0-d7/a0-a5
+.none:
 	rts
 
 objects_used:	dc.w	EXTRA_AT

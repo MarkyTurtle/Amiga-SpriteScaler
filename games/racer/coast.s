@@ -6,6 +6,8 @@
 ; A stage can have several pieces of coast (COAST below). Where one begins the rows are painted from the horizon on, each when the shore has come as near as that row is, and where it ends they are cleared in the
 ; same way. So the shore comes nearer as everything does, and only a few rows change in each update. On the title the sea of the first stage goes on for ever.
 ;
+; Under a bridge there is water on both sides, in colours of its own (bridge.s). Light on the waves there is white, as it is in the kerbs and the lane lines everywhere: that is painted in the same way (glint_update).
+;
 ; What floats is only put on the horizon where there is sea (coast_there). Its place in a pattern has COAST_FLOATS taken off: make_stages.py.
 
 COAST_ABOVE	equ	BACKDROP_LINES*256+512		; bytes in front of the first row: make_floor.py
@@ -14,6 +16,7 @@ COAST_FIRST	equ	FIRST_ROW			; and the first that there is
 COAST_MOST	equ	6				; rows for each update. The nearest go by faster than that, but there the sea is off the screen
 COAST_FLOATS	equ	4096
 COAST_FAR	equ	FAR_ROWS-COAST_FIRST		; far ones, which are half as wide
+GLINT_EDGE	equ	150				; from the middle of the road to where the waves begin under a bridge
 COAST_GAP	equ	5200				; from the end of one to the next, at least: one has to be gone before the other can come into view
 
 ; one place's: its number, and from the middle of the road to the water
@@ -150,6 +153,8 @@ coast_update:
 	move.w	coast_made(pc),d0
 	cmp.w	d5,d0
 	bge.s	.done
+	tst.b	glint_left			; nor while waves on this side are being taken away: a race can end on a bridge
+	bne.s	.done
 	move.w	set_loaded,d1			; not before its colours are there
 	cmp.w	place,d1
 	bne.s	.done
@@ -363,3 +368,131 @@ coast_row:
 .done:
 	rts
 coast_waves:	dc.w	0,0,$0ff0,0,$3c00,0,0,$007f,$e000,0,0,$01f8,0,0,$07c0,0
+
+GLINT_MOST	equ	9				; rows for each update: less is written for each of these
+GLINTS		equ	4				; for each side of a row
+; waves under the bridge, beside the road. Called after coast_update and bridge_update. Changes d0-d7/a0-a3
+glint_update:
+	move.w	glint_made(pc),d5		; d5 = the first row that should have none yet,
+	move.w	#COAST_ROWS,d6			; d6 = and the first that should still have some
+	tst.w	bridge_on
+	beq.s	.no_bridge
+	move.w	water_to,d5
+	move.w	water_from,d6
+.no_bridge:
+	tst.b	glint_wet
+	bne.s	.known
+	tst.w	bridge_on
+	beq.s	.done
+	cmp.w	#COAST_FIRST,d6			; only from the beginning
+	bgt.s	.done
+	move.l	#COAST_FIRST<<16|COAST_FIRST,glint_gone
+	cmp.l	#no_coast,coast_at		; where there is a coast, that is the water on the left
+	seq	glint_left
+.known:
+	moveq	#GLINT_MOST-1,d7
+.next:
+	move.w	glint_gone(pc),d0
+	cmp.w	d6,d0
+	bge.s	.paint
+	cmp.w	glint_made(pc),d0
+	bge.s	.paint
+	addq.w	#1,glint_gone
+	moveq	#0,d4
+	bsr.s	glint_row
+	bra.s	.again
+.paint:
+	move.w	glint_made(pc),d0
+	cmp.w	d5,d0
+	bge.s	.end
+	addq.w	#1,glint_made
+	st	glint_wet
+	moveq	#-1,d4
+	bsr.s	glint_row
+.again:
+	dbra	d7,.next
+.end:
+	tst.w	bridge_on			; all gone?
+	bne.s	.done
+	move.w	glint_gone(pc),d0
+	cmp.w	glint_made(pc),d0
+	blt.s	.done
+	clr.w	glint_wet			; (and glint_left)
+.done:
+	rts
+
+; one row, in both bands. d0.w = which, d4 = -1: waves, 0: none. Changes d0-d4/a0-a3
+glint_row:
+	movem.w	d5-d7,-(sp)
+	bsr.s	.this
+	movem.w	(sp)+,d5-d7
+	rts
+.this:
+	move.w	d0,d5
+	mulu	#7,d5				; d5 = something that is different for each row
+	move.w	d0,d2
+	add.w	d2,d2
+	addq.w	#1,d2
+	mulu	#GLINT_EDGE*64/ROAD_HEIGHT,d2
+	lsr.l	#7,d2
+	lsr.w	#4,d2
+	addq.w	#1,d2				; d2 = words from the middle of the road to what is beside it
+	lea	road_gfx+COAST_ABOVE+32,a0	; a0 = the middle of the row
+	moveq	#64,d1				; d1 = bytes from the even band to the odd one
+	moveq	#16,d3				; d3 = words from the middle to the end
+	sub.w	#FAR_ROWS,d0
+	blt.s	.far
+	add.l	#COAST_FAR*256+32,a0
+	add.w	d0,d0
+	move.w	#256,d1
+	moveq	#32,d3
+	bra.s	.place
+.far:
+	add.w	#COAST_FAR,d0
+.place:
+	ext.l	d0
+	lsl.l	#8,d0
+	add.l	d0,a0
+	bsr.s	.band
+	add.w	d1,a0
+	addq.w	#3,d5
+.band:
+	moveq	#GLINTS-1,d7
+	move.w	d2,d6				; d6 = words from the middle
+.glint:
+	moveq	#3,d0
+	and.w	d5,d0
+	add.w	d6,d0
+	bsr.s	.one
+	not.w	d0				; the other side of the road
+	tst.b	glint_left
+	beq.s	.right_only
+	bsr.s	.one
+.right_only:
+	addq.w	#3,d6
+	addq.w	#5,d5
+	dbra	d7,.glint
+	rts
+.one:						; at word d0
+	cmp.w	d3,d0
+	bge.s	.outside
+	move.w	d0,a1
+	add.w	a1,a1
+	add.l	a0,a1
+	move.w	d0,a2				; (d0 stays)
+	add.w	d5,d0
+	lsr.w	#1,d0
+	and.w	#7,d0
+	add.w	d0,d0
+	move.w	glints(pc,d0.w),d0
+	and.w	d4,d0
+	move.w	d0,(a1)
+	move.w	d0,128(a1)
+	move.w	a2,d0
+.outside:
+	rts
+glints:		dc.w	$0ff0,$3c00,$00fe,$1f80,$07c0,$7ff0,$001e,$03f8
+glint_gone:	dc.w	COAST_FIRST			; rows from the horizon to where the water has ended,
+glint_made:	dc.w	COAST_FIRST			; (after it) and to where it has begun
+glint_wet:	dc.b	0				; not 0: there are some
+glint_left:	dc.b	0				; on the left as well

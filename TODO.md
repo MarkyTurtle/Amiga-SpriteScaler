@@ -7,7 +7,7 @@ Kept up to date as the project goes on.
 1. [ ] **Steady 50 frames a second on an A500**. The shooter is there. A race of six stages is about 12,000 updates. On an emulated A500 with chip memory only 560 of them are late, 80 at the start line and 70 at the
    finish, where nothing moves; with 512K of other memory 210, and 60 of those at the start line; on an A1200 120. What is left on an A500: bridges (20 to 50 each), forks, rain, and the start of a stage. Setting up
    the road takes 30,000 of the 140,000 cycles there are, which is the most of anything
-2. [x] **25HZ RICH**, an option: half as many pictures and much more on them (`rich.s`). An A500 with chip memory only keeps to 25 throughout
+2. [x] **25HZ RICH**, an option: half as many pictures and much more on them (`rich.s`).
 3. [x] **Large things grow smoothly**: tiles (`draw_tiled`), and more sizes made in spare chip memory (`finer.s`)
 4. [ ] **The ideas below**, one after another. Hazards, spray and the echo in tunnels are done. Next weather to suit each place, race positions and best times, other bridges
 5. [ ] **Racer: balance**: the times, bends and rivals of the twenty-one places, the finish and the three hidden stages, by playing them
@@ -28,7 +28,7 @@ Kept up to date as the project goes on.
 - [ ] The same for rivals that lean
 - [x] Perspective for landmarks and gateways too
 - [x] Rivals far away go over into the mist, where there is any and memory for it (`misty_rivals`)
-- [ ] Long rows of gateways at 25HZ RICH on an A500 with other memory: 16 to 19 pictures a second
+- [x] 25HZ RICH stays at 25: less extra scenery, stages unpacked while there is nothing else to do, and a wider row of gateways in Japan on an A500. What is left is a late picture here and there
 - [ ] Rivals from the side on a fast machine with only 512K of other memory: the landmarks have taken the room for them
 - [x] The same shading for the rivals, the podium, the official and the crowds, who are turned to the road as well
 - [x] Music during the race only, and an option without it
@@ -72,6 +72,7 @@ Kept up to date as the project goes on.
 - [x] The fourth stage is always one by night or at dusk
 - [x] The race begins at the beach, with the sea beside the road (`coast.s`). The meadows, repainted, are in its old place
 - [x] Changing between 50 and 25 Hz on the title spoilt the scenery on machines that make sizes in between: what they had made was written over
+- [x] Waves under the bridges, on both sides of the road
 - [x] Bridges over water, with a railing in place of grass: in Rome, Japan, Norway and London, and by the beach
 - [ ] Other kinds of bridge: a causeway just above the water, an iron railway bridge, a wooden one in the jungle
 - [ ] Bridges at 50 frames a second on an A500: 37 to 47 now, for three seconds. A slow machine has plainer towers

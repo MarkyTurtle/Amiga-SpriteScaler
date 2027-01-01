@@ -148,6 +148,8 @@ opening the other place's colours.
 
 The water is the grass in another colour, from the row of the road where the bridge begins to where it ends. Towers are filled rectangles, cables and railings are blitter lines. There are no pictures, so a bridge takes less than 2K and can stand in any flat place.
 
+The waves are done as [the sea beside the road](#the-sea-beside-the-road) is: short white dashes painted into the road's picture on both sides of it, a few rows at a time, from where the water begins to where it ends. The copper moves them with the road, so once they are there they cost nothing.
+
 ## Hazards
 
 `games/racer/hazards.s`, `storm.s`, `works.s`
@@ -208,9 +210,14 @@ An option on the title:
 | | |
 |---|---|
 | 50HZ FAST | As many pictures as the machine can do, up to 50 a second |
-| 25HZ RICH | Each picture stays for two fiftieths, and the time goes into two to three times as much scenery, closer rows of gateways on a fast machine, and gateways and landmarks on an A500 with other memory |
+| 25HZ RICH | Each picture stays for two fiftieths, and the time goes into up to two and a half times as much scenery, closer rows of gateways on a fast machine, and gateways and landmarks on an A500 with other memory |
 
 The race is exactly the same in both, as everything goes by time and distance. The change takes effect at once; if other pictures are needed, the stage is loaded again.
+
+Rich must never be later than two fiftieths, or it is seen at once. Two things keep it there:
+
+* A new stage is unpacked, and its masks are made, mostly in `idle_work`: while two finished pictures wait to be shown, and the CPU would only wait as well. Each update does no more than a small share itself.
+* Some of the extra scenery stays out (`EXTRAS_OUT` in `stages.s`): more of it on an A500, and most where the gateways or landmarks are large (`EXTRAS_FEW`).
 
 ## Which Amiga
 
