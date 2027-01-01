@@ -156,7 +156,7 @@ coast_update:
 	addq.w	#1,coast_made
 	st	coast_wet
 	moveq	#-1,d4
-	bsr.s	coast_row
+	bsr	coast_row
 .again:
 	dbra	d7,.next
 .done:
@@ -195,13 +195,90 @@ coast_there:
 	beq.s	.none
 	cmp.l	(a2)+,d0
 	bgt.s	.none				; it begins further on
+	sub.l	#COAST_SHORE,d0
 	cmp.l	(a2)+,d0
-	blt.s	.piece				; it has ended there
+	blt.s	.ended
 	moveq	#1,d0
 	rts
+.ended:
+	add.l	#COAST_SHORE,d0			; not there, then
+	bra.s	.piece
 .none:
 	moveq	#0,d0
 	rts
+
+; what floats goes the same way as the bike, the slower the further out it is, and weaves from side to side. It stays where there is sea, and does not sail over the horizon. In a place with a coast nothing else is
+; as far to the left. Changes d0-d5/a0-a1
+COAST_SHORE	equ	256				; nor nearer to where the sea ends than this
+COAST_OUT	equ	285				; it comes no nearer to the road than this
+coast_sail:
+	move.w	place,d0
+	cmp.w	set_loaded,d0			; (beside the road there may be things of the next place already)
+	bne	.done
+	move.l	coast_at(pc),a0
+	cmp.l	#no_coast,a0
+	beq	.done
+	move.w	ticks,d5			; d5 = fiftieths since the last time
+	add.w	d5,coast_ticks
+	move.w	d5,d4				; d4 = to the side
+	btst	#5,coast_ticks+1
+	beq.s	.to_the_right
+	neg.w	d4
+.to_the_right:
+	move.w	#Z_FAR-8,d3			; d3 = how far away it may be,
+	moveq	#0,d1
+	tst.w	phase
+	beq.s	.far_enough
+	move.l	checkpoint,d0
+	sub.l	travelled,d0
+	move.l	d0,d1
+	sub.l	(a0),d1
+	sub.l	4(a0),d0
+	sub.l	#COAST_SHORE,d0
+	cmp.l	#Z_FAR-8,d0
+	bge.s	.far_enough
+	move.w	d0,d3
+.far_enough:
+	cmp.l	#Z_FAR,d1
+	ble.s	.near_enough
+	move.w	#Z_FAR,d1
+.near_enough:
+	move.w	d1,a1				; a1 = and how near: what is left of the coast before it stays where it is
+	lea	objects+ob_x,a0
+	moveq	#SCENERY-1,d2
+	bsr.s	.all
+	move.w	extras_used,d2
+	subq.w	#1,d2
+	bmi.s	.done
+	lea	objects+OBJECT*EXTRA_AT+ob_x,a0
+.all:
+	move.w	(a0),d0
+	cmp.w	#-COAST_OUT+5,d0
+	bgt.s	.next
+	move.w	d0,d1
+	asr.w	#6,d0
+	add.w	#18,d0
+	add.w	d4,d1
+	cmp.w	#-COAST_OUT,d1
+	ble.s	.far_out
+	move.w	#-COAST_OUT,d1
+.far_out:
+	move.w	d1,(a0)
+	cmp.w	#20,speed			; (it waits for him)
+	blt.s	.next
+	cmp.w	ob_z-ob_x(a0),a1
+	bgt.s	.next
+	muls	d5,d0
+	add.w	ob_z-ob_x(a0),d0
+	cmp.w	d3,d0
+	bge.s	.next
+	move.w	d0,ob_z-ob_x(a0)
+.next:
+	lea	OBJECT(a0),a0
+	dbra	d2,.all
+.done:
+	rts
+coast_ticks:	dc.w	0
 
 no_coast:	dc.l	0
 coast_at:	dc.l	coasts+4			; the piece that comes next or is there

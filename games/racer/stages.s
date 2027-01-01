@@ -325,6 +325,7 @@ stages_update:
 	bsr	place_scenery
 	movem.w	(sp),d4-d5
 	bsr	move_scenery
+	bsr	coast_sail
 	movem.w	(sp),d4-d5
 	bsr	place_line
 

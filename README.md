@@ -150,7 +150,7 @@ question marks on the route map.
 
   ![Gateways](docs/gateways.png)
 
-* **The sea** right beside the road, with surf, boats and windsurfers. It comes and goes at the beach, in Venice, Monaco, Greece and Norway.
+* **The sea** right beside the road, with surf, and boats and windsurfers that sail along. It comes and goes at the beach, in Venice, Monaco, Greece and Norway.
 * **Bridges** over water, with towers, cables and railings, in Rome, Japan, Norway and London, and by the beach. Nobody falls off, but riding past the end of the railing is a crash.
 
   ![Bridges](docs/bridges.png)

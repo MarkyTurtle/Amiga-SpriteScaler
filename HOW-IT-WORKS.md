@@ -62,7 +62,7 @@ The game paints it into the road's picture, left of the kerb, a row for each dis
 
 The sea can come and go. Each coastal stage has a list of where it begins and ends (`COAST` in `coast.s`). Where it begins, rows are painted from the horizon on, each when the shore has come as near as that row is, and where it ends they are cleared in the same way. So the shore comes nearer as everything does, and no more than six rows change in each update.
 
-Boats and windsurfers are only put on the horizon where there is sea at that distance.
+Boats and windsurfers are only put on the horizon where there is sea at that distance. They sail the same way as the bike, the slower the further out they are, and weave a little. They stop where their piece of sea ends.
 
 ## Forks
 

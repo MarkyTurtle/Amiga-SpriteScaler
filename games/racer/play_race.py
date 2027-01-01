@@ -89,7 +89,7 @@ gfx, gfx_end = label['player_gfx'], label['player_gfx'] + os.path.getsize(os.pat
 route = os.environ.get('ROUTE', 'LRLRL-'); second = range(5)          # left or right at each fork, in every second race. Then H for the side road from the last stage, or - for the finish. Between them, the routes in build.sh go everywhere
 screens, coppers = ([label[n + c] for c in 'abc'] for n in ('screen_', 'copper_')); screen = screens[1] - screens[0]; ms_tree = [[0], [7, 12], [9, 15, 10], [11, 14, 4, 18], [2, 3, 1, 8, 5], [16, 17, 13, 19, 20, 21]]; chips = Chips(); chips.dirty = [np.zeros((screen + 2 * SPARE) // 2 + 2, bool) for _ in range(3)]
 get = lambda n: mem.r16s(label[n]); rnd = random.Random(1987); blank = FRAME; frames = late = over = 0; turned = set(); masked = set(); excused = False; tiers = set(); ways = []; forks = set(); stages = []; ended = []; seen = set(); last = rolled = last_end = 0; walls = strange = snowed = 0; mouths = set(); looks = set(); bridges = set(); flashes = 0; gates = set(); typed = set(); saved = {}; ridden = set(); menu = set(); falls = set(); idle = 0; act = None; rich = machine == 'expanded' and route[0] == 'L'; need = {'plain': [1, 1, 2, 2], 'fast': [0, 1], 'expanded': [1, 3, 3, 3] + [4] * rich}[machine];          # rich: 25 pictures a second and more on them (rich.s)
-wanted = {'plain': bytes([0, 2, 0, 0, 0, 0, 1, 0]), 'fast': bytes([1, 0, 0, 0, 0, 0, 2, 0]), 'expanded': bytes([0, 1, 0, 3, rich, 0, 1, 0])}[machine]; kept = 0; gates_at = []; slipped = set(); aimed = {}; finer = {}; swapped = swapped_at = dry = wet = 0; unlucky = False; coasts = set(); songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
+wanted = {'plain': bytes([0, 2, 0, 0, 0, 0, 1, 0]), 'fast': bytes([1, 0, 0, 0, 0, 0, 2, 0]), 'expanded': bytes([0, 1, 0, 3, rich, 0, 1, 0])}[machine]; kept = 0; gates_at = []; slipped = set(); aimed = {}; finer = {}; swapped = swapped_at = dry = wet = 0; unlucky = False; boats = {}; sailed = 0; coasts = set(); songs = set(); unsaved = lambda: typed - set(saved); maps = {}; area = label['set_area']; equ = {n: int(v) for n, v in re.findall(r'^(MAP_\w+)\tequ\t(\d+)', open(os.path.join(os.path.dirname(sys.argv[3]), 'stages.i')).read(), re.M)}; legs = gone = scored = overtaken = renewed = calm = most_points = 0
 equ.update((n, int(v, 16)) for v, n in re.findall(r'^([0-9A-F]{8}) (WIDE_\w+|PANEL_LINE|set_look|SET_SIZE|WEATHER_SIZE)$', open(sys.argv[3]).read(), re.M))
 def picture(at):
     """what a LADDER_ENTRY shows: its colours, 0 where the mask has a hole. The mask must be what any plane has."""
@@ -172,6 +172,15 @@ try:
             if phase == 2 and mem.r8(label['use_mouse']):
                 want = max(-1000, min(1000, get('bend') * 0.23 * get('speed') / 44 - 8 * (x - side))); chips.joy = 0; chips.left, chips.right = bool(up), bool(down); chips.mouse = chips.mouse + max(-60, min(60, round((want - get('steer_to')) / 26))) & 255
             if phase == 0: chips.joy = 0
+            if phase == 2 and get('place') in (0, 11, 16, 17, 19) and get('set_loaded') == get('place') and mem.r32s(label['fork_z']) > 3000 and frames % 5 == 0:          # what floats is over water, and sails
+                first_ob = min(mem.r32(label['draw_order'] + 4 * q) for q in range(30)); at_now, on = mem.r32(label['travelled']), mem.r32(label['coast_at'])
+                for k in range(13):
+                    fx, fz = mem.r16s(first_ob + 10 * k), mem.r16s(first_ob + 10 * k + 4)
+                    if fx < -250 and fz > 100 and mem.r32(first_ob + 10 * k + 6):
+                        same = k in boats and 0 <= fz + at_now - boats[k][0] < 200 and abs(boats[k][1] - fx) < 40; start = boats[k][2] if same else fz + at_now
+                        left = mem.r32(label['checkpoint']) - at_now - fz; assert not same or mem.r32(on) + 60 >= left >= mem.r32(on + 4) - 60, 'a boat on land in place %d: %d, sea from %d to %d' % (get('place'), left, mem.r32(on), mem.r32(on + 4))
+                        boats[k] = (fz + at_now, fx, start); sailed = max(sailed, fz + at_now - start)
+                    else: boats.pop(k, None)
             unlucky |= len(ended) % 2 == 1 and phase == 2 and get('fork_on') > 0 and get('crash') > 0
             idle = idle + 1 if phase == 0 and get('entry_row') < 0 and not mem.r8(label['map_wanted']) and not over and not unsaved() and frames > 400 and (machine != 'fast' or ended or swapped == 3 or kept < 2) else 0
             if idle: chips.fire = False
@@ -266,7 +275,7 @@ try:
 except (AssertionError, Exception) as e:
     print('after %.1f seconds, stage %d, at %s' % (frames / 50, get('stage') + 1, at(cpu.r_pc())), {n: get(n) for n in ('camera_x', 'speed', 'bend', 'hill', 'phase', 'crash')}); raise
 if races > 1:
-    assert dry and wet and all((p, True) in coasts for p in ways if p in (0, 11, 16, 17, 19)) and (machine != 'fast' or swapped == 3), 'the coast: %d and %d, %s; the option: %d' % (wet, dry, coasts, swapped)
+    assert dry and wet and sailed > 100 and all((p, True) in coasts for p in ways if p in (0, 11, 16, 17, 19)) and (machine != 'fast' or swapped == 3), 'the coast: %d and %d, sailed %d, %s; the option: %d' % (wet, dry, sailed, coasts, swapped)
     assert rolled == 3, 'rolling over the line too late did not go on'
     row = [0]; k = 0
     if unlucky and len(ways) > 5: route = ''.join('LR'[ms_tree[n + 1].index(ways[n + 1]) - ms_tree[n].index(ways[n])] for n in range(5)) + route[5]          # (he fell at a fork, and may have come too late to turn off: then any way through the tree is right)
